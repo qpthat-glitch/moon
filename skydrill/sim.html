@@ -1092,8 +1092,15 @@ function makeDrone(ac) {
   const gpsG = new THREE.Group(); gpsG.position.set(s * .3, s * .06, s * .3); body.add(gpsG);
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(.008 * sc + .003, .008 * sc + .003, .22 * sc + .03, 12), tubeM); mast.position.y = .11 * sc + .015; gpsG.add(mast);
   const puck = new THREE.Mesh(new THREE.CylinderGeometry(.06 * sc + .012, .065 * sc + .013, .022 * sc + .006, 32), white); puck.position.y = .23 * sc + .03; gpsG.add(puck);
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(.058 * sc + .011, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), white); dome.scale.y = .25; dome.position.y = .241 * sc + .033; gpsG.add(dome);
-  const arrow = new THREE.Mesh(new THREE.ConeGeometry(.012 * sc + .004, .03 * sc + .008, 3), new THREE.MeshBasicMaterial({ color: 0x2060ff })); arrow.rotation.x = -Math.PI / 2; arrow.position.set(0, .252 * sc + .036, -.03 * sc); gpsG.add(arrow);
+  // 돔 상판에 기체 전방(-z, 기수 방향)을 가리키는 화살표 각인 — 위에서 내려다본 평면 투영 UV
+  const arrowT = canvasTex(256, 256, (c, w, h) => {
+    c.fillStyle = '#f4f4f2'; c.fillRect(0, 0, w, h); c.fillStyle = '#1d4fd8';
+    c.beginPath(); c.moveTo(128, 40); c.lineTo(190, 116); c.lineTo(148, 116); c.lineTo(148, 166); c.lineTo(108, 166); c.lineTo(108, 116); c.lineTo(66, 116); c.closePath(); c.fill();
+    c.font = 'bold 30px sans-serif'; c.textAlign = 'center'; c.fillText('GPS', 128, 206);
+  });
+  const dR = .058 * sc + .011, domeG = new THREE.SphereGeometry(dR, 32, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+  { const P = domeG.attributes.position, U = domeG.attributes.uv; for (let j = 0; j < P.count; j++) U.setXY(j, P.getX(j) / (2 * dR) + .5, -P.getZ(j) / (2 * dR) + .5); }   // 텍스처 위쪽(v=1) = -z = 전방
+  const dome = new THREE.Mesh(domeG, new THREE.MeshPhysicalMaterial({ map: arrowT, roughness: .35, clearcoat: .6 })); dome.scale.y = .25; dome.position.y = .241 * sc + .033; gpsG.add(dome);
   const gplate = new THREE.Mesh(new THREE.CylinderGeometry(.03 * sc + .008, .03 * sc + .008, .006, 16), M.motor); gplate.position.y = .003; gpsG.add(gplate);
   const gscrews = [];
   for (let j = 0; j < 4; j++) { const b = j / 4 * Math.PI * 2 + .78; const sw = new THREE.Mesh(new THREE.CylinderGeometry(.0045 * sc + .0015, .0045 * sc + .0015, .006, 8), silver); sw.position.set(Math.cos(b) * (.022 * sc + .006), .008, Math.sin(b) * (.022 * sc + .006)); gpsG.add(sw); gscrews.push(sw); }
