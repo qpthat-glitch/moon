@@ -2019,13 +2019,22 @@ function toggleMode() {
   F.mode = F.mode === 'GPS' ? 'ATTI' : 'GPS'; beep(F.mode === 'GPS' ? 1000 : 700);
   toast(`비행 모드: <b>${F.mode === 'GPS' ? 'GPS (위치 유지)' : '자세모드 ATTI (바람에 밀림)'}</b>`); EX.onEvent('mode');
 }
-const _fw = new V3(), _rt = new V3(), _des = new V3(), _acc = new V3();
+const _fw = new V3(), _rt = new V3(), _des = new V3(), _acc = new V3(), _turb = new V3();
+// 지면효과: 로터 지름(2R)의 약 2배 높이 아래에서 양력 증가 → 하강이 부드러워지고, 아주 낮은 고도에서는 기체가 미끄러지듯 흔들림
+const groundEffect = (y, ac) => F.landed ? 0 : clamp(1 - y / (ac.propR * 4), 0, 1);
+// 배터리 전압 강하: 30% 아래에서 반응·상승력이 점점 둔해짐 (10% → 약 77%)
+const batResp = () => F.bat >= 30 ? 1 : .65 + F.bat / 30 * .35;
 function updatePhysics(dt) {
   const ac = drone.ac;
   // 바람 (돌풍 포함)
   wind.t += dt;
   const gAmp = [0, .25, .55][cfg.gust] * cfg.windSpd;
   wind.cur.copy(wind.base).add(new V3(Math.sin(wind.t * .7) + Math.sin(wind.t * 1.9) * .5, 0, Math.cos(wind.t * .53) + Math.sin(wind.t * 2.3) * .4).multiplyScalar(gAmp * .6));
+  // 난류: 풍속·돌풍에 비례하는 짧은 주기 흔들림(여러 주파수 합) — 수평·수직 모두. 펜스·건물 쪽(지면 가까이)일수록 조금 더 거칠게
+  const tA = (cfg.windSpd * .07 + [0, .18, .42][cfg.gust]) * (1 + .4 * clamp(1 - F.pos.y / 6, 0, 1)), wt = wind.t;
+  _turb.set(Math.sin(wt * 3.1) * .6 + Math.sin(wt * 7.3 + 1.7) * .3 + Math.sin(wt * 13.7 + .4) * .15,
+            Math.sin(wt * 2.3 + .9) * .5 + Math.sin(wt * 6.1 + 2.2) * .3,
+            Math.cos(wt * 2.7 + .3) * .6 + Math.sin(wt * 8.9 + 1.1) * .3 + Math.cos(wt * 15.1) * .15).multiplyScalar(tA);
   // 조종기 CSC 시동: 왼쪽 스틱 5시(↘ 아래·오른쪽 끝) + 오른쪽 스틱 7시(↙ 아래·왼쪽 끝) — 두 스틱을 아래 가운데로 모아 0.5초 유지
   // (키보드: S + D + ↓ + ← 동시에 누르기)
   if (F.landed) {
@@ -2039,7 +2048,10 @@ function updatePhysics(dt) {
   F.bat = Math.max(0, F.bat - dt * 100 / 900 * (1 + Math.abs(stick.thr) * .3));
   // 수직: 스로틀 가운데 = 고도유지
   const th = Math.abs(stick.thr) < .1 ? 0 : (stick.thr - Math.sign(stick.thr) * .1) / .9;
-  let vyDes = th > 0 ? th * ac.maxUp * EM.climbScale() : th * ac.maxDn;
+  const ge = groundEffect(F.pos.y, ac), br = batResp();
+  let vyDes = th > 0 ? th * ac.maxUp * EM.climbScale() * br : th * ac.maxDn;
+  if (vyDes < 0) vyDes *= 1 - .5 * ge;                 // 지면효과 쿠션
+  if (!F.landed) vyDes += _turb.y * .5;                 // 수직 난류(고도유지가 대부분 잡음)
   if (F.landed && th <= 0) vyDes = 0;
   if (!powered) vyDes = -6;
   F.vel.y += (vyDes - F.vel.y) * (1 - Math.exp(-dt / (ac.tau * .6)));
@@ -2056,11 +2068,13 @@ function updatePhysics(dt) {
       _des.set(Math.sin(G.t * .4), 0, Math.cos(G.t * .31)).multiplyScalar(.8);
     } else _des.set(0, 0, 0);
     if (F.mode === 'GPS') {
-      _des.addScaledVector(_fw, stick.pit * ac.maxH).addScaledVector(_rt, stick.rol * ac.maxH);
-      hv.lerp(_des, 1 - Math.exp(-dt / ac.tau));
+      _des.addScaledVector(_fw, stick.pit * ac.maxH * br).addScaledVector(_rt, stick.rol * ac.maxH * br);
+      hv.lerp(_des, 1 - Math.exp(-dt / (ac.tau / br)));
+      hv.x += _turb.x * ac.wind * .45 * dt; hv.z += _turb.z * ac.wind * .45 * dt;   // GPS가 대부분 잡지만 난류 일부는 남음
       hv.addScaledVector(wind.cur, ac.wind * .04 * dt * 10 * dt);       // GPS가 대부분 보정
     } else {
-      _acc.set(0, 0, 0).addScaledVector(_fw, stick.pit * ac.accel).addScaledVector(_rt, stick.rol * ac.accel);
+      _acc.set(0, 0, 0).addScaledVector(_fw, stick.pit * ac.accel * br).addScaledVector(_rt, stick.rol * ac.accel * br);
+      _acc.x += _turb.x * ac.wind * 1.1; _acc.z += _turb.z * ac.wind * 1.1;
       _acc.addScaledVector(new V3().subVectors(wind.cur, hv), .32 * ac.wind);   // 공기 저항: 풍속 쪽으로 끌림
       hv.addScaledVector(_acc, dt);
     }
@@ -2069,6 +2083,7 @@ function updatePhysics(dt) {
     if ((d.prop && !d.prop.fixed) || (d.motor && !d.motor.fixed)) { hv.x += Math.sin(G.t * 23) * .08; hv.z += Math.cos(G.t * 19) * .08; F.yaw += Math.sin(G.t * 3) * .002; }
     if (d.arm && !d.arm.fixed) hv.addScaledVector(_rt, .25 * dt);
     EM.physics(hv, dt);
+    if (ge > .2) { hv.x += Math.sin(G.t * 4.7 + 1.3) * ge * .35 * dt; hv.z += Math.cos(G.t * 3.9) * ge * .35 * dt; }   // 지면효과 불안정
   } else hv.set(0, 0, 0);
   F.prevVel.copy(F.vel);
   F.vel.x = hv.x; F.vel.z = hv.z;
@@ -3317,7 +3332,7 @@ buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG };
+window.SKY = { cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics };
 </script>
 </body>
 </html>
