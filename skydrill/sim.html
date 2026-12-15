@@ -1855,9 +1855,11 @@ function updatePhysics(dt) {
   wind.t += dt;
   const gAmp = [0, .25, .55][cfg.gust] * cfg.windSpd;
   wind.cur.copy(wind.base).add(new V3(Math.sin(wind.t * .7) + Math.sin(wind.t * 1.9) * .5, 0, Math.cos(wind.t * .53) + Math.sin(wind.t * 2.3) * .4).multiplyScalar(gAmp * .6));
-  // 조종기 CSC 시동 (두 스틱 아래 안쪽/바깥쪽)
-  if (pad && F.landed) {
-    const csc = stick.thr < -.85 && stick.pit < -.85 && Math.abs(stick.yaw) > .85 && Math.abs(stick.rol) > .85 && Math.sign(stick.yaw) !== Math.sign(stick.rol);
+  // 조종기 CSC 시동: 왼쪽 스틱 5시(↘ 아래·오른쪽 끝) + 오른쪽 스틱 7시(↙ 아래·왼쪽 끝) — 두 스틱을 아래 가운데로 모아 0.5초 유지
+  // (키보드: S + D + ↓ + ← 동시에 누르기)
+  if (F.landed) {
+    const e = pad ? .85 : Math.min(.85, cfg.keySens * .9);   // 키보드는 감도 설정만큼이 끝
+    const csc = stick.thr < -e && stick.pit < -e && stick.yaw > e && stick.rol < -e;
     F.cscT = csc ? (F.cscT || 0) + dt : 0; if (F.cscT > .5 && !F._cscLock) { F._cscLock = true; toggleArm(); } if (!csc) F._cscLock = false;
   }
   if (!F.armed) { F.vel.set(0, 0, 0); spinProps(0, dt); motorSound(0); return; }
@@ -2606,8 +2608,8 @@ function startSession() {
 function beginFlight() {
   G.phase = 'flight'; showHUD('flight');
   G.walk.pos.copy(pt('P', 1.6));
-  prompt(pad ? '조종기 CSC 또는 <kbd>Space</kbd> 시동 · <kbd>G</kbd> GPS/ATTI · <kbd>V</kbd> 마이크 · <kbd>C</kbd> 구호 수동확인' :
-    '스로틀 <kbd>W</kbd>/<kbd>S</kbd> · 러더 <kbd>A</kbd>/<kbd>D</kbd> · 엘리베이터 <kbd>↑</kbd>/<kbd>↓</kbd> · 에일러론 <kbd>←</kbd>/<kbd>→</kbd> · 시동 <kbd>Space</kbd> · <kbd>G</kbd> 모드 · <kbd>V</kbd> 마이크', 9000);
+  prompt(pad ? '시동(CSC): 왼쪽 스틱 ↘ + 오른쪽 스틱 ↙ (아래 가운데로 모으기) 또는 <kbd>Space</kbd> · <kbd>G</kbd> GPS/ATTI · <kbd>V</kbd> 마이크 · <kbd>C</kbd> 구호 수동확인' :
+    '스로틀 <kbd>W</kbd>/<kbd>S</kbd> · 러더 <kbd>A</kbd>/<kbd>D</kbd> · 엘리베이터 <kbd>↑</kbd>/<kbd>↓</kbd> · 에일러론 <kbd>←</kbd>/<kbd>→</kbd> · 시동 <kbd>Space</kbd> 또는 CSC(<kbd>S</kbd>+<kbd>D</kbd>+<kbd>↓</kbd>+<kbd>←</kbd>) · <kbd>G</kbd> 모드 · <kbd>V</kbd> 마이크', 9000);
   // 놓친 배터리 결함 → 비행 중 전원 차단 (연습 모드)
   if (drone.defects.battery && !drone.defects.battery.fixed && cfg.run === 'practice') F.cutT = G.t + 70;
   EX.start();
