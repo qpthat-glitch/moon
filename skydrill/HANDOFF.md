@@ -15,6 +15,7 @@
 | 공유 링크(Claude 아티팩트) | https://claude.ai/artifact/99iAQnsqSp2CEsn5wGChHf (홈 + sim.html, 마이크용 `dictation` 기능 선언) — ⚠ 2026-12-15 야간 세션 계정에서는 이 링크가 "찾을 수 없음"으로 나와 갱신하지 못함 |
 | 미리보기 링크(야간 세션) | https://claude.ai/artifact/8dy8773kYTuAbPEBmqV48Y — 비공개, 고스트·돌발상황·날씨·설원까지 반영. 원래 링크를 쓰려면 원래 계정의 세션에서 10장 방법으로 재배포. 둘 중 하나로 통일할 것 |
 | 자동 테스트 | `skydrill/tests/*.mjs` (Playwright) |
+| 개선 분석(편의·배경·경쟁력) | `skydrill/ANALYSIS.md` — 2026-12-15 작성, 4장 실행 순서 참고 |
 | 채점 규정 검수표 | `skydrill/SCORING.md` — 교관 자료 받으면 여기 확정값을 채우고 코드 반영 |
 | 이전 작업 (별개 게임) | 저장소 루트 `index.html` = FPV OPERATION 게임. **건드리지 말 것** (manifest.json, sw.js, 아이콘 포함) |
 
