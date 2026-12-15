@@ -1063,12 +1063,16 @@ const TASSEL = {
         .replace('#include <project_vertex>', `
         vec3 anc = (modelMatrix * vec4(0., 0., 0., 1.)).xyz;
         vec2 dd = anc.xz - uDrone.xz; float r = length(dd) + 1e-4; float alt = max(uDrone.y - anc.y, 0.);
+        // 하강풍 각도 모델: 드론이 꼬깔 정중앙 위 = 0°(바닥으로 쫙), 수평으로 벗어날수록 반대쪽으로 연속해서 기울어짐
+        //   각도 th = 85° × tanh(q/1.6)  (q = 벗어난 거리 / 하강풍 기둥 반경, 기둥은 고도가 높을수록 넓어짐)
+        //   세기 M  = 멀어질수록 가우스로 줄어 결국 수술이 자연스럽게 늘어짐
         float rc = .55 + alt * .16, q = r / rc;
         float S = uThrust * clamp(1.35 - alt / 10., 0., 1.);
-        float V = exp(-q * q) * S;                       // 수직 하강풍 (바로 아래가 최대)
-        float H = 1.7 * q * exp(-q * q * .2) * S;       // 바깥으로 퍼지는 바람
-        vec2 hw = dd / r * H * 9. + uWind * 10.;
-        vec3 w = vec3(hw.x, -V * 8., hw.y);
+        float th = 1.48 * tanh(q / 1.6);
+        float M = S * exp(-(q / 2.6) * (q / 2.6)) * 8.;
+        float V = exp(-q * q) * S;                       // 정중앙일수록 펄럭임을 줄이는 데 사용
+        vec2 hw = dd / r * sin(th) * M + uWind * 10.;
+        vec3 w = vec3(hw.x, -cos(th) * M, hw.y);
         float turb = length(w);
         vec3 dir = normalize(aRest * 1.15 + vec3(0., -1.9, 0.) + w);
         vec3 perp = normalize(cross(dir, normalize(vec3(.31, .9, .27) + aRest * .3)));
