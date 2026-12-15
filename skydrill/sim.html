@@ -75,6 +75,19 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 #partList li .st{font-size:12px;color:var(--dim)} #partList li .st.ok{color:var(--ok)} #partList li .st.bad{color:var(--bad)}
 #preBtns{display:flex;gap:8px;margin-top:8px} #preBtns button{flex:1}
 #preHint{font-size:12px;color:var(--dim);margin-top:8px}
+#preBtns button[disabled]{opacity:.35;cursor:not-allowed}
+#chkBox{font-size:12px;margin:2px 0 4px} #chkBox .pg{display:flex;justify-content:space-between;color:var(--dim)} #chkBox .pg b{color:var(--ink)}
+#chkBox .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.1);margin:4px 0 6px;overflow:hidden} #chkBox .bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+#chkBox .ob{padding:3px 0 3px 8px;border-left:2px solid var(--ok);margin:3px 0;line-height:1.4} #chkBox .ob.bad{border-color:var(--bad);color:#ffb3aa} #chkBox .ob.dim{border-color:var(--line);color:var(--dim)}
+#tags{position:fixed;inset:0;pointer-events:none;z-index:5}
+.ptag{position:absolute;transform:translate(-50%,-140%);padding:5px 9px;border-radius:8px;background:rgba(10,20,16,.85);border:1px solid var(--ok);color:#dfffe9;font-size:12.5px;white-space:nowrap}
+.ptag.bad{border-color:var(--bad);color:#ffd0ca;background:rgba(40,10,8,.85)}
+#cellChk{position:fixed;left:14px;bottom:86px;width:330px;max-width:calc(100% - 28px);padding:12px;border-radius:18px;background:linear-gradient(160deg,#3d8fe6,#1f62b4);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35);z-index:8;color:#fff}
+#cellChk .cc-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px} #cellChk .cc-head b{font-size:17px;letter-spacing:1px;font-style:italic} #cellChk .cc-head span{font-size:11px;opacity:.8}
+#ccLcd{width:100%;border-radius:8px;border:3px solid #123a6a;display:block;background:#6d7d8a}
+#cellChk .cc-btns{display:flex;gap:6px;margin:8px 0}
+#cellChk .cc-btns button{flex:1;background:#1a5aa8;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:9px;padding:6px 0;font-weight:700;font-size:13px;line-height:1.2} #cellChk .cc-btns small{display:block;font-size:10px;font-weight:400;opacity:.8}
+#ccConn{width:100%} #cellChk .cc-tip{font-size:11px;opacity:.85;margin-top:6px}
 
 /* ---------- 화면(메뉴/마법사/디브리핑) ---------- */
 .screen{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:16px;background:rgba(6,10,12,.72);backdrop-filter:blur(4px);overflow:auto}
@@ -171,6 +184,15 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 <div id="info" class="hidden"></div>
 <div id="heard" class="hidden">🎤 <span id="heardTxt">마이크 꺼짐 — <b>V</b> 키로 켜기</span></div>
 <div id="toast"></div>
+<div id="tags"></div>
+<!-- 셀 전압 체커 (참고용 디자인) -->
+<div id="cellChk" class="hidden">
+  <div class="cc-head"><b>SKY CELL 6</b><span>셀 전압 체커 · 1~8S</span></div>
+  <canvas id="ccLcd" width="512" height="300"></canvas>
+  <div class="cc-btns"><button data-cc="all">ALL<small>전체</small></button><button data-cc="prev">◀<small>이전 셀</small></button><button data-cc="next">CELL ▶<small>다음 셀</small></button></div>
+  <button id="ccConn" class="pri">🔌 밸런스 케이블 연결</button>
+  <p class="cc-tip">6S 만충 기준: 셀당 <b>4.20V</b> · 총 <b>25.20V</b> · 셀 편차 0.05V 이하</p>
+</div>
 <div id="prompt" class="hidden"></div>
 
 <div id="toolbar" class="hidden">
@@ -190,6 +212,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
   <h3>비행 전 점검</h3>
   <p id="preDesc">부품을 눌러 확대한 뒤 드래그로 돌려보며 이상 여부를 확인하세요. 휠 또는 툴바로 확대/축소합니다.</p>
   <ul id="partList"></ul>
+  <div id="chkBox"></div>
   <div id="preBtns"><button class="okb" id="btnOk">이상무</button><button class="badb" id="btnBad">이상 있음</button></div>
   <div id="preHint"></div>
 </div>
@@ -928,13 +951,13 @@ const AIRCRAFT = {
   small: { name: '입문 소형 쿼드콥터', spec: '최대이륙중량 2kg 이하 · 4로터', arms: 4, armLen: .2, propR: .12, body: .16, skidH: .12, maxH: 7.0, maxUp: 3.5, maxDn: 2.5, yawRate: 100, tau: .35, wind: 1.25, accel: 5.0, mass: 1, tag: ['입문', '빠른 반응', '바람에 약함'] },
 };
 const PARTS = [
-  { k: 'prop', n: '프로펠러', d: '날 끝 깨짐·금 확인' },
-  { k: 'motor', n: '모터', d: '고정 나사·기울어짐 확인' },
-  { k: 'arm', n: '암대', d: '접이식 잠금 체결 확인' },
-  { k: 'frame', n: '메인프레임', d: '균열·배선 확인' },
-  { k: 'gps', n: 'GPS 안테나', d: '방향·고정 상태 확인' },
-  { k: 'skid', n: '랜딩 스키드', d: '휨·균열 확인' },
-  { k: 'battery', n: '배터리', d: '부풂·손상 확인' },
+  { k: 'prop', n: '프로펠러', d: '각 프롭을 클릭 → 손으로 돌려 파손·회전 확인' },
+  { k: 'motor', n: '모터', d: '각 모터를 클릭 → 손등으로 발열·고정 나사 확인' },
+  { k: 'arm', n: '암대', d: '각 암대를 클릭 → 접이식 잠금 체결 확인' },
+  { k: 'frame', n: '메인프레임', d: '프레임 클릭 → 나사 결합·균열 확인' },
+  { k: 'gps', n: 'GPS 안테나', d: 'GPS 클릭 → 흔들어 유격·나사 조임 확인' },
+  { k: 'skid', n: '랜딩 스키드', d: '양쪽 스키드 클릭 → 휨·균열 확인' },
+  { k: 'battery', n: '배터리', d: '배터리 클릭 → 셀체커 연결, 셀별 전압 확인' },
 ];
 let drone = null, battery = null;
 let propBlurC = null;
@@ -992,7 +1015,8 @@ function makeDrone(ac) {
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const so = new THREE.Mesh(new THREE.CylinderGeometry(s * .012, s * .012, s * .06, 10), silver); so.position.set(Math.cos(a) * s * .36, -s * .05, Math.sin(a) * s * .36); body.add(so); }
   const topPlate = new THREE.Mesh(new THREE.SphereGeometry(s * .27, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), M.hub); topPlate.scale.y = .42; topPlate.position.y = s * .055; body.add(topPlate);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(s * .27, s * .008, 8, 48), M.rubber); rim.rotation.x = Math.PI / 2; rim.position.y = s * .056; body.add(rim);
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const bolt = new THREE.Mesh(new THREE.CylinderGeometry(s * .009, s * .009, s * .01, 8), silver); bolt.position.set(Math.cos(a) * s * .4, s * .057, Math.sin(a) * s * .4); body.add(bolt); }
+  const bolts = [];
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const bolt = new THREE.Mesh(new THREE.CylinderGeometry(s * .009, s * .009, s * .01, 8), silver); bolt.position.set(Math.cos(a) * s * .4, s * .057, Math.sin(a) * s * .4); body.add(bolt); bolts.push(bolt); }
   const crack = new THREE.Mesh(new THREE.BoxGeometry(s * .45, s * .006, s * .012), new THREE.MeshBasicMaterial({ color: 0x050505 })); crack.position.set(s * .1, s * .062, s * .3); crack.rotation.y = .5; crack.visible = false; body.add(crack);
   // 약제 탱크 (둥근 모서리)
   const tsh = new THREE.Shape(), tw = s * .27, th = s * .2, tr = s * .06;
@@ -1004,7 +1028,7 @@ function makeDrone(ac) {
   for (const xx of [-1, 1]) { const dc = new THREE.Mesh(new THREE.PlaneGeometry(s * .28, s * .28), decalM); dc.position.set(xx * (s * .3 + .004), -s * .33, 0); dc.rotation.y = xx * Math.PI / 2; body.add(dc); }
   const tcap = new THREE.Mesh(new THREE.CylinderGeometry(s * .05, s * .05, s * .04, 20), new THREE.MeshPhysicalMaterial({ color: 0xff7a1a, roughness: .45 })); tcap.position.set(s * .12, -s * .1, s * .1); body.add(tcap);
   const pump = new THREE.Mesh(new THREE.BoxGeometry(s * .12, s * .08, s * .1), M.gray); pump.position.set(-s * .18, -s * .58, 0); body.add(pump);
-  const parts = { prop: [], motor: [], arm: [], skid: [], frame: { crack, mesh: topPlate }, gps: null, battery: null };
+  const parts = { prop: [], motor: [], arm: [], skid: [], frame: { crack, mesh: topPlate, bolts }, gps: null, battery: null };
   for (let i = 0; i < ac.arms; i++) {
     const a = (i + .5) / ac.arms * Math.PI * 2;
     const armG = new THREE.Group(); armG.rotation.y = -a; body.add(armG);         // 로컬 +x 방향으로 뻗음
@@ -1070,7 +1094,10 @@ function makeDrone(ac) {
   const puck = new THREE.Mesh(new THREE.CylinderGeometry(.06 * sc + .012, .065 * sc + .013, .022 * sc + .006, 32), white); puck.position.y = .23 * sc + .03; gpsG.add(puck);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(.058 * sc + .011, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), white); dome.scale.y = .25; dome.position.y = .241 * sc + .033; gpsG.add(dome);
   const arrow = new THREE.Mesh(new THREE.ConeGeometry(.012 * sc + .004, .03 * sc + .008, 3), new THREE.MeshBasicMaterial({ color: 0x2060ff })); arrow.rotation.x = -Math.PI / 2; arrow.position.set(0, .252 * sc + .036, -.03 * sc); gpsG.add(arrow);
-  parts.gps = { g: gpsG };
+  const gplate = new THREE.Mesh(new THREE.CylinderGeometry(.03 * sc + .008, .03 * sc + .008, .006, 16), M.motor); gplate.position.y = .003; gpsG.add(gplate);
+  const gscrews = [];
+  for (let j = 0; j < 4; j++) { const b = j / 4 * Math.PI * 2 + .78; const sw = new THREE.Mesh(new THREE.CylinderGeometry(.0045 * sc + .0015, .0045 * sc + .0015, .006, 8), silver); sw.position.set(Math.cos(b) * (.022 * sc + .006), .008, Math.sin(b) * (.022 * sc + .006)); gpsG.add(sw); gscrews.push(sw); }
+  parts.gps = { g: gpsG, screws: gscrews };
   // 배터리 슬롯 (결합 전에는 비어 있음)
   // 배터리 베이: 허브 위 트레이 + 레일 + 잠금 레버 + 전원 커넥터
   const bay = new THREE.Group(); bay.position.set(0, s * .2, 0); body.add(bay);
@@ -1104,13 +1131,39 @@ function makeDrone(ac) {
 function makeBattery(ac) {
   const s = ac.body, g = new THREE.Group();
   const b = new THREE.Mesh(new THREE.BoxGeometry(s * .42, s * .2, s * .28), new THREE.MeshPhysicalMaterial({ color: 0x2a2e33, roughness: .55, clearcoat: .4 })); b.position.y = s * .1; g.add(b);
-  const lab = new THREE.Mesh(new THREE.BoxGeometry(s * .3, s * .005, s * .18), new THREE.MeshBasicMaterial({ color: 0xffb020 })); lab.position.y = s * .2 + .002; g.add(lab);
+  const labT = canvasTex(256, 160, (c, w, h) => { c.fillStyle = '#ffb020'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a1a1a'; c.font = 'bold 54px sans-serif'; c.fillText('6S LiPo', 18, 62); c.font = 'bold 30px sans-serif'; c.fillText('22.2V 22000mAh', 18, 108); c.font = '22px sans-serif'; c.fillText('만충 25.2V · 셀당 4.2V', 18, 142); });
+  const lab = new THREE.Mesh(new THREE.BoxGeometry(s * .3, s * .005, s * .18), [0, 0, new THREE.MeshBasicMaterial({ map: labT }), 0, 0, 0].map(m => m || new THREE.MeshBasicMaterial({ color: 0xffb020 }))); lab.position.y = s * .2 + .002; g.add(lab);
   const plug = new THREE.Mesh(new THREE.BoxGeometry(s * .04, s * .05, s * .06), droneMats().brass); plug.position.set(s * .23, s * .12, 0); g.add(plug);
   const hm = new THREE.MeshLambertMaterial({ color: 0x3a3f45 });
   for (const xx of [-1, 1]) { const hp = new THREE.Mesh(new THREE.BoxGeometry(s * .02, s * .06, s * .02), hm); hp.position.set(xx * s * .1, s * .23, 0); g.add(hp); }
   const hb = new THREE.Mesh(new THREE.BoxGeometry(s * .22, s * .02, s * .03), hm); hb.position.y = s * .26; g.add(hb);
+  // 밸런스 리드 (7핀 흰색 커넥터 + 가는 선 묶음)
+  const balM = new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: .6 });
+  const balPlug = new THREE.Mesh(new THREE.BoxGeometry(s * .022, s * .016, s * .07), balM);
+  const balRest = new V3(-s * .27, s * .05, s * .08); balPlug.position.copy(balRest); g.add(balPlug);
+  const balBase = new V3(-s * .21, s * .17, s * .08);
+  const balCable = new THREE.Mesh(new THREE.CylinderGeometry(s * .006, s * .006, 1, 6), new THREE.MeshStandardMaterial({ color: 0x8a2020, roughness: .7 })); g.add(balCable);
+  // 셀 전압 체커 (참고용 디자인, 배터리 옆 바닥에 놓임)
+  const chk = new THREE.Group(); chk.position.set(-s * .62, 0, s * .12); chk.rotation.y = .25; chk.visible = false; g.add(chk);
+  const cw = s * .3, ch = s * .19;
+  const caseM = new THREE.MeshPhysicalMaterial({ color: 0x2f7fd6, roughness: .45, clearcoat: .5 });
+  const cbody = new THREE.Mesh(new THREE.BoxGeometry(cw, s * .045, ch), caseM); cbody.position.y = s * .03; cbody.rotation.x = -.0; chk.add(cbody);
+  const lcdC = document.createElement('canvas'); lcdC.width = 512; lcdC.height = 300;
+  const lcdT = new THREE.CanvasTexture(lcdC); lcdT.colorSpace = THREE.SRGBColorSpace;
+  const lcd = new THREE.Mesh(new THREE.PlaneGeometry(cw * .78, ch * .62), new THREE.MeshBasicMaterial({ map: lcdT })); lcd.rotation.x = -Math.PI / 2; lcd.position.set(-cw * .04, s * .053, -ch * .1); chk.add(lcd);
+  for (let i = 0; i < 3; i++) { const bt = new THREE.Mesh(new THREE.BoxGeometry(cw * .2, s * .01, ch * .12), new THREE.MeshStandardMaterial({ color: 0x1d5fae })); bt.position.set((i - 1) * cw * .26, s * .055, ch * .36); chk.add(bt); }
+  const sock = new THREE.Mesh(new THREE.BoxGeometry(s * .03, s * .025, s * .09), new THREE.MeshStandardMaterial({ color: 0xffffff })); sock.position.set(cw * .5 + s * .012, s * .03, -ch * .05); chk.add(sock);
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  return { g, body: b };
+  const bal = { plug: balPlug, rest: balRest, base: balBase, cable: balCable, chk, sock, lcdC, lcdT };
+  const bt = { g, body: b, bal }; layBal(bt, 0); return bt;
+}
+function layBal(bt, k) {   // k: 0=거치, 1=체커 소켓에 삽입
+  const B = bt.bal, to = new V3(); B.chk.updateMatrixWorld(true); B.sock.getWorldPosition(to); bt.g.worldToLocal(to);
+  const p = B.plug.position; if (k > 0) p.lerpVectors(B.rest, to, k); else p.copy(B.rest);
+  if (k > 0) p.y += Math.sin(Math.PI * k) * drone.ac.body * .12;
+  B.plug.rotation.y = B.chk.rotation.y * k;
+  const a = B.base, d = new V3().subVectors(p, a), L = d.length();
+  B.cable.position.copy(a).addScaledVector(d, .5); B.cable.scale.set(1, L, 1); B.cable.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize());
 }
 function setLeds(on) { for (const l of drone.leds) l.m.material.color.set(on ? l.on : 0x111111); }
 function spinProps(rate, dt) {
@@ -1119,7 +1172,7 @@ function spinProps(rate, dt) {
   const rpm = drone.rpm = rate === 0 && r0 < .01 ? 0 : lerp(r0, rate, k);
   drone.spin += rpm * dt * 42;
   const blur = clamp((rpm - .22) / .3, 0, 1);
-  for (const p of drone.parts.prop) { p.g.rotation.y = drone.spin * p.dir; p.blades.forEach(b => { b.visible = blur < .85; }); p.disc.material.opacity = blur * .75; }
+  for (const p of drone.parts.prop) { p.g.rotation.y = drone.spin * p.dir + (p.hand || 0); p.blades.forEach(b => { b.visible = blur < .85; }); p.disc.material.opacity = blur * .75; }
 }
 // 결함: 카테고리별 랜덤 0~2개
 function rollDefects() {
@@ -1134,7 +1187,7 @@ function applyDefects(d) {
   if (d.prop) { const p = P.prop[d.prop.idx]; p.blades[0].scale.x = .62; p.blades[0].position.x = drone.ac.propR * .31; p.chip.visible = true; p.chip.position.set(-drone.ac.propR * .62, 0, 0); }
   if (d.motor) { const m = P.motor[d.motor.idx]; m.screws[0].visible = m.screws[2].visible = false; m.g.rotation.z = .16; }
   if (d.arm) { const a = P.arm[d.arm.idx]; a.sleeve.position.x += .12 * sc + .02; a.g.rotation.z = -.05; }
-  if (d.frame) P.frame.crack.visible = true;
+  if (d.frame) { P.frame.crack.visible = true; const b = P.frame.bolts[2]; b.position.y += drone.ac.body * .012; b.rotation.z = .35; }
   if (d.gps) P.gps.g.rotation.x = .5;
   if (d.skid) { const k = P.skid[d.skid.idx]; k.crk.visible = true; k.legs[0].rotation.x = .35; k.rail.rotation.z = .12; }
   if (d.battery) { battery.body.scale.set(1.06, 1.38, 1.12); }
@@ -1145,7 +1198,7 @@ function fixDefect(k) {
   if (k === 'prop') { const p = P.prop[d.idx]; p.blades[0].scale.x = 1; p.blades[0].position.x = drone.ac.propR / 2; p.chip.visible = false; }
   if (k === 'motor') { const m = P.motor[d.idx]; m.screws.forEach(s => s.visible = true); m.g.rotation.z = 0; }
   if (k === 'arm') { const a = P.arm[d.idx]; a.sleeve.position.x -= .12 * sc + .02; a.g.rotation.z = 0; }
-  if (k === 'frame') P.frame.crack.visible = false;
+  if (k === 'frame') { P.frame.crack.visible = false; const b = P.frame.bolts[2]; b.position.y -= drone.ac.body * .012; b.rotation.z = 0; }
   if (k === 'gps') P.gps.g.rotation.x = 0;
   if (k === 'skid') { const s = P.skid[d.idx]; s.crk.visible = false; s.legs[0].rotation.x = 0; s.rail.rotation.z = 0; }
   if (k === 'battery') battery.body.scale.set(1, 1, 1);
@@ -1292,6 +1345,7 @@ function startPreflight() {
 function beginInspect() {
   G.phase = 'inspect';
   G.insp = { cat: 0, yaw: G.walk.yaw, pitch: .5, dist: 1.6, focus: new V3(), cur: new V3(), curDist: 2, look: new V3() };
+  G.pre.chk = {}; G.pre.obs = {};
   $('pre').classList.remove('hidden'); prompt('');
   renderPartList(); selectPart(0);
   setTop('비행 전 점검', '부품을 확대해 이상 여부를 확인하십시오.');
@@ -1304,16 +1358,17 @@ function partFocus(k) {
   if (k === 'skid') { drone.g.getWorldPosition(w); w.y += drone.ac.skidH * .4; return { p: w, d: drone.ac.armLen * 1.6 + .3, pitch: .12 }; }
   battery.g.getWorldPosition(w); w.y += .05; return { p: w, d: s * .9 + .2, pitch: .6 };
 }
-function selectPart(i) {
-  const I = G.insp; I.cat = i; const f = partFocus(PARTS[i].k);
-  I.focus.copy(f.p); I.dist = f.d; I.pitch = f.pitch;
-  renderPartList();
+function selectPart(i, keepCam) {
+  const I = G.insp; const ch = I.cat !== i; I.cat = i; const f = partFocus(PARTS[i].k);
+  if (!keepCam || ch) { I.focus.copy(f.p); I.dist = f.d; I.pitch = f.pitch; }
+  if (PARTS[i].k !== 'battery' && CC.open) closeCellChk();
+  renderPartList(); renderChkBox();
   $('preHint').textContent = `${PARTS[i].n}: ${PARTS[i].d}. 드래그로 돌려보세요.`;
 }
 function renderPartList() {
   const I = G.insp, M = G.pre.marks;
   $('partList').innerHTML = PARTS.map((p, i) => {
-    const m = M[p.k]; const st = m ? (m.v === 'ok' ? '<span class="st ok">이상무</span>' : '<span class="st bad">이상 있음</span>') : '<span class="st">미점검</span>';
+    const m = M[p.k], c = G.pre.chk?.[p.k]?.size || 0, N = chkNeed(p.k); const st = m ? (m.v === 'ok' ? '<span class="st ok">이상무</span>' : '<span class="st bad">이상 있음</span>') : `<span class="st">${c ? `점검 ${c}/${N}` : '미점검'}</span>`;
     return `<li data-i="${i}" class="${I && I.cat === i ? 'cur' : ''}">${i + 1}. ${p.n}${st}</li>`;
   }).join('');
   $('partList').querySelectorAll('li').forEach(li => li.onclick = () => selectPart(+li.dataset.i));
@@ -1321,7 +1376,9 @@ function renderPartList() {
 function markPart(v) {
   if (G.phase !== 'inspect') return;
   const I = G.insp, k = PARTS[I.cat].k;
+  if (!chkDone(k)) { toast(`먼저 <b>${PARTS[I.cat].n}</b> 점검 동작을 하세요 (${chkCount(k)}/${chkNeed(k)}) — ${PARTS[I.cat].d}`, 2600); beep(300, 0, .08); return; }
   G.pre.marks[k] = { v, t: G.t }; G.pre.order.push(k);
+  if (k === 'battery') closeCellChk();
   const has = !!drone.defects[k];
   if (v === 'bad' && has) { fixDefect(k); toast(`<b>${PARTS[I.cat].n}</b> 결함 발견 → 교체 완료`); beep(880); }
   else if (v === 'bad' && !has) toast(`${PARTS[I.cat].n}: 이상 없음으로 확인됨 (오판 기록)`);
@@ -1331,6 +1388,7 @@ function markPart(v) {
   else finishInspect();
 }
 function finishInspect() {
+  clearChecks(); $('chkBox').innerHTML = '';
   renderPartList();
   G.phase = 'battery';
   $('preDesc').textContent = '점검 완료. 배터리를 기체에 결합하세요.';
@@ -1346,19 +1404,164 @@ function pickPart(e) {
   let o = hit.object, k = null;
   const P = drone.parts;
   const inG = (grp) => { let x = o; while (x) { if (x === grp) return true; x = x.parent; } return false; };
+  let i = 0;
   if (inG(battery.g)) k = 'battery';
-  else if (P.prop.some(p => inG(p.g))) k = 'prop';
-  else if (P.motor.some(m => inG(m.g))) k = 'motor';
-  else if (inG(P.gps.g)) k = 'gps';
-  else if (P.skid.some(s => inG(s.g))) k = 'skid';
-  else if (P.arm.some(a => inG(a.g))) k = 'arm';
-  else k = 'frame';
-  selectPart(PARTS.findIndex(p => p.k === k));
+  else if ((i = P.prop.findIndex(p => inG(p.g))) >= 0) k = 'prop';
+  else if ((i = P.motor.findIndex(m => inG(m.g))) >= 0) k = 'motor';
+  else if (inG(P.gps.g)) { k = 'gps'; i = 0; }
+  else if ((i = P.skid.findIndex(s => inG(s.g))) >= 0) k = 'skid';
+  else if ((i = P.arm.findIndex(a => inG(a.g))) >= 0) k = 'arm';
+  else { k = 'frame'; i = 0; }
+  doCheck(k, i);
 }
 function pickBattery(e) {
   _m.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(_m, camera);
   if (ray.intersectObject(battery.g, true).length) attachBattery();
 }
+/* ---------- 9-B. 부품별 점검 동작 (클릭 → 손으로 돌리기·발열·나사·유격·셀 전압) ---------- */
+const CHK = { anims: [], tags: [], rings: [] };
+function chkNeed(k) { return k === 'prop' || k === 'motor' || k === 'arm' ? drone.ac.arms : k === 'skid' ? 2 : 1; }
+function chkCount(k) { return G.pre.chk?.[k]?.size || 0; }
+function chkDone(k) { return chkCount(k) >= chkNeed(k); }
+function isDef(k, i) { const d = drone.defects[k]; return !!d && !d.fixed && (i == null || d.idx === i); }
+function chkMark(k, i, msg, bad) {
+  const P = G.pre; P.chk ??= {}; P.obs ??= {}; (P.chk[k] ??= new Set()).add(i); (P.obs[k] ??= []).push({ m: msg, bad });
+  renderPartList(); renderChkBox();
+  if (chkDone(k)) { beep(1046, 0, .05); $('preHint').innerHTML = `<b>${PARTS.find(p => p.k === k).n}</b> 점검 동작 완료 → <b>이상무</b> / <b>이상 있음</b>을 판정하세요.`; }
+}
+function renderChkBox() {
+  const I = G.insp; if (!I || !G.pre) return; const k = PARTS[I.cat].k, n = chkCount(k), N = chkNeed(k);
+  const obs = (G.pre.obs?.[k] || []).slice(-6).map(o => `<div class="ob ${o.bad ? 'bad' : ''}">${o.m}</div>`).join('');
+  $('chkBox').innerHTML = `<div class="pg"><span>점검 동작</span><b>${n}/${N}</b></div><div class="bar"><i style="width:${n / N * 100}%"></i></div>${obs || '<div class="ob dim">' + PARTS[I.cat].d + '</div>'}`;
+  const ok = n >= N; $('btnOk')?.toggleAttribute('disabled', !ok); $('btnBad')?.toggleAttribute('disabled', !ok);
+}
+function anim(dur, fn, end) { CHK.anims.push({ t: 0, dur, fn, end }); }
+function ringAt(obj, color = 0x43d17a, r = .03, dur = 1.2) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(r * .7, r, 28), new THREE.MeshBasicMaterial({ color, transparent: true, depthTest: false, side: THREE.DoubleSide }));
+  m.renderOrder = 10; scene.add(m); CHK.rings.push({ m, obj, t: 0, dur });
+}
+function tagAt(obj, html, bad, dur = 2.6) {
+  const el = document.createElement('div'); el.className = 'ptag' + (bad ? ' bad' : ''); el.innerHTML = html; $('tags').appendChild(el);
+  CHK.tags.push({ el, obj, t: 0, dur });
+}
+const _tp = new V3();
+function updateChecks(dt) {
+  _dt0 = dt;
+  for (const a of CHK.anims) { a.t += dt; a.fn(Math.min(a.t / a.dur, 1), a.t); if (a.t >= a.dur) { a.done = true; a.end?.(); } }
+  CHK.anims = CHK.anims.filter(a => !a.done);
+  for (const r of CHK.rings) { r.t += dt; r.obj.getWorldPosition(_tp); r.m.position.copy(_tp); r.m.quaternion.copy(camera.quaternion); const k = r.t / r.dur; r.m.scale.setScalar(1 + k * .6); r.m.material.opacity = 1 - k; if (k >= 1) { scene.remove(r.m); r.dead = true; } }
+  CHK.rings = CHK.rings.filter(r => !r.dead);
+  for (const t of CHK.tags) { t.t += dt; t.obj.getWorldPosition(_tp); _tp.project(camera); t.el.style.left = ((_tp.x + 1) / 2 * innerWidth) + 'px'; t.el.style.top = ((1 - _tp.y) / 2 * innerHeight) + 'px'; t.el.style.opacity = _tp.z > 1 ? 0 : Math.min(1, (t.dur - t.t) * 2); if (t.t > t.dur) { t.el.remove(); t.dead = true; } }
+  CHK.tags = CHK.tags.filter(t => !t.dead);
+  if (CC.open) updateCellChk(dt);
+}
+function clearChecks() { CHK.anims = []; CHK.rings.forEach(r => scene.remove(r.m)); CHK.rings = []; CHK.tags.forEach(t => t.el.remove()); CHK.tags = []; closeCellChk(); }
+function doCheck(k, i) {
+  const P = drone.parts, sc = drone.ac.armLen / .78;
+  if (G.phase !== 'inspect') return;
+  const ci = PARTS.findIndex(p => p.k === k); if (ci !== G.insp.cat) selectPart(ci, true);
+  if (G.pre.chk?.[k]?.has(i) && k !== 'battery') { toast('이미 점검한 부위입니다.', 1000); return; }
+  if (CHK.anims.some(a => a.k === k + i)) return;
+  const n = i + 1;
+  if (k === 'prop') {
+    const p = P.prop[i], bad = isDef('prop', i); p.hand ??= 0; let v = 16 * p.dir;
+    beep(300, 0, .03); ringAt(p.g, 0x9fd0ff, drone.ac.propR * .5, .9);
+    anim(1.6, (k01, t) => { v *= Math.exp(-(bad ? 3.2 : 1.6) * dt0()); p.hand += v * dt0(); p.g.rotation.x = bad ? Math.sin(t * 38) * .05 * (1 - k01) : 0; },
+      () => { p.g.rotation.x = 0; const msg = bad ? `프롭 ${n}: 날 끝 깨짐 · 회전 시 떨림` : `프롭 ${n}: 파손 없음 · 회전 원활`; tagAt(p.g, msg, bad); chkMark('prop', i, msg, bad); });
+    CHK.anims.at(-1).k = k + i;
+  } else if (k === 'motor') {
+    const m = P.motor[i], bad = isDef('motor', i), temp = bad ? 46 + Math.round(Math.random() * 6) : 22 + Math.round(Math.random() * 4);
+    ringAt(m.g, 0xffb020, .07 * sc + .02, 1.4);
+    m.screws.forEach((sw, j) => setTimeout(() => sw.visible && ringAt(sw, 0x43d17a, .012 * sc + .005, .8), 250 + j * 180));
+    anim(1.2, () => { }, () => { const sv = m.screws.filter(x => x.visible).length;
+      const msg = bad ? `모터 ${n}: 🌡 ${temp}°C 발열 · 고정나사 ${sv}/4 · 기울어짐` : `모터 ${n}: 🌡 ${temp}°C 정상 · 고정나사 ${sv}/4`; tagAt(m.g, msg, bad); chkMark('motor', i, msg, bad); });
+    CHK.anims.at(-1).k = k + i;
+  } else if (k === 'arm') {
+    const a = P.arm[i], bad = isDef('arm', i); ringAt(a.sleeve, 0x43d17a, .05 * sc + .015, 1);
+    anim(.9, k01 => { a.sleeve.scale.setScalar(1 + Math.sin(k01 * Math.PI * 3) * .06); }, () => { a.sleeve.scale.setScalar(1);
+      const msg = bad ? `암대 ${n}: 잠금 슬리브 풀림 · 흔들림` : `암대 ${n}: 잠금 체결 · 유격 없음`; tagAt(a.sleeve, msg, bad); chkMark('arm', i, msg, bad); });
+    CHK.anims.at(-1).k = k + i;
+  } else if (k === 'skid') {
+    const sk = P.skid[i], bad = isDef('skid', i); ringAt(sk.rail, 0x43d17a, .08 * sc + .03, 1);
+    anim(.9, () => { }, () => { const msg = bad ? `스키드 ${i ? '우' : '좌'}: 다리 휨 · 균열` : `스키드 ${i ? '우' : '좌'}: 휨·균열 없음`; tagAt(sk.rail, msg, bad); chkMark('skid', i, msg, bad); });
+    CHK.anims.at(-1).k = k + i;
+  } else if (k === 'frame') {
+    const bad = isDef('frame'), B = P.frame.bolts;
+    B.forEach((b, j) => setTimeout(() => { const loose = bad && j === 2; ringAt(b, loose ? 0xff4d3d : 0x43d17a, drone.ac.body * .03, .9); beep(loose ? 400 : 900 + j * 40, 0, .025); }, j * 200));
+    anim(B.length * .2 + .4, () => { }, () => { const msg = bad ? `프레임: 나사 1개 풀림 (${B.length - 1}/${B.length}) · 상판 균열` : `프레임: 나사 ${B.length}/${B.length} 결합 · 균열 없음`; tagAt(P.frame.mesh, msg, bad); chkMark('frame', 0, msg, bad); });
+    CHK.anims.at(-1).k = k + i;
+  } else if (k === 'gps') {
+    const g = P.gps.g, bad = isDef('gps'), rz = g.rotation.z;
+    g.children.forEach(() => { }); P.gps.screws.forEach((sw, j) => setTimeout(() => ringAt(sw, bad && j < 2 ? 0xff4d3d : 0x43d17a, .01 * sc + .004, .8), 900 + j * 160));
+    anim(1.6, (k01, t) => { g.rotation.z = rz + Math.sin(t * 22) * (bad ? .1 : .012) * (1 - k01); }, () => { g.rotation.z = rz;
+      const msg = bad ? 'GPS: 마스트 유격 큼 · 나사 2개 헐거움 · 기울어짐' : 'GPS: 흔들림 없음 · 나사 4/4 조임 · 전방 화살표 정렬'; tagAt(g, msg, bad); chkMark('gps', 0, msg, bad); });
+    CHK.anims.at(-1).k = k + i;
+  } else if (k === 'battery') openCellChk();
+}
+let _dt0 = 1 / 60; function dt0() { return _dt0; }
+
+/* ---------- 셀 전압 체커 ---------- */
+const CC = { open: false, conn: 0, t: 0, view: 'all', cell: 0, seen: new Set(), allT: 0, done: false };
+function cellVolts() {
+  const v = [4.20, 4.20, 4.20, 4.20, 4.20, 4.20];
+  if (isDef('battery')) { v[3] = 3.71; v[4] = 4.12; }
+  return v;
+}
+function pctOf(v) { return Math.round(clamp(Math.pow((v - 3.3) / .9, 1.25), 0, 1) * 100); }
+function openCellChk() {
+  if (CC.open) return; Object.assign(CC, { open: true, conn: 0, t: 0, view: 'all', cell: 0, seen: new Set(), allT: 0, done: false, connecting: false });
+  battery.bal.chk.visible = true; layBal(battery, 0);
+  $('cellChk').classList.remove('hidden'); $('ccConn').disabled = false; $('ccConn').textContent = '🔌 밸런스 케이블 연결';
+  const f = partFocus('battery'), cp = new V3(); battery.bal.chk.updateMatrixWorld(true); battery.bal.chk.getWorldPosition(cp);
+  G.insp.focus.copy(f.p).lerp(cp, .6); G.insp.dist = f.d * 1.05; G.insp.pitch = .95;
+  $('preHint').innerHTML = '배터리 옆에 셀체커를 놓았습니다. <b>밸런스 케이블 연결</b>을 누르세요.';
+  drawLCD();
+}
+function closeCellChk() { CC.open = false; $('cellChk').classList.add('hidden'); if (battery) { battery.bal.chk.visible = false; layBal(battery, 0); } }
+function ccConnect() { if (CC.conn > 0 || CC.connecting) return; CC.connecting = true; CC.t = 0; $('ccConn').disabled = true; $('ccConn').textContent = '연결 중…'; beep(500, 0, .03); }
+function ccBtn(b) {
+  if (CC.conn < 1 || CC.t < 1.2) return; beep(1400, 0, .03);
+  if (b === 'all') CC.view = 'all';
+  else { if (CC.view === 'all') { CC.view = 'cell'; CC.cell = 0; } else CC.cell = (CC.cell + (b === 'prev' ? 5 : 1)) % 6; CC.seen.add(CC.cell); }
+  drawLCD();
+}
+function updateCellChk(dt) {
+  CC.t += dt;
+  if (CC.connecting && CC.conn < 1) { CC.conn = Math.min(1, CC.conn + dt / 1.1); layBal(battery, ease(CC.conn)); if (CC.conn >= 1) { CC.connecting = false; CC.t = 0; beep(1500, 0, .03); beep(900, .05, .05); $('ccConn').textContent = '✔ 연결됨'; } }
+  if (CC.conn >= 1 && CC.view === 'all' && CC.t > 1.2) CC.allT += dt;
+  if (!CC.done && CC.conn >= 1 && (CC.allT > 1.5 || CC.seen.size >= 6)) {
+    CC.done = true; const v = cellVolts(), tot = v.reduce((a, b) => a + b, 0), lo = Math.min(...v), hi = Math.max(...v), bad = hi - lo > .1;
+    const msg = bad ? `셀 전압 불균형: 최저 ${lo.toFixed(2)}V (편차 ${(hi - lo).toFixed(2)}V) · 총 ${tot.toFixed(2)}V · 팩 부풂` : `셀 1~6 각 ${lo.toFixed(2)}V · 총 ${tot.toFixed(2)}V (만충) · 편차 ${(hi - lo).toFixed(2)}V`;
+    chkMark('battery', 0, msg, bad);
+  }
+  drawLCD();
+}
+function drawLCD() {
+  const C = battery.bal.lcdC, g = C.getContext('2d'), W = C.width, H = C.height, on = CC.conn >= 1;
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, on ? '#cfe9ff' : '#6d7d8a'); bg.addColorStop(1, on ? '#9ccff5' : '#5a6772');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = '#0c1a2a'; g.textBaseline = 'alphabetic';
+  if (!on) { g.globalAlpha = .55; g.font = 'bold 30px monospace'; g.fillText(CC.connecting ? '연결 중…' : 'BALANCE 케이블 연결 대기', 24, H / 2 + 10); g.globalAlpha = 1; battery.bal.lcdT.needsUpdate = true; mirrorLCD(); return; }
+  if (CC.t < 1.2) { g.font = 'bold 34px monospace'; g.fillText('LiPo 6S 감지…', 30, 120); g.fillRect(30, 160, (W - 60) * Math.min(1, CC.t / 1.1), 18); battery.bal.lcdT.needsUpdate = true; mirrorLCD(); return; }
+  const v = cellVolts(), tot = v.reduce((a, b) => a + b, 0), lo = Math.min(...v), hi = Math.max(...v);
+  g.fillStyle = '#0c1a2a'; g.fillRect(0, 0, W, 40); g.fillStyle = '#cfe9ff'; g.font = 'bold 24px monospace';
+  g.fillText('LiPo  6S', 14, 29); g.fillText(CC.view === 'all' ? 'ALL CELL' : `CELL ${CC.cell + 1}/6`, W - 170, 29);
+  g.fillStyle = '#0c1a2a';
+  if (CC.view === 'all') {
+    v.forEach((x, i) => { const cx = 18 + (i % 3) * 165, cy = 92 + Math.floor(i / 3) * 70; g.font = 'bold 22px monospace'; g.fillText(`${i + 1}S`, cx, cy); g.font = 'bold 40px monospace'; g.fillText(x.toFixed(2), cx + 40, cy + 4); g.font = 'bold 20px monospace'; g.fillText('V', cx + 140, cy + 4); });
+    g.fillRect(14, 186, W - 28, 3);
+    g.font = 'bold 26px monospace'; g.fillText('TOTAL', 18, 232); g.font = 'bold 50px monospace'; g.fillText(tot.toFixed(2) + 'V', 120, 238);
+    g.font = 'bold 24px monospace'; g.fillText(`${pctOf(tot / 6)}%`, W - 90, 232);
+    g.font = '22px monospace'; g.fillText(`DIFF ${(hi - lo).toFixed(2)}V   MIN ${lo.toFixed(2)}  MAX ${hi.toFixed(2)}`, 18, 282);
+  } else {
+    const x = v[CC.cell]; g.font = 'bold 26px monospace'; g.fillText(`${CC.cell + 1}S`, 24, 110);
+    g.font = 'bold 120px monospace'; g.fillText(x.toFixed(2), 90, 175); g.font = 'bold 40px monospace'; g.fillText('V', 420, 175);
+    for (let i = 0; i < 6; i++) { g.globalAlpha = i === CC.cell ? 1 : .25; g.fillRect(24 + i * 78, 205, 66, 16); } g.globalAlpha = 1;
+    g.font = 'bold 26px monospace'; g.fillText(`TOTAL ${tot.toFixed(2)}V   ${pctOf(x)}%`, 24, 270);
+  }
+  battery.bal.lcdT.needsUpdate = true; mirrorLCD();
+}
+function mirrorLCD() { const d = $('ccLcd'); if (d) d.getContext('2d').drawImage(battery.bal.lcdC, 0, 0, d.width, d.height); }
+
 let batAnim = null;
 const BAT_STAGES = [
   [0, '① 배터리를 들어 올립니다'], [.9, '② 기체 배터리 슬롯 위로 이동'], [2.2, '③ 레일을 따라 슬롯에 삽입'],
@@ -1873,6 +2076,7 @@ $('tbZoomOut').onclick = () => { if (G.phase === 'inspect') G.insp.dist = clamp(
 $('tbFull').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen?.(); else d.documentElement.requestFullscreen?.().catch(() => { }); };
 $('tbMic').onclick = toggleMic; $('tbCall').onclick = manualCall; $('tbTrack').onclick = () => setTrack(!G.track); $('tbMenu').onclick = toggleMenu;
 $('btnOk').onclick = () => markPart('ok'); $('btnBad').onclick = () => markPart('bad');
+document.querySelectorAll('[data-cc]').forEach(b => b.onclick = () => ccBtn(b.dataset.cc)); $('ccConn').onclick = ccConnect;
 
 /* =====================================================================
    16. 메뉴
@@ -2189,6 +2393,7 @@ function startSession() {
   setWind(); buildBackground(cfg.bg);
   G.walk.pos.copy(pt('P', 1.6)); G.walk.yaw = 0; G.walk.pitch = -.06; G.fov = 55; kbFly = true;
   EX.active = false; EX.results = []; EX.faults = []; EX.i = 0; REC.s = [];
+  clearChecks(); $('chkBox').innerHTML = '';
   $('preBtns').innerHTML = '<button class="okb" id="btnOk">이상무</button><button class="badb" id="btnBad">이상 있음</button>';
   $('btnOk').onclick = () => markPart('ok'); $('btnBad').onclick = () => markPart('bad');
   $('preDesc').textContent = '부품을 눌러 확대한 뒤 드래그로 돌려보며 이상 여부를 확인하세요. 휠 또는 툴바로 확대/축소합니다.';
@@ -2326,7 +2531,7 @@ function frame() {
     camera.position.set(Math.sin(menuOrbit) * 30, 8 + Math.sin(menuOrbit * 2) * 2, 22 + Math.cos(menuOrbit) * 10);
     camera.lookAt(0, 1, -8);
   } else if (G.phase === 'inspect' || G.phase === 'battery') {
-    updateInspectCam(dt);
+    updateInspectCam(dt); updateChecks(dt);
     if (batAnim) updateBatAnim(dt);
   } else if (G.phase === 'debrief') {
     cam = updateDebrief(dt);
@@ -2367,7 +2572,7 @@ buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB };
+window.SKY = { doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB };
 </script>
 </body>
 </html>
