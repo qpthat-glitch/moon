@@ -102,6 +102,22 @@ python3 -m http.server 8765
 6. GitHub Pages 배포(음성 인식·CSV 안정 동작).
 7. 선택: 결함 종류 추가(모터 발열 단독 등), 연결 대기 시간 조정(`LINK_SEC`), 배경 추가(해안·설원·야간), 모바일 터치 조종, 상단 상태바·미니맵.
 
+### 5-1. "RealFlight보다 나아 보이게" 로드맵 (2026-12-15 합의, 아직 착수 전)
+
+방향: 그래픽·물리로 정면 승부하지 않고 **1종 시험 합격 특화**로 차별화.
+
+| 순위 | 항목 | 내용 |
+|---|---|---|
+| ★1 (다음 착수 추천) | 비행 궤적 리플레이 + 정답 고스트 | 비행 후 내 궤적 3D 선 + 정답 코스 반투명 고스트 드론 겹치기, 구간별 이탈 거리·감점 빨간 표시, 재생/일시정지/배속. `REC` 기록 데이터 활용 |
+| 2 | 실제 채점표·구호 대본 반영 | 교관이 자료(사진) 주면 `PTS/TOL/STEPS`·구호 동의어 확정 |
+| 3 | 교관 모드(돌발상황) | 비행 중 버튼으로 돌풍·GPS 이탈·모터 이상·배터리 경고 → 비상착륙 절차 대응 채점 |
+| 4 | 비행 물리 고도화 | 지면효과, 돌풍 난류, 배터리 전압 강하로 반응 둔화, 모터 6개 개별 추력 |
+| 5 | 환경 | 시간대(아침·노을), 구름 그림자, 비·안개(시정 불량) |
+| 6 | 카메라 연출 | 조종자 시점/추적 시점/하이라이트 리플레이(유튜브 쇼츠 소재) |
+| 7 | 정식 배포 | GitHub Pages 또는 자체 도메인, PWA 설치 |
+| 8 | 기록 서버 | 교육생 계정·성적 추이 저장 → 교육원 B2B 월 구독 |
+| 9 | 실제 조종기 USB 테스트 | 교관 장비로 축·CSC 검증 |
+
 ## 6. 코드 지도 (`sim.html` 섹션)
 
 0 규정(PTS/TOL/STEPS) · 1 유틸 · 2 렌더러·하늘·환경맵(updateEnv, MAT) · 2.5 잔디(lawnTex/buildGrass/updateGrass)·7군단 마크(drawEmblem)·주변(forestRidges/treeLine/chainFence/trainingCenter) · 3 배경 · 4 코스(TASSEL 수술, fieldProps, cone) · 5 기체(droneMats/makeDrone/makeBattery+셀체커 3D/layBal/spinProps)·결함(rollDefects/applyDefects/fixDefect) · 6 상태 · 7 입력(updateSticks) · 8 걷기 · 9 비행 전 점검(startPreflight/beginInspect/selectPart/markPart/finishInspect) · **9-B 부품 클릭 점검(CHK, doCheck, chkDone)·셀체커(CC, openCellChk, drawLCD)** · **9-C 조종기(makeTransmitter, drawTxLCD, txStage, txPowerOn, updateTx)·후면 표시등(updateStatusLed)·연결(updateLink, LINK_SEC)** · 배터리 결합(BAT_STAGES, updateBatAnim)·전원(powerOn) · 10 비행 물리(updatePhysics, CSC 시동) · 11 채점 엔진(EX) · 12 비행 기록(REC) · 13 음성(speak, toggleMic, dictation, onHeard) · 14 소리(audioInit, motorSound, beep) · 15 HUD · 16 메뉴 · 17 디브리핑 · 17-B 교육생 분석·AI 코칭 · 18 세션·마법사(startSession) · 19 메인 루프(frame)
@@ -143,10 +159,13 @@ node coach.mjs             # 교관 분석 리포트
 | 9f0550b | 조종기 먼저 켜기, 후면 연결 표시등(적→녹), 회전수 연동 소리 |
 | 9edb6c1 | 조종기 디자인 개선(전원 버튼 2개, 긴 토글, 안테나, 컬러 LCD) |
 | 7d4c99c | CSC 시동 안쪽 모으기만 인정, 키보드 조합 |
+| 644c0b4 | 인수인계 v0.2 + 테스트 스크립트 |
+| be5a3eb | 군 훈련장 배경(전차·장갑차·철조망·진지·초소), 꼬깔 1.35배, 홈페이지 7군단 마크 |
+| 9af4d3e | 왼쪽 비상착륙장 FL(-7.5,7.5) 추가(좌우 대칭) |
+| ce99478 | 잔디 하강풍 가우스 감쇠(바로 아래 강하게, 주변 약하게) |
 
 ## 10. 다음 세션 시작용 메모
 
-새 Claude 세션에서 이어 할 때 이렇게 요청하면 됩니다:
-> `qpthat-glitch/moon` 저장소의 `claude/fpv-drone-infiltration-game-vmn1ie` 브랜치에서 `skydrill/HANDOFF.md`를 읽고 SKYDRILL 작업을 이어서 해줘. 아티팩트 https://claude.ai/artifact/99iAQnsqSp2CEsn5wGChHf 도 같은 링크로 업데이트해줘.
+새 Claude 세션에서 이어 할 때 `HANDOFF_PROMPT.md`의 내용을 그대로 복사해 붙여넣으면 됩니다.
 
-아티팩트 재배포 방법: 홈(`index.html`)을 아티팩트 본문으로, `sim.html`·`hero.jpg`·`three.module.min.js`를 같은 경로의 부속 파일로 올리고, 기능 선언 `dictation`을 유지합니다.
+아티팩트 재배포 방법: 홈(`index.html`)의 3번째 줄부터(`</head>`, `<body>`, `</body>`, `</html>` 제거)를 아티팩트 본문으로, `sim.html`을 같은 경로의 부속 파일로 올립니다. `hero.jpg`·`three.module.min.js`는 이미 올라가 있어 유지됩니다. 기능 선언 `dictation`은 생략 시 그대로 유지됩니다.
