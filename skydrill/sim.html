@@ -236,6 +236,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
   <button id="tbMic" title="음성 인식 (V)" aria-label="음성 인식"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <button id="tbCall" title="구호 수동 확인 (C)" aria-label="구호 수동 확인"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></button>
   <button id="tbEm" class="hidden" title="교관 돌발상황" aria-label="교관 돌발상황"><svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg></button>
+  <button id="tbCam" title="카메라 전환 (K)" aria-label="카메라 전환"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/></svg></button>
   <button id="tbTrack" title="기체 자동 추적 (T)" aria-label="자동 추적" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
   <div class="sep"></div>
   <button id="tbMenu" title="메뉴 (Esc)" aria-label="메뉴"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></button>
@@ -268,7 +269,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
       <span class="num" id="dbClock">00:00</span>
       <label class="tg" title="정답 경로를 기준 속도로 나는 반투명 기체"><input type="checkbox" id="dbGhost" checked>고스트</label>
       <label class="tg" title="정답 경로에서 벗어난 거리(노랑·빨강 선)"><input type="checkbox" id="dbDev" checked>이탈선</label>
-      <select id="dbView" aria-label="시점"><option value="top">하늘 시점</option><option value="pilot">조종자 시점</option><option value="chase">추적 시점</option></select>
+      <select id="dbView" aria-label="시점"><option value="top">하늘 시점</option><option value="pilot">조종자 시점</option><option value="chase">추적 시점</option><option value="cine">자동 연출</option></select>
       <button id="dbRetry">다시 비행</button>
       <button id="dbHome">처음 화면</button>
       <button id="dbCoach">📊 분석 리포트</button>
@@ -294,7 +295,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
       <div><label class="f" for="mEmg">교관 돌발상황</label><select id="mEmg"><option value="off">없음</option><option value="manual">교관 수동 (⚠ 버튼 · 숫자키 5~8)</option><option value="random">무작위 자동</option></select></div>
       <button id="mRestart">처음부터 다시 (비행 전 점검부터)</button>
       <button id="mHome">설정 화면으로</button>
-      <p class="d" style="margin-top:6px">조작: 이동 WASD · 시점 드래그 · 시동 Space · 비행모드 G · 마이크 V · 구호 수동확인 C · 추적 T</p>
+      <p class="d" style="margin-top:6px">조작: 이동 WASD · 시점 드래그 · 시동 Space · 비행모드 G · 마이크 V · 구호 수동확인 C · 추적 T · 카메라 K · 돌발상황 5~8(교관 수동)</p>
     </div>
   </div>
 </div>
@@ -1527,6 +1528,7 @@ function onKey(code) {
   if (code === 'KeyV') toggleMic();
   if (code === 'KeyC') manualCall();
   if (code === 'KeyT') setTrack(!G.track);
+  if (code === 'KeyK' && G.phase === 'flight') { const ks = Object.keys(CAMS); setFlightCam(ks[(ks.indexOf(G.cam || 'pilot') + 1) % ks.length]); }
   if (code === 'Tab' && G.phase === 'flight' && !pad) {
     if (cfg.run === 'exam') { toast('모의시험에서는 조종자 위치가 고정됩니다.'); return; }
     kbFly = !kbFly; prompt(kbFly ? '키보드 = <b>비행 조작</b> (Tab: 걷기로 전환)' : '키보드 = <b>걷기</b> WASD (Tab: 비행으로 전환)', 2500);
@@ -2648,7 +2650,25 @@ function updateInfo(dt) {
     row('기수', ((deg(-F.yaw) % 360 + 360) % 360).toFixed(0) + '°') + row('배터리', F.bat.toFixed(0) + ' %') + row('GPS 위성', F.sats) +
     row('바람', ws.toFixed(1) + ' m/s · ' + wdir.toFixed(0) + '°에서');
 }
+// 비행 중 카메라: 조종자(기본·시험과 동일) / 추적(기체 뒤 3인칭) / 상공(위에서 내려다봄) — 연습 모드 전용, K 키·툴바
+const CAMS = { pilot: '조종자 시점', chase: '추적 시점(3인칭)', top: '상공 시점' };
+const _cp = new V3(), _ct = new V3();
+function setFlightCam(m) {
+  if (cfg.run === 'exam' && m !== 'pilot') { toast('모의시험은 조종자 시점만 사용합니다.', 1600); m = 'pilot'; }
+  G.cam = m; G.camInit = false; $('tbCam').classList.toggle('on', m !== 'pilot'); prompt(`카메라: <b>${CAMS[m]}</b> (<kbd>K</kbd> 전환)`, 1800);
+}
+function flightCam(dt) {
+  const d = drone.ac.armLen, fw = new V3(-Math.sin(F.yaw), 0, -Math.cos(F.yaw));
+  _ct.copy(F.pos); _ct.y += drone.ac.skidH;
+  if (G.cam === 'chase') _cp.copy(_ct).addScaledVector(fw, -(4 + d * 5)).add(new V3(0, 1.4 + d * 2, 0));
+  else _cp.set(F.pos.x, F.pos.y + 16 + d * 10, F.pos.z + 7);
+  _cp.y = Math.max(_cp.y, .4);
+  if (!G.camInit) { G.camPos = _cp.clone(); G.camInit = true; }
+  G.camPos.lerp(_cp, 1 - Math.exp(-dt * (G.cam === 'chase' ? 3 : 5)));
+  camera.position.copy(G.camPos); camera.lookAt(_ct);
+}
 function zoomBy(d) { G.fov = clamp(G.fov + d * 6, 14, 70); }
+$('tbCam').onclick = () => { const ks = Object.keys(CAMS); setFlightCam(ks[(ks.indexOf(G.cam || 'pilot') + 1) % ks.length]); };
 function setTrack(on) { G.track = on; $('tbTrack').classList.toggle('on', on); }
 $('tbZoomIn').onclick = () => { if (G.phase === 'inspect') G.insp.dist = clamp(G.insp.dist * .8, .25, 4); else if (G.phase === 'debrief') DB.zoom(.85); else zoomBy(-1); };
 $('tbZoomOut').onclick = () => { if (G.phase === 'inspect') G.insp.dist = clamp(G.insp.dist * 1.25, .25, 4); else if (G.phase === 'debrief') DB.zoom(1.18); else zoomBy(1); };
@@ -3026,6 +3046,15 @@ function updateDebrief(dt) {
   } else {
     if (DB.me) DB.me.scale.setScalar(1); if (DB.ideal) DB.ideal.scale.setScalar(1);
     if (DB.view === 'pilot') { camera.position.set(PTS.P[0], 1.6, PTS.P[1]); if (s) camera.lookAt(s.x, s.y, s.z); }
+    else if (DB.view === 'cine' && s) {
+      // 자동 연출: 4~6초마다 컷 전환(낮은 측면/높은 후방/조종자 어깨/정면), 컷 안에서는 천천히 회전
+      DB.cineT = (DB.cineT ?? 0) - dt * (DB.play ? +$('dbSpeed').value : .3);
+      if (DB.cineT <= 0 || !DB.cine) { const shots = [[.9, .15, 7], [3.1, .55, 11], [0, .3, 9], [-1.6, .25, 6], [2.2, .9, 16]];
+        let k; do k = Math.floor(Math.random() * shots.length); while (k === DB.cineK && shots.length > 1); DB.cineK = k;
+        const [y, p, r] = shots[k]; DB.cine = { yaw: y + Math.random() * .6, pitch: p, dist: r * Math.max(1, drone.ac.armLen * 1.3), spin: (Math.random() < .5 ? -1 : 1) * .12 }; DB.cineT = 4 + Math.random() * 2; }
+      const c = DB.cine; c.yaw += c.spin * dt; const cp = Math.cos(c.pitch);
+      camera.position.set(s.x + Math.sin(c.yaw) * cp * c.dist, Math.max(.5, s.y + Math.sin(c.pitch) * c.dist), s.z + Math.cos(c.yaw) * cp * c.dist); camera.lookAt(s.x, s.y + .3, s.z);
+    }
     else if (s) { const cp = Math.cos(DB.opitch); camera.position.set(s.x + Math.sin(DB.oyaw) * cp * 9, s.y + Math.sin(DB.opitch) * 9, s.z + Math.cos(DB.oyaw) * cp * 9); camera.lookAt(s.x, s.y, s.z); }
     camera.fov = 55; camera.updateProjectionMatrix(); cam = camera;
   }
@@ -3215,7 +3244,7 @@ function startSession() {
   startPreflight();
 }
 function beginFlight() {
-  G.phase = 'flight'; showHUD('flight');
+  G.phase = 'flight'; showHUD('flight'); G.cam = 'pilot'; $('tbCam').classList.remove('on'); $('tbCam').classList.toggle('hidden', cfg.run === 'exam');
   G.walk.pos.copy(pt('P', 1.6));
   prompt(pad ? '시동(CSC): 왼쪽 스틱 ↘ + 오른쪽 스틱 ↙ (아래 가운데로 모으기) 또는 <kbd>Space</kbd> · <kbd>G</kbd> GPS/ATTI · <kbd>V</kbd> 마이크 · <kbd>C</kbd> 구호 수동확인' :
     '스로틀 <kbd>W</kbd>/<kbd>S</kbd> · 러더 <kbd>A</kbd>/<kbd>D</kbd> · 엘리베이터 <kbd>↑</kbd>/<kbd>↓</kbd> · 에일러론 <kbd>←</kbd>/<kbd>→</kbd> · 시동 <kbd>Space</kbd> 또는 CSC(<kbd>S</kbd>+<kbd>D</kbd>+<kbd>↓</kbd>+<kbd>←</kbd>) · <kbd>G</kbd> 모드 · <kbd>V</kbd> 마이크', 9000);
@@ -3375,6 +3404,7 @@ function frame() {
     }
     camera.rotation.set(G.walk.pitch, G.walk.yaw, 0, 'YXZ');
     camera.fov = lerp(camera.fov, G.fov, .2); camera.updateProjectionMatrix();
+    if (G.phase === 'flight' && G.cam && G.cam !== 'pilot') flightCam(dt);
   }
   if (G.phase !== 'flight' && drone) { placeDrone(); spinProps(0, dt); motorSound(0); }
   updateTx(dt); updateStatusLed();
@@ -3390,7 +3420,7 @@ buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos };
+window.SKY = { cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam };
 </script>
 </body>
 </html>
