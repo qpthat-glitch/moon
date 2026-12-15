@@ -289,6 +289,8 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
       <div><label class="f" for="mWindDir">풍향 <span class="wv" id="mWindDV">0°</span> (0°=전방에서 불어옴)</label><input type="range" id="mWindDir" min="0" max="345" step="15"></div>
       <div><label class="f" for="mGust">돌풍</label><select id="mGust"><option value="0">없음</option><option value="1">약</option><option value="2">강</option></select></div>
       <div><label class="f" for="mBg">배경</label><select id="mBg"><option value="grass">잔디 실기장</option><option value="military">군 훈련장</option><option value="desert">사막</option></select></div>
+      <div class="row2"><div><label class="f" for="mTod">시간대</label><select id="mTod"><option value="day">한낮</option><option value="morning">아침</option><option value="sunset">노을</option></select></div>
+        <div><label class="f" for="mWx">날씨</label><select id="mWx"><option value="clear">맑음</option><option value="fog">안개(시정 불량)</option><option value="rain">비</option></select></div></div>
       <div><label class="f" for="mEmg">교관 돌발상황</label><select id="mEmg"><option value="off">없음</option><option value="manual">교관 수동 (⚠ 버튼 · 숫자키 5~8)</option><option value="random">무작위 자동</option></select></div>
       <button id="mRestart">처음부터 다시 (비행 전 점검부터)</button>
       <button id="mHome">설정 화면으로</button>
@@ -351,6 +353,10 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
       <div class="cards" id="bgCards"></div>
       <label class="f">그래픽 품질 (잔디 가닥 수·나무 수)</label>
       <div class="seg" id="segGfx"><button data-v="high">높음</button><button data-v="mid">보통</button><button data-v="low">낮음 (저사양 PC)</button></div>
+      <div class="row2" style="margin-top:4px">
+        <div><label class="f">시간대 (해 위치·역광)</label><div class="seg" id="segTod"><button data-v="day">한낮</button><button data-v="morning">아침</button><button data-v="sunset">노을</button></div></div>
+        <div><label class="f">날씨 (시정)</label><div class="seg" id="segWx"><button data-v="clear">맑음</button><button data-v="fog">안개</button><button data-v="rain">비</button></div></div>
+      </div>
     </section>
 
     <section data-s="4" class="hidden">
@@ -947,7 +953,52 @@ function buildBackground(kind) {
   scene.fog.color.set(fog[0]); scene.fog.near = fog[1]; scene.fog.far = fog[2];
   hemi.intensity = hemiI; sun.intensity = sunI;
   skyMat.uniforms.uCloud.value = kind === 'desert' ? .25 : kind === 'military' ? .9 : .7;
+  ATM = { sky: skyCols, fog, hemiI, sunI, cloud: skyMat.uniforms.uCloud.value };
+  applyAtmos();
+}
+
+/* ---- 3-B. 시간대 · 날씨 (배경과 독립: 어떤 배경에도 적용) ---- */
+const TOD = { day: '한낮', morning: '아침', sunset: '노을' };
+const WX = { clear: '맑음', fog: '안개(시정 불량)', rain: '비' };
+let ATM = null, rain = null;
+function applyAtmos() {
+  if (!ATM) return;
+  const tod = cfg.tod || 'day', wx = cfg.wx || 'clear';
+  const [top, hor, bot] = ATM.sky.map(c => C(c)), fogC = C(ATM.fog[0]);
+  let near = ATM.fog[1], far = ATM.fog[2], sunI = ATM.sunI, hemiI = ATM.hemiI, exp = 1.15, cloud = ATM.cloud, sp = [-40, 80, 30];
+  const sunC = C(0xfff3e0), hSky = C(0xdde6ff), hGnd = C(0x5a6a3a);
+  if (tod === 'morning') { sp = [75, 26, -25]; sunC.set(0xffcf96); sunI *= .8; hemiI *= .82; top.lerp(C(0x7a94d4), .5); hor.lerp(C(0xf7d2b0), .7); fogC.lerp(C(0xe9d6c6), .5); hSky.set(0xf2e2d2); }
+  if (tod === 'sunset') { sp = [-85, 13, -45]; sunC.set(0xff8f4a); sunI *= .66; hemiI *= .72; top.set(0x34457e); hor.set(0xf39a62); bot.lerp(C(0x8a6a60), .6); fogC.set(0xd99a7c); hSky.set(0xffb08a); hGnd.set(0x5a4a36); exp = 1.1; }
+  if (wx === 'fog') { const g = C(0xb9c0c4); top.lerp(g, .85); hor.lerp(g, .92); bot.lerp(g, .92); fogC.copy(hor); near = 6; far = 105; sunI *= .3; cloud = 1; }
+  if (wx === 'rain') { const g = C(0x7a838b); top.lerp(g, .88); hor.lerp(C(0xa1a9af), .85); bot.lerp(g, .8); fogC.set(0x969ea5).lerp(hor, .3); near = 25; far = 360; sunI *= .22; hemiI *= .85; cloud = 1; exp *= .95; }
+  skyMat.uniforms.top.value.copy(top); skyMat.uniforms.hor.value.copy(hor); skyMat.uniforms.bot.value.copy(bot); skyMat.uniforms.uCloud.value = cloud;
+  scene.fog.color.copy(fogC); scene.fog.near = near; scene.fog.far = far;
+  sun.color.copy(sunC); sun.intensity = sunI; sun.position.set(sp[0], sp[1], sp[2]).add(sun.target.position);
+  hemi.color.copy(hSky); hemi.groundColor.copy(hGnd); hemi.intensity = hemiI; renderer.toneMappingExposure = exp;
+  if (wx === 'rain' && !rain) rain = makeRain();
+  if (rain) rain.visible = wx === 'rain';
+  if (AU.rg) AU.rg.gain.value = wx === 'rain' ? .07 : 0;
   updateEnv();
+}
+// 빗줄기: 카메라 주변 상자 안에서 떨어지고 바람 방향으로 기울어짐 (상자 밖으로 나가면 위로 되돌림)
+function makeRain() {
+  const N = { high: 4000, mid: 2200, low: 900 }[cfg.gfx || 'high'], pos = new Float32Array(N * 6), sp = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const x = (Math.random() - .5) * 50, y = Math.random() * 30, z = (Math.random() - .5) * 50; pos.set([x, y, z, x, y - .5, z], i * 6); sp[i] = 8 + Math.random() * 3; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xc6d0da, transparent: true, opacity: .38, depthWrite: false }));
+  m.frustumCulled = false; m.userData.sp = sp; scene.add(m); return m;
+}
+function updateRain(dt) {
+  if (!rain || !rain.visible) return;
+  rain.position.set(Math.round(camera.position.x), 0, Math.round(camera.position.z));
+  const a = rain.geometry.attributes.position, P = a.array, sp = rain.userData.sp, wx = wind.cur.x * .35, wz = wind.cur.z * .35;
+  for (let i = 0; i < sp.length; i++) {
+    const o = i * 6; let y = P[o + 1] - sp[i] * dt, x = P[o] + wx * dt, z = P[o + 2] + wz * dt;
+    if (y < 0) { y += 30; x = (Math.random() - .5) * 50; z = (Math.random() - .5) * 50; }
+    if (x > 25) x -= 50; else if (x < -25) x += 50; if (z > 25) z -= 50; else if (z < -25) z += 50;
+    const k = .5 / sp[i]; P[o] = x; P[o + 1] = y; P[o + 2] = z; P[o + 3] = x - wx * k; P[o + 4] = y - .55; P[o + 5] = z - wz * k;
+  }
+  a.needsUpdate = true;
 }
 
 /* =====================================================================
@@ -1391,7 +1442,7 @@ function fixDefect(k) {
 /* =====================================================================
    6. 상태
    ===================================================================== */
-const cfg = { name: '', ac: 'big', bg: 'grass', windDir: 90, windSpd: 2, gust: 1, run: 'practice', emg: 'off', stickMode: 2, keySens: .65, gfx: 'high' };
+const cfg = { name: '', ac: 'big', bg: 'grass', windDir: 90, windSpd: 2, gust: 1, run: 'practice', emg: 'off', tod: 'day', wx: 'clear', stickMode: 2, keySens: .65, gfx: 'high' };
 Object.assign(cfg, store.get('cfg', {}));
 const wind = { cur: new V3(), base: new V3(), t: 0 };
 function setWind() {
@@ -2553,6 +2604,9 @@ function audioInit() {
   const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
   const ns = c.createBufferSource(); ns.buffer = nb; ns.loop = true; AU.nf = c.createBiquadFilter(); AU.nf.type = 'bandpass'; AU.nf.Q.value = .8; AU.nf.frequency.value = 600;
   AU.ng = c.createGain(); AU.ng.gain.value = 0; ns.connect(AU.nf); AU.nf.connect(AU.ng); AU.ng.connect(AU.master); ns.start();
+  // 빗소리(고역 노이즈) — 날씨가 '비'일 때만
+  const rs = c.createBufferSource(); rs.buffer = nb; rs.loop = true; rs.playbackRate.value = .73; const rf = c.createBiquadFilter(); rf.type = 'highpass'; rf.frequency.value = 1800;
+  AU.rg = c.createGain(); AU.rg.gain.value = cfg.wx === 'rain' ? .07 : 0; rs.connect(rf); rf.connect(AU.rg); AU.rg.connect(AU.master); rs.start();
 }
 function motorSound(load) {
   // 실제 프롭 회전수(drone.rpm: 시동 시 스풀업, 시동 끄면 관성 감속)를 따라 소리 크기·음높이가 변함
@@ -2611,13 +2665,15 @@ function toggleMenu() {
   G.paused = !G.paused; $('menu').classList.toggle('hidden', !G.paused);
   if (G.paused) {
     $('mWindSpd').value = cfg.windSpd; $('mWindV').textContent = cfg.windSpd; $('mWindDir').value = cfg.windDir; $('mWindDV').textContent = cfg.windDir + '°';
-    $('mGust').value = cfg.gust; $('mBg').value = cfg.bg; $('mEmg').value = cfg.emg;
+    $('mGust').value = cfg.gust; $('mBg').value = cfg.bg; $('mEmg').value = cfg.emg; $('mTod').value = cfg.tod || 'day'; $('mWx').value = cfg.wx || 'clear';
   }
 }
 $('mResume').onclick = toggleMenu;
 $('mWindSpd').oninput = e => { cfg.windSpd = +e.target.value; $('mWindV').textContent = cfg.windSpd; setWind(); };
 $('mWindDir').oninput = e => { cfg.windDir = +e.target.value; $('mWindDV').textContent = cfg.windDir + '°'; setWind(); };
 $('mGust').onchange = e => { cfg.gust = +e.target.value; };
+$('mTod').onchange = e => { cfg.tod = e.target.value; applyAtmos(); store.set('cfg', cfg); };
+$('mWx').onchange = e => { cfg.wx = e.target.value; applyAtmos(); store.set('cfg', cfg); };
 $('mEmg').onchange = e => { cfg.emg = e.target.value; store.set('cfg', cfg); if (cfg.emg === 'random' && !EM.plan.length) EM.plan = [{ k: Object.keys(EMG)[Math.floor(Math.random() * 4)], at: G.t - EX.startT + 20 + Math.random() * 30 }]; renderEmPanel(); };
 $('tbEm').onclick = () => { if (cfg.emg === 'manual') { $('emPanel').classList.toggle('hidden'); renderEmPanel(); } else toast('무작위 돌발상황 모드입니다. 메뉴(Esc)에서 교관 수동으로 바꿀 수 있습니다.', 2200); };
 $('mBg').onchange = e => { cfg.bg = e.target.value; buildBackground(cfg.bg); store.set('cfg', cfg); };
@@ -2791,7 +2847,7 @@ function openDebrief() {
   $('dbRes').textContent = pass ? '합격 (전 항목 S)' : (all.length < STEPS.length ? '비행 중단 · 불합격' : '불합격');
   $('dbRes').className = 'res ' + (pass ? 'p' : 'f');
   const sCnt = all.filter(r => r.g === 'S').length;
-  $('dbMeta').textContent = `${cfg.name || '교육생'} · ${AIRCRAFT[cfg.ac].name} · ${BGS[cfg.bg].name} · 바람 ${cfg.windSpd}m/s · ${cfg.run === 'exam' ? '모의시험' : '연습'} · S ${sCnt}/${STEPS.length}${EM.results.length ? ` · 돌발 ${EM.results.filter(r => r.g === 'S').length}/${EM.results.length}` : ''} · 비행 ${fmtT(DB.T)}`;
+  $('dbMeta').textContent = `${cfg.name || '교육생'} · ${AIRCRAFT[cfg.ac].name} · ${BGS[cfg.bg].name}${cfg.tod !== 'day' ? ' · ' + TOD[cfg.tod] : ''}${cfg.wx !== 'clear' ? ' · ' + WX[cfg.wx] : ''} · 바람 ${cfg.windSpd}m/s · ${cfg.run === 'exam' ? '모의시험' : '연습'} · S ${sCnt}/${STEPS.length}${EM.results.length ? ` · 돌발 ${EM.results.filter(r => r.g === 'S').length}/${EM.results.length}` : ''} · 비행 ${fmtT(DB.T)}`;
   fitDbLayout(); renderDbTable(); frameTop(-12, 12, -42, 24);
   makePins();
   drawAltGraph();
@@ -3022,7 +3078,7 @@ function saveRun(pass) {
   const allItems = EX.results.reduce((a, r) => a + r.items.length, 0) + pre.items.length + (STEPS.length - EX.results.length) * 3;
   const d = new Date();
   const run = { name: cfg.name || '교육생', ts: d.getTime(), day: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
-    ac: cfg.ac, bg: cfg.bg, wind: cfg.windSpd, gust: cfg.gust, run: cfg.run, dur: Math.round(DB.T), pass,
+    ac: cfg.ac, bg: cfg.bg, wind: cfg.windSpd, gust: cfg.gust, run: cfg.run, tod: cfg.tod, wx: cfg.wx, dur: Math.round(DB.T), pass,
     score: Math.round(okItems / Math.max(1, allItems) * 100), sCnt: EX.results.filter(r => r.g === 'S').length, n: STEPS.length,
     pre: { g: pre.g, miss: pre.items.filter(i => !i.ok).map(i => i.l + ':' + i.v) }, steps, faults: EX.faults.filter(f => !f.em).length,
     em: EM.results.map(r => ({ k: r.k, g: r.g, miss: r.items.filter(i => !i.ok).map(i => i.l) })) };
@@ -3199,10 +3255,12 @@ function renderRecs() {
 function setSeg(id, v) { $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v == v)); }
 $('segMode').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.stickMode = +b.dataset.v; setSeg('segMode', cfg.stickMode); };
 $('segKey').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.keySens = +b.dataset.v; setSeg('segKey', cfg.keySens); };
+$('segTod').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.tod = b.dataset.v; setSeg('segTod', cfg.tod); applyAtmos(); };
+$('segWx').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.wx = b.dataset.v; setSeg('segWx', cfg.wx); applyAtmos(); };
 $('segGfx').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.gfx = b.dataset.v; setSeg('segGfx', cfg.gfx); buildBackground(cfg.bg); };
 $('segRun').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.run = b.dataset.v; setSeg('segRun', cfg.run); runDesc(); };
 function runDesc() { $('runDesc').textContent = cfg.run === 'exam' ? '모의시험: 조종자 위치 고정, 고도·바람 숫자와 목표 표시 숨김. 풍향계만 보고 판단합니다.' : '연습 모드: 목표 지점 표시, 비행 정보 창, Tab으로 걸어 다니며 여러 각도에서 볼 수 있습니다.'; }
-setSeg('segMode', cfg.stickMode); setSeg('segKey', cfg.keySens); setSeg('segGfx', cfg.gfx || 'high');
+setSeg('segMode', cfg.stickMode); setSeg('segKey', cfg.keySens); setSeg('segGfx', cfg.gfx || 'high'); setSeg('segTod', cfg.tod || 'day'); setSeg('segWx', cfg.wx || 'clear');
 // 기체/배경 카드
 $('acCards').innerHTML = Object.entries(AIRCRAFT).map(([k, a]) => `<div class="card" data-k="${k}" tabindex="0"><b>${a.name}</b><span>${a.spec}</span><span>${a.tag.map(t => `<i class="tag">${t}</i>`).join('')}</span><span class="num">최대속도 ${a.maxH}m/s · 바람민감도 ${a.wind}</span></div>`).join('');
 $('bgCards').innerHTML = Object.entries(BGS).map(([k, b]) => `<div class="card" data-k="${k}" tabindex="0"><div class="pv" style="background:${b.pv}"></div><b>${b.name}</b><span>${b.desc}</span></div>`).join('');
@@ -3321,7 +3379,7 @@ function frame() {
   if (G.phase !== 'flight' && drone) { placeDrone(); spinProps(0, dt); motorSound(0); }
   updateTx(dt); updateStatusLed();
   if (windsock) updateWindsock(G.t);
-  updateGrass(G.paused ? 0 : dt);
+  updateGrass(G.paused ? 0 : dt); updateRain(G.paused ? 0 : dt);
   if (G.phase !== 'flight') { wind.t += dt; wind.cur.copy(wind.base); }
   sky.position.copy(camera.position);
   renderer.render(scene, cam);
@@ -3332,7 +3390,7 @@ buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics };
+window.SKY = { cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos };
 </script>
 </body>
 </html>
