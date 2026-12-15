@@ -1580,86 +1580,156 @@ function mirrorLCD() { const d = $('ccLcd'); if (d) d.getContext('2d').drawImage
 /* ---------- 9-C. 조종기 (참고용 디자인) · 전원 순서 · 후면 연결 표시등 ---------- */
 let tx = null;
 function makeTransmitter() {
-  const g = new THREE.Group(), M = droneMats();
-  const silver = new THREE.MeshPhysicalMaterial({ color: 0xc9ccd0, metalness: .65, roughness: .32, clearcoat: .6, envMap: envRT?.texture });
-  const dark = new THREE.MeshPhysicalMaterial({ color: 0x2b2e33, roughness: .55, clearcoat: .3, envMap: envRT?.texture });
-  const rr = (w, h, r) => { const s = new THREE.Shape(); s.moveTo(-w / 2 + r, -h / 2); s.lineTo(w / 2 - r, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r); s.lineTo(w / 2, h / 2 - r); s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2); s.lineTo(-w / 2 + r, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r); s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2); return s; };
-  const W = .21, H = .19, D = .045;
-  const bodyG = new THREE.ExtrudeGeometry(rr(W, H, .035), { depth: D, bevelEnabled: true, bevelThickness: .008, bevelSize: .008, bevelSegments: 3 }); bodyG.translate(0, 0, -D / 2);
-  const body = new THREE.Mesh(bodyG, silver); g.add(body);
-  const lowG = new THREE.ExtrudeGeometry(rr(W * .86, H * .36, .02), { depth: .006, bevelEnabled: true, bevelThickness: .002, bevelSize: .002, bevelSegments: 2 });
-  const low = new THREE.Mesh(lowG, dark); low.position.set(0, -H * .27, D / 2 + .006); g.add(low);
-  // LCD
-  const lcdC = document.createElement('canvas'); lcdC.width = 320; lcdC.height = 200;
+  // 참고 사진 느낌의 12채널 조종기 (자체 디자인 'SKY-TX12') — 단위 m, 정면 = 로컬 +z
+  const g = new THREE.Group(), M = droneMats(), env = envRT?.texture;
+  const silver = new THREE.MeshPhysicalMaterial({ color: 0xd2d5d9, metalness: .7, roughness: .28, clearcoat: .8, clearcoatRoughness: .2, envMap: env });
+  const dark = new THREE.MeshPhysicalMaterial({ color: 0x3a3d42, roughness: .6, clearcoat: .25, envMap: env });
+  const black = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: .55 });
+  const chrome = new THREE.MeshPhysicalMaterial({ color: 0xf2f2f2, metalness: 1, roughness: .12, envMap: env });
+  const D = .05, BV = .008, FZ = D / 2 + BV;
+  // 본체 외곽: 어깨가 넓고 아래로 살짝 좁아지는 둥근 형태
+  const body = new THREE.Shape();
+  body.moveTo(-.068, .1); body.lineTo(.068, .1); body.quadraticCurveTo(.1, .1, .1, .066); body.lineTo(.097, -.058);
+  body.quadraticCurveTo(.094, -.1, .058, -.1); body.lineTo(-.058, -.1); body.quadraticCurveTo(-.094, -.1, -.097, -.058); body.lineTo(-.1, .066); body.quadraticCurveTo(-.1, .1, -.068, .1);
+  const bG = new THREE.ExtrudeGeometry(body, { depth: D, bevelEnabled: true, bevelThickness: BV, bevelSize: BV, bevelSegments: 4, curveSegments: 16 }); bG.translate(0, 0, -D / 2);
+  g.add(new THREE.Mesh(bG, silver));
+  // 하단 진회색 패널
+  const low = new THREE.Shape();
+  low.moveTo(-.096, -.03); low.lineTo(.096, -.03); low.lineTo(.094, -.058); low.quadraticCurveTo(.091, -.096, .056, -.097); low.lineTo(-.056, -.097); low.quadraticCurveTo(-.091, -.096, -.094, -.058); low.lineTo(-.096, -.03);
+  const lG = new THREE.ExtrudeGeometry(low, { depth: .004, bevelEnabled: true, bevelThickness: .003, bevelSize: .004, bevelSegments: 3, curveSegments: 12 });
+  const lowM = new THREE.Mesh(lG, dark); lowM.position.z = FZ - .002; g.add(lowM);
+  const PZ = FZ + .006;   // 하단 패널 표면
+  // LCD + 베젤
+  const bez = new THREE.Mesh(new THREE.BoxGeometry(.094, .06, .003), black); bez.position.set(0, -.064, PZ); g.add(bez);
+  const lcdC = document.createElement('canvas'); lcdC.width = 352; lcdC.height = 220;
   const lcdT = new THREE.CanvasTexture(lcdC); lcdT.colorSpace = THREE.SRGBColorSpace;
-  const lcd = new THREE.Mesh(new THREE.PlaneGeometry(.075, .047), new THREE.MeshBasicMaterial({ map: lcdT })); lcd.position.set(0, -H * .26, D / 2 + .0145); g.add(lcd);
-  // 짐벌 + 스틱
+  const lcd = new THREE.Mesh(new THREE.PlaneGeometry(.086, .0537), new THREE.MeshBasicMaterial({ map: lcdT })); lcd.position.set(0, -.064, PZ + .0016); g.add(lcd);
+  for (const x of [-.077, .077]) { const kb = new THREE.Mesh(new THREE.CylinderGeometry(.0045, .0045, .003, 16), black); kb.rotation.x = Math.PI / 2; kb.position.set(x, -.038, PZ); g.add(kb); }
+  // 짐벌: 사각 홈 + 크롬 링 + 파란 중심 + 스틱
   const sticks = [];
+  const sq = new THREE.Shape(); { const w = .025, r = .007; sq.moveTo(-w + r, -w); sq.lineTo(w - r, -w); sq.quadraticCurveTo(w, -w, w, -w + r); sq.lineTo(w, w - r); sq.quadraticCurveTo(w, w, w - r, w); sq.lineTo(-w + r, w); sq.quadraticCurveTo(-w, w, -w, w - r); sq.lineTo(-w, -w + r); sq.quadraticCurveTo(-w, -w, -w + r, -w); }
+  const sqG = new THREE.ExtrudeGeometry(sq, { depth: .002, bevelEnabled: true, bevelThickness: .001, bevelSize: .001, bevelSegments: 2 });
   for (const sx of [-1, 1]) {
-    const well = new THREE.Mesh(new THREE.CylinderGeometry(.031, .033, .008, 32), dark); well.rotation.x = Math.PI / 2; well.position.set(sx * .056, .028, D / 2 + .006); g.add(well);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.031, .0025, 8, 32), new THREE.MeshStandardMaterial({ color: 0x3b6cff, emissive: 0x1a3aaa, emissiveIntensity: 0 })); ring.position.set(sx * .056, .028, D / 2 + .01); g.add(ring);
-    const piv = new THREE.Group(); piv.position.set(sx * .056, .028, D / 2 + .01); g.add(piv);
-    const st = new THREE.Mesh(new THREE.CylinderGeometry(.0028, .0035, .03, 10), M.steel); st.rotation.x = Math.PI / 2; st.position.z = .015; piv.add(st);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .008, 16), dark); cap.rotation.x = Math.PI / 2; cap.position.z = .032; piv.add(cap);
-    sticks.push({ piv, ring });
+    const x = sx * .053, y = .025;
+    const well = new THREE.Mesh(sqG, dark); well.position.set(x, y, FZ - .001); g.add(well);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.019, .0022, 10, 40), chrome); ring.position.set(x, y, FZ + .003); g.add(ring);
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(.0175, 32), new THREE.MeshStandardMaterial({ color: 0x223a99, emissive: 0x2a4dff, emissiveIntensity: 0, roughness: .4 })); glow.position.set(x, y, FZ + .0025); g.add(glow);
+    const boot = new THREE.Mesh(new THREE.SphereGeometry(.009, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2b55ff, roughness: .35, emissive: 0x0a1650 })); boot.rotation.x = Math.PI / 2; boot.position.set(x, y, FZ + .003); g.add(boot);
+    const piv = new THREE.Group(); piv.position.set(x, y, FZ + .006); g.add(piv);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(.0022, .003, .026, 12), chrome); st.rotation.x = Math.PI / 2; st.position.z = .013; piv.add(st);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.0055, .0055, .009, 20), black); cap.rotation.x = Math.PI / 2; cap.position.z = .029; piv.add(cap);
+    for (let k = 0; k < 3; k++) { const kn = new THREE.Mesh(new THREE.TorusGeometry(.0056, .0006, 4, 20), chrome); kn.position.z = .026 + k * .003; piv.add(kn); }
+    sticks.push({ piv, ring: glow });
+    // 트림 레버 (세로: 바깥쪽, 가로: 아래)
+    const tv = new THREE.Mesh(new THREE.BoxGeometry(.003, .012, .004), black); tv.position.set(x + sx * .033, y, FZ + .002); g.add(tv);
+    const th = new THREE.Mesh(new THREE.BoxGeometry(.012, .003, .004), black); th.position.set(x, y - .033, FZ + .002); g.add(th);
   }
-  // 상단 손잡이, 안테나, 토글 스위치, 다이얼
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(.055, .005, 8, 32, Math.PI), M.steel); handle.position.set(0, H / 2 + .004, -.005); g.add(handle);
-  const ant = new THREE.Mesh(new THREE.CylinderGeometry(.005, .007, .12, 12), new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: .7 })); ant.position.set(-.07, H / 2 + .06, -.01); ant.rotation.z = .5; g.add(ant);
-  for (const [x, y] of [[-.088, .085], [-.07, .095], [.07, .095], [.088, .085]]) { const sw = new THREE.Mesh(new THREE.CylinderGeometry(.0022, .0022, .025, 8), M.steel); sw.position.set(x, y + .01, 0); sw.rotation.z = x > 0 ? -.3 : .3; g.add(sw); }
-  for (const x of [-.03, .03]) { const kn = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .006, 20), dark); kn.rotation.x = Math.PI / 2; kn.position.set(x, .075, D / 2 + .008); g.add(kn); }
-  // 전원 슬라이드 스위치 + 상태 LED
-  const pw = new THREE.Mesh(new THREE.BoxGeometry(.012, .008, .006), new THREE.MeshStandardMaterial({ color: 0xd9d9d9 })); pw.position.set(-.012, -.01, D / 2 + .008); g.add(pw);
-  const pwSlot = new THREE.Mesh(new THREE.BoxGeometry(.03, .01, .002), dark); pwSlot.position.set(0, -.01, D / 2 + .006); g.add(pwSlot);
-  const pled = new THREE.Mesh(new THREE.SphereGeometry(.0028, 10, 8), new THREE.MeshBasicMaterial({ color: 0x220000 })); pled.position.set(.024, -.01, D / 2 + .008); g.add(pled);
-  const brand = canvasTex(256, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#16181c'; c.font = 'italic 900 44px sans-serif'; c.textAlign = 'center'; c.fillText('SKY-TX', w / 2, 46); });
-  const lb = new THREE.Mesh(new THREE.PlaneGeometry(.06, .015), new THREE.MeshBasicMaterial({ map: brand, transparent: true })); lb.position.set(0, .068, D / 2 + .0085); g.add(lb);
+  // 가운데: 스피커 그릴, 소형 트림, 전원 버튼 2개(가운데 아래)
+  const grill = canvasTex(128, 96, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#2a2c30'; for (let r = 0; r < 6; r++) for (let q = 0; q < 9 - (r > 3 ? (r - 3) * 2 : 0); q++) { const off = r > 3 ? (r - 3) * 7 : 0; c.beginPath(); c.arc(12 + off + q * 13, 12 + r * 14, 3.2, 0, 7); c.fill(); } });
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(.026, .02), new THREE.MeshBasicMaterial({ map: grill, transparent: true })); gr.position.set(0, .03, FZ + .0004); g.add(gr);
+  const badge = canvasTex(256, 40, (c, w, h) => { c.clearRect(0, 0, w, h); c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#e02a2a'; c.fillText('12CH', w / 2 - 50, 30); c.fillStyle = '#2a50e0'; c.fillText('2.4G', w / 2 + 50, 30); });
+  const bd = new THREE.Mesh(new THREE.PlaneGeometry(.028, .0045), new THREE.MeshBasicMaterial({ map: badge, transparent: true })); bd.position.set(0, .045, FZ + .0004); g.add(bd);
+  const pwIcon = canvasTex(96, 64, (c, w, h) => { c.fillStyle = '#e9eaec'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3a3d42'; c.lineWidth = 6; c.beginPath(); c.arc(w / 2, h / 2 + 3, 16, -1.1, Math.PI + 1.1, true); c.stroke(); c.beginPath(); c.moveTo(w / 2, h / 2 - 18); c.lineTo(w / 2, h / 2 + 2); c.stroke(); });
+  const pwMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: pwIcon, roughness: .5 });
+  const pwBtns = [];
+  for (const sx of [-1, 1]) {
+    const surround = new THREE.Mesh(new THREE.BoxGeometry(.017, .013, .002), black); surround.position.set(sx * .0105, .002, FZ + .0005); g.add(surround);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(.014, .0105, .004), [0, 0, 0, 0, pwMat, 0].map(m => m || new THREE.MeshStandardMaterial({ color: 0xd8d9dc, roughness: .5 }))); b.position.set(sx * .0105, .002, FZ + .0025); b.userData.power = true; g.add(b); pwBtns.push(b);
+  }
+  const pled = new THREE.Mesh(new THREE.SphereGeometry(.0016, 10, 8), new THREE.MeshBasicMaterial({ color: 0x220000 })); pled.position.set(0, -.012, FZ + .0008); g.add(pled);
+  const ct = new THREE.Mesh(new THREE.CylinderGeometry(.0028, .0028, .006, 12), chrome); ct.rotation.x = Math.PI / 2; ct.position.set(0, -.021, FZ + .002); g.add(ct);
+  // 상단 다이얼 2개 + 어깨 버튼
+  for (const sx of [-1, 1]) {
+    const dl = new THREE.Mesh(new THREE.CylinderGeometry(.0075, .0075, .006, 24), dark); dl.rotation.x = Math.PI / 2; dl.position.set(sx * .016, .072, FZ + .002); g.add(dl);
+    const dr = new THREE.Mesh(new THREE.TorusGeometry(.0075, .0009, 6, 24), chrome); dr.position.set(sx * .016, .072, FZ + .005); g.add(dr);
+    for (const dx of [.06, .075]) { const sb = new THREE.Mesh(new THREE.CylinderGeometry(.0042, .0042, .004, 16), dark); sb.rotation.x = Math.PI / 2; sb.position.set(sx * dx, .078 - (dx - .06) * .4, FZ + .001); g.add(sb); }
+  }
+  // 상단 크롬 손잡이
+  const hp = new THREE.CatmullRomCurve3([new V3(-.036, .098, -.006), new V3(-.036, .118, -.006), new V3(-.03, .125, -.006), new V3(.03, .125, -.006), new V3(.036, .118, -.006), new V3(.036, .098, -.006)]);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(hp, 40, .0036, 10), chrome));
+  // 토글 스위치: 육각 너트 + 긴 크롬 레버 + 볼 팁 (좌우 각 2개, 바깥·뒤로 기울어짐)
+  const toggles = [];
+  for (const [x, y, lean, len] of [[-.089, .092, .6, .056], [-.073, .1, .32, .05], [.073, .1, -.32, .05], [.089, .092, -.6, .056]]) {
+    const tg = new THREE.Group(); tg.position.set(x, y + BV, -.004); g.add(tg);
+    const nut = new THREE.Mesh(new THREE.CylinderGeometry(.0042, .0042, .004, 6), chrome); nut.position.y = .002; tg.add(nut);
+    const bush = new THREE.Mesh(new THREE.CylinderGeometry(.0028, .0028, .005, 12), chrome); bush.position.y = .006; tg.add(bush);
+    const lv = new THREE.Group(); lv.position.y = .008; lv.rotation.set(-.35, 0, lean); tg.add(lv);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(.0017, .0024, len, 10), chrome); rod.position.y = len / 2; lv.add(rod);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(.0031, 12, 10), chrome); tip.position.y = len; lv.add(tip);
+    toggles.push(lv);
+  }
+  // 안테나: 손잡이 뒤 왼쪽 힌지에서 왼쪽 위로 뻗는 검정 스텁 안테나
+  const ah = new THREE.Group(); ah.position.set(-.022, .104, -.02); g.add(ah);
+  const knuckle = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .012, 16), black); knuckle.rotation.z = Math.PI / 2; ah.add(knuckle);
+  const ant = new THREE.Group(); ant.rotation.z = Math.PI / 2 - .62; ah.add(ant);   // 수평에서 약 29° 위로, 왼쪽 방향
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(.0058, .0062, .022, 16), black); sleeve.position.y = .013; ant.add(sleeve);
+  for (let k = 0; k < 3; k++) { const rb = new THREE.Mesh(new THREE.TorusGeometry(.0061, .0007, 6, 16), black); rb.rotation.x = Math.PI / 2; rb.position.y = .006 + k * .005; ant.add(rb); }
+  const rodA = new THREE.Mesh(new THREE.CylinderGeometry(.0042, .0054, .125, 16), black); rodA.position.y = .0865; ant.add(rodA);
+  const tipA = new THREE.Mesh(new THREE.SphereGeometry(.0042, 14, 10), black); tipA.position.y = .149; ant.add(tipA);
+  // 브랜드
+  const brand = canvasTex(256, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#17191d'; c.font = 'italic 900 46px sans-serif'; c.textAlign = 'center'; c.fillText('SKY-TX', w / 2, 48); });
+  const lb = new THREE.Mesh(new THREE.PlaneGeometry(.044, .011), new THREE.MeshBasicMaterial({ map: brand, transparent: true })); lb.position.set(0, .087, FZ + .0004); g.add(lb);
   // 장비 케이스 위에 비스듬히 놓기
   const caseG = new THREE.Group(); caseG.add(g);
   const box = new THREE.Mesh(new THREE.BoxGeometry(.38, .11, .26), new THREE.MeshStandardMaterial({ color: 0x3a3d33, roughness: .8 })); box.position.y = .055; caseG.add(box);
   g.position.set(0, .2, 0); g.rotation.x = -.95;
   caseG.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  return { root: caseG, g, lcdC, lcdT, sticks, pw, pled, on: false, t: 0 };
+  return { root: caseG, g, lcdC, lcdT, sticks, pwBtns, pled, toggles, on: false, t: 0 };
 }
 function drawTxLCD() {
-  const c = tx.lcdC.getContext('2d'), W = 320, H = 200, t = tx.t;
-  if (!tx.on) { c.fillStyle = '#0d1014'; c.fillRect(0, 0, W, H); tx.lcdT.needsUpdate = true; return; }
-  c.fillStyle = '#0b1830'; c.fillRect(0, 0, W, H);
-  if (t < 1) { c.fillStyle = '#fff'; c.font = 'italic 900 46px sans-serif'; c.textAlign = 'center'; c.fillText('SKY-TX', W / 2, 105); c.font = '16px sans-serif'; c.fillText('12CH · 2.4GHz', W / 2, 140); c.textAlign = 'left'; tx.lcdT.needsUpdate = true; return; }
-  if (t < 2) { c.fillStyle = '#ffd34d'; c.font = 'bold 22px sans-serif'; c.fillText('안전 확인', 16, 40); c.fillStyle = '#fff'; c.font = '19px sans-serif'; c.fillText('스로틀 최하단  ✔', 16, 90); c.fillText('스위치 위치    ✔', 16, 125); c.fillText('페일세이프 설정 ✔', 16, 160); tx.lcdT.needsUpdate = true; return; }
-  c.fillStyle = '#1d3b6e'; c.fillRect(0, 0, W, 34); c.fillStyle = '#fff'; c.font = 'bold 18px sans-serif'; c.fillText('HEX 1종 · 모델 1', 10, 24); c.fillText('TX 7.6V', W - 84, 24);
-  const linked = G.pre?.linked, pw = G.pre?.power;
-  c.font = 'bold 36px monospace'; c.fillText(`00:${String(Math.floor(t) % 60).padStart(2, '0')}`, 14, 90);
-  c.font = '17px sans-serif'; c.fillStyle = '#9fb7d8'; c.fillText('스로틀', 200, 64); c.fillStyle = '#fff'; c.font = 'bold 24px monospace'; c.fillText('0%', 200, 92);
-  c.fillStyle = linked ? '#43d17a' : (pw && Math.floor(t * 2) % 2 ? '#ff6b5a' : '#9fb7d8'); c.font = 'bold 20px sans-serif';
-  c.fillText(linked ? 'RX ▂▄▆█ 연결됨' : pw ? 'RX 연결 중…' : 'RX 신호 없음', 14, 140);
-  c.fillStyle = '#fff'; c.font = '18px sans-serif'; c.fillText(linked ? `기체 25.2V · GPS ${F.sats || 0}` : '기체 --.-V', 14, 175);
+  const c = tx.lcdC.getContext('2d'), W = 352, H = 220, t = tx.t;
+  c.textAlign = 'left';
+  if (!tx.on) { c.fillStyle = '#07090c'; c.fillRect(0, 0, W, H); tx.lcdT.needsUpdate = true; return; }
+  const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0e1a33'); bg.addColorStop(1, '#09101f'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  if (t < 1.1) { c.fillStyle = '#fff'; c.font = 'italic 900 52px sans-serif'; c.textAlign = 'center'; c.fillText('SKY-TX', W / 2, 112); c.font = '17px sans-serif'; c.fillStyle = '#9fb7d8'; c.fillText('12CH · 2.4GHz · v1.0', W / 2, 148); c.fillStyle = '#2a50e0'; c.fillRect(W / 2 - 80, 170, 160 * Math.min(1, t / 1), 6); tx.lcdT.needsUpdate = true; return; }
+  if (t < 2.2) { c.fillStyle = '#ffd34d'; c.font = 'bold 24px sans-serif'; c.fillText('⚠ 안전 확인', 18, 44); c.fillStyle = '#fff'; c.font = '20px sans-serif'; c.fillText('스로틀 최하단      ✔', 18, 96); c.fillText('스위치 위치(SA~SD) ✔', 18, 134); c.fillText('페일세이프 설정    ✔', 18, 172); tx.lcdT.needsUpdate = true; return; }
+  const linked = G.pre?.linked, pw = G.pre?.power, ft = Math.max(0, t - 2.2);
+  // 상단 상태바
+  c.fillStyle = '#1b2e55'; c.fillRect(0, 0, W, 28); c.fillStyle = '#fff'; c.font = 'bold 15px sans-serif'; c.fillText('TX12', 8, 19);
+  c.fillText('비행모드: GPS', 64, 19);
+  c.fillStyle = linked ? '#43d17a' : '#7d8aa0'; c.fillText('RX', 214, 19); for (let i = 0; i < 4; i++) c.fillRect(238 + i * 6, 20 - (i + 1) * 3.5, 4, (i + 1) * 3.5);
+  c.fillStyle = '#fff'; c.fillText('7.6V', 300, 19);
+  // 좌: 타이머·전압
+  c.strokeStyle = '#3a5a90'; c.lineWidth = 1.5; c.strokeRect(6, 34, 168, 150); c.strokeRect(178, 34, 168, 150);
+  const tm = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+  c.fillStyle = '#fff'; c.font = 'bold 30px monospace'; c.fillText(tm(ft), 18, 70);
+  c.font = '15px sans-serif'; c.fillStyle = '#9fb7d8'; c.fillText('기체 배터리', 14, 104); c.fillText('조종기', 14, 132); c.fillText('신호', 14, 160);
+  c.fillStyle = '#fff'; c.font = 'bold 16px monospace'; c.fillText(linked ? '25.2V' : '--.-V', 108, 104); c.fillText('7.6V', 108, 132);
+  c.fillStyle = linked ? '#43d17a' : (pw && Math.floor(t * 2) % 2 ? '#ff6b5a' : '#7d8aa0'); c.font = 'bold 15px sans-serif'; c.fillText(linked ? '연결됨' : pw ? '연결 중…' : '없음', 108, 160);
+  // 우: 사용자·기체 아이콘
+  c.fillStyle = '#9fb7d8'; c.font = '15px sans-serif'; c.fillText('교육생', 188, 56); c.fillStyle = '#fff'; c.font = 'bold 22px monospace'; c.fillText(tm(ft * .9), 238, 58);
+  c.save(); c.translate(262, 118); c.strokeStyle = '#cfe0ff'; c.lineWidth = 2.5; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * 30, Math.sin(a) * 30); c.stroke(); c.beginPath(); c.arc(Math.cos(a) * 30, Math.sin(a) * 30, 9, 0, 7); c.stroke(); } c.fillStyle = '#cfe0ff'; c.beginPath(); c.arc(0, 0, 8, 0, 7); c.fill(); c.restore();
+  c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif'; c.fillText('모델 1 · 헥사', 236, 176);
+  // 하단 소프트키
+  c.fillStyle = '#1b2e55'; c.fillRect(0, 192, W, 28); c.fillStyle = '#fff'; c.font = '14px sans-serif'; ['메뉴', '타이머', '텔레메트리', '모델'].forEach((s, i) => c.fillText(s, 12 + i * 88, 211));
   tx.lcdT.needsUpdate = true;
 }
 function placeTx() { tx.root.position.set(PTS.H[0] + drone.ac.armLen + .45, 0, PTS.H[1] + 1.25); tx.root.rotation.y = -.3; }
 function txStage() {
   G.phase = 'tx'; clearChecks(); $('chkBox').innerHTML = ''; renderPartList();
   tx.root.visible = true;
-  const f = new V3(); tx.g.getWorldPosition(f); G.insp.focus.copy(f); G.insp.dist = .55; G.insp.pitch = .75; G.insp.yaw = -.3;
+  const f = new V3(); tx.g.getWorldPosition(f); G.insp.focus.copy(f); G.insp.dist = .5; G.insp.pitch = .9; G.insp.yaw = -.3;
   $('preDesc').innerHTML = '점검 완료. 배터리 결합 전에 <b>조종기 전원을 먼저 켭니다.</b> (스로틀 최하단 확인)';
-  $('preBtns').innerHTML = '<button class="pri" id="btnTx">조종기 전원 켜기</button>'; $('btnTx').onclick = txPowerOn;
-  $('preHint').textContent = '조종기를 클릭하거나 버튼을 누르세요. 순서: 조종기 ON → 배터리 결합 → 기체 전원 ON';
+  $('preBtns').innerHTML = '<button class="pri" id="btnTx">⏻ 조종기 전원 켜기</button>'; $('btnTx').onclick = txPowerOn;
+  $('preHint').textContent = '조종기 가운데 아래 흰색 전원 버튼을 클릭하거나 [조종기 전원 켜기]를 누르세요. 순서: 조종기 ON → 배터리 결합 → 기체 전원 ON';
   setTop('조종기 전원', '조종기 전원을 먼저 켜십시오. (기체보다 조종기가 먼저)');
 }
 function pickTx(e) {
   _m.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(_m, camera);
-  if (ray.intersectObject(tx.root, true).length) txPowerOn();
+  const h = ray.intersectObject(tx.root, true)[0]; if (!h) return;
+  if (h.object.userData.power) txPowerOn();
+  else { const f = new V3(); tx.g.getWorldPosition(f); G.insp.focus.copy(f); G.insp.dist = .42; toast('가운데 아래 <b>전원 버튼</b>(흰색 2개)을 누르세요.', 1800); }
 }
 function txPowerOn() {
   if (tx.on || tx.anim) return; tx.anim = { t: 0 }; $('preBtns').innerHTML = ''; G.pre.txOn = G.t;
-  prompt('📡 조종기 전원 스위치 ON'); beep(600, 0, .05);
+  prompt('📡 조종기 전원 버튼 ON'); beep(600, 0, .05);
 }
 function updateTx(dt) {
   if (!tx) return;
   if (tx.anim) {
     const a = tx.anim; a.t += dt;
-    tx.pw.position.x = lerp(-.012, .012, ease(clamp(a.t / .35, 0, 1)));
-    if (a.t > .35 && !tx.on) { tx.on = true; tx.t = 0; [0, .12, .24].forEach((d, i) => beep(1000 + i * 250, d, .07)); tx.sticks.forEach(s => s.ring.material.emissiveIntensity = 1.2); }
+    const press = a.t < .35 ? Math.sin(a.t / .35 * Math.PI) : 0; tx.pwBtns.forEach(b => b.position.z = .0355 - press * .0018);
+    if (a.t > .35 && !tx.on) { tx.on = true; tx.t = 0; [0, .12, .24].forEach((d, i) => beep(1000 + i * 250, d, .07)); tx.sticks.forEach(s => s.ring.material.emissiveIntensity = 1.4); }
     if (a.t > .6 && a.t < 1.6) prompt('📡 조종기 부팅 · 안전 확인 (스로틀 최하단)');
     if (a.t > 2.6) { tx.anim = null; prompt(''); batteryStage(); }
   }
@@ -2706,7 +2776,7 @@ buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB };
+window.SKY = { cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB };
 </script>
 </body>
 </html>
