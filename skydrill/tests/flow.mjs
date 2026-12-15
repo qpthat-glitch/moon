@@ -1,0 +1,35 @@
+import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
+const b = await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p = await b.newPage({viewport:{width:640,height:360}});
+await p.addInitScript(()=>localStorage.setItem('skydrill.cfg', JSON.stringify({gfx:'low'}))); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(4000);
+await p.screenshot({path:process.argv[2]+'/s0.png'});
+await p.fill('#inName','테스트'); for(let i=0;i<5;i++){await p.click('#wizNext'); await p.waitForTimeout(400);}
+await p.waitForTimeout(3000);
+await p.evaluate(()=>{SKY.G.dtMax=.2;});
+await p.screenshot({path:process.argv[2]+'/s1.png'});
+// skip preflight
+await p.evaluate(()=>{const S=SKY; S.G.walk.pos.set(0,1.6,10);});
+await p.waitForTimeout(3000);
+for(const k of ['prop','motor','arm','frame','gps','skid','battery']) await p.evaluate(k=>{SKY.autoCheck(k);SKY.markPart('ok')},k);
+await p.screenshot({path:process.argv[2]+'/s2.png'});
+console.log(await p.evaluate(()=>SKY.G.phase));
+await p.evaluate(()=>SKY.txPowerOn()); await p.waitForTimeout(5000); await p.click('#btnBat').catch(e=>console.log('nobat'));
+await p.waitForTimeout(6000);
+await p.click('#btnPow').catch(e=>console.log('nopow')); for(let i=0;i<60;i++){ if(await p.evaluate(()=>SKY.G.phase)==='walkP') break; await p.waitForTimeout(1000);}
+await p.waitForTimeout(6000);
+console.log(await p.evaluate(()=>SKY.G.phase));
+await p.evaluate(()=>{SKY.G.walk.pos.set(0,1.6,22.5);});
+await p.waitForTimeout(3000);
+console.log(await p.evaluate(()=>SKY.G.phase));
+await p.evaluate(()=>{SKY.G.dtMax=.05});
+for (const ks of [['KeyS','KeyA','ArrowDown','ArrowRight'],['KeyS','KeyD','ArrowDown','ArrowLeft']]) { for(const k of ks) await p.keyboard.down(k); await p.waitForTimeout(4000); for(const k of ks) await p.keyboard.up(k); await p.waitForTimeout(800); console.log(ks.join('+'),'armed=',await p.evaluate(()=>SKY.F.armed)); }
+await p.evaluate(()=>{SKY.G.dtMax=.2});
+await p.waitForTimeout(2500); console.log('ARMED',await p.evaluate(()=>SKY.F.armed+' '+SKY.EX.results.map(r=>r.id+r.g))); await p.evaluate(()=>SKY.onHeard('이륙')); await p.keyboard.down('KeyW'); await p.waitForTimeout(5000); await p.keyboard.up('KeyW');
+await p.waitForTimeout(8000);
+console.log(await p.evaluate(()=>JSON.stringify({ph:SKY.G.phase,y:SKY.F.pos.y,i:SKY.EX.i,r:SKY.EX.results.map(r=>r.id+r.g)})));
+await p.screenshot({path:process.argv[2]+'/s3.png'});
+await p.evaluate(()=>SKY.openDebrief()); await p.waitForTimeout(3000);
+await p.screenshot({path:process.argv[2]+'/s4.png'});
+console.log('ERR',errs.join('\n'));
+await b.close();
