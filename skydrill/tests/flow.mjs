@@ -27,7 +27,7 @@ await p.evaluate(()=>{SKY.G.dtMax=.2});
 for (const ks of [['KeyS','KeyA','ArrowDown','ArrowRight'],['KeyS','KeyD','ArrowDown','ArrowLeft']]) { for(const k of ks) await p.keyboard.down(k); await p.waitForTimeout(9000); for(const k of ks) await p.keyboard.up(k); await p.waitForTimeout(800); console.log(ks.join('+'),'armed=',await p.evaluate(()=>SKY.F.armed)); }
 await p.evaluate(()=>{SKY.G.dtMax=.2});
 await p.waitForTimeout(2500); console.log('ARMED',await p.evaluate(()=>SKY.F.armed+' '+SKY.EX.results.map(r=>r.id+r.g))); await p.evaluate(()=>SKY.onHeard('이륙')); await p.keyboard.down('KeyW'); await p.waitForTimeout(5000); await p.keyboard.up('KeyW');
-await p.waitForTimeout(8000);
+for (let i = 0; i < 40 && (await p.evaluate(() => SKY.EX.i)) < 2; i++) await p.waitForTimeout(1000);
 console.log(await p.evaluate(()=>JSON.stringify({ph:SKY.G.phase,y:SKY.F.pos.y,i:SKY.EX.i,r:SKY.EX.results.map(r=>r.id+r.g)})));
 await p.screenshot({path:process.argv[2]+'/s3.png'});
 await p.evaluate(()=>SKY.openDebrief()); await p.waitForTimeout(3000);

@@ -2114,7 +2114,7 @@ function updatePhysics(dt) {
   const ge = groundEffect(F.pos.y, ac), br = batResp();
   let vyDes = th > 0 ? th * ac.maxUp * EM.climbScale() * br : th * ac.maxDn;
   if (vyDes < 0) vyDes *= 1 - .5 * ge;                 // 지면효과 쿠션
-  if (!F.landed) vyDes += _turb.y * .5;                 // 수직 난류(고도유지가 대부분 잡음)
+  if (!F.landed) vyDes += _turb.y * (F.mode === 'GPS' ? .22 : .45);   // 수직 난류(GPS·기압 고도유지가 대부분 잡음)
   if (F.landed && th <= 0) vyDes = 0;
   if (!powered) vyDes = -6;
   F.vel.y += (vyDes - F.vel.y) * (1 - Math.exp(-dt / (ac.tau * .6)));
@@ -2133,7 +2133,7 @@ function updatePhysics(dt) {
     if (F.mode === 'GPS') {
       _des.addScaledVector(_fw, stick.pit * ac.maxH * br).addScaledVector(_rt, stick.rol * ac.maxH * br);
       hv.lerp(_des, 1 - Math.exp(-dt / (ac.tau / br)));
-      hv.x += _turb.x * ac.wind * .45 * dt; hv.z += _turb.z * ac.wind * .45 * dt;   // GPS가 대부분 잡지만 난류 일부는 남음
+      hv.x += _turb.x * ac.wind * .3 * dt; hv.z += _turb.z * ac.wind * .3 * dt;   // GPS가 대부분 잡지만 난류 일부는 남음
       hv.addScaledVector(wind.cur, ac.wind * .04 * dt * 10 * dt);       // GPS가 대부분 보정
     } else {
       _acc.set(0, 0, 0).addScaledVector(_fw, stick.pit * ac.accel * br).addScaledVector(_rt, stick.rol * ac.accel * br);

@@ -1,4 +1,4 @@
-# SKYDRILL 인수인계 문서 (v0.2 체험판)
+# SKYDRILL 인수인계 문서 (v0.3 체험판)
 
 무인멀티콥터 1종 실기 훈련용 웹 시뮬레이터. 단일 HTML + Three.js, 빌드 없음.
 기획·요구사항: 문석훈 교관(군 드론 교관). 마지막 정리: 2026-12-15.
@@ -10,10 +10,12 @@
 | 항목 | 위치 |
 |---|---|
 | 저장소 / 브랜치 | `qpthat-glitch/moon` / `claude/fpv-drone-infiltration-game-vmn1ie` |
-| 시뮬레이터 | `skydrill/sim.html` (HTML·CSS·JS 한 파일, 약 2,800줄) |
+| 시뮬레이터 | `skydrill/sim.html` (HTML·CSS·JS 한 파일, 약 3,400줄) |
 | 홈페이지 | `skydrill/index.html` (첫 접속 화면 → "체험 시작" → sim.html) |
-| 공유 링크(Claude 아티팩트) | https://claude.ai/artifact/99iAQnsqSp2CEsn5wGChHf (홈 + sim.html, 마이크용 `dictation` 기능 선언) |
+| 공유 링크(Claude 아티팩트) | https://claude.ai/artifact/99iAQnsqSp2CEsn5wGChHf (홈 + sim.html, 마이크용 `dictation` 기능 선언) — ⚠ 2026-12-15 야간 세션 계정에서는 이 링크가 "찾을 수 없음"으로 나와 갱신하지 못함 |
+| 미리보기 링크(야간 세션) | https://claude.ai/artifact/8dy8773kYTuAbPEBmqV48Y — 비공개, 고스트·돌발상황·날씨·설원까지 반영. 원래 링크를 쓰려면 원래 계정의 세션에서 10장 방법으로 재배포. 둘 중 하나로 통일할 것 |
 | 자동 테스트 | `skydrill/tests/*.mjs` (Playwright) |
+| 채점 규정 검수표 | `skydrill/SCORING.md` — 교관 자료 받으면 여기 확정값을 채우고 코드 반영 |
 | 이전 작업 (별개 게임) | 저장소 루트 `index.html` = FPV OPERATION 게임. **건드리지 말 것** (manifest.json, sw.js, 아이콘 포함) |
 
 ## 1. 실행
@@ -41,7 +43,7 @@ python3 -m http.server 8765
 
 ## 3. 교육생이 보는 진행 순서
 
-1. **설정 마법사**: 이름(로그인) → 조종기 보정(게임패드 축 매핑) → 기체(1종 대형 헥사 / 2종 중형 헥사 / 입문 쿼드) → 배경(잔디 실기장 / 군 훈련장 / 사막, 그래픽 품질) → 바람(방향·풍속·돌풍)·모드(연습/모의시험)
+1. **설정 마법사**: 이름(로그인) → 조종기 보정(게임패드 축 매핑) → 기체(1종 대형 헥사 / 2종 중형 헥사 / 입문 쿼드) → 배경(잔디 실기장 / 군 훈련장 / 설원 / 사막, 그래픽 품질, **시간대 한낮·아침·노을, 날씨 맑음·안개·비(설원은 눈)**) → 바람(방향·풍속·돌풍)·모드(연습/모의시험)·**교관 돌발상황(없음/교관 수동/무작위 자동)**
 2. **기체로 걸어가기**: WASD 걷기, 마우스 드래그 시점. 구호 "비행 전 점검"
 3. **비행 전 점검 (부품 클릭 점검)**: 7개 부품. 각 부품의 점검 동작을 끝내야 이상무/이상 있음 판정 가능. 랜덤 결함 0~2개
    - 프롭 6개: 클릭 → 손으로 돌린 듯 회전 후 감속(깨짐이면 떨림, 빨리 멈춤)
@@ -58,7 +60,9 @@ python3 -m http.server 8765
 8. **시동**: 구호 "시동" + CSC(왼쪽 스틱 5시 ↘, 오른쪽 스틱 7시 ↙ 끝, 아래 가운데로 모아 0.5초). 키보드 S+D+↓+← 또는 Space. 음성 "시동"이 인식되면 0.7초 뒤 자동 시동도 됨
    - 시동 전 프롭 정지·무음 → 시동 시 스풀업, 회전수 따라 모터음+프롭 바람 소리 → 시동 끄면 관성 감속
 9. **1종 코스 25단계**: 시험관 음성(TTS) 지시, 정지 순간 채점(위치·고도·기수·유지시간·경로·멈춤·구호)
-10. **디브리핑**: 하늘 시점 궤적 리플레이, 실수 핀, 채점표 → 기록 저장 → 교관 분석 리포트
+   - 연습 모드: `K` 키(또는 툴바 카메라)로 조종자 / 추적(3인칭) / 상공 시점 전환. 모의시험은 조종자 시점 고정
+   - **교관 돌발상황**: 교관 수동이면 툴바 ⚠ 패널 또는 숫자키 5~8(돌풍·GPS 상실·모터 이상·배터리 저전압). 무작위 자동이면 비행 중 2회. 걸리는 동안 코스 채점은 멈추고 대응만 채점 → 끝나면 현재 단계를 처음부터 재개
+10. **디브리핑**: 하늘 시점 궤적 리플레이 + **정답 고스트(청록 반투명 기체)** + 이탈선, **구간 분석 탭**(구간별 좌우·고도 최대 이탈 막대, 소요시간 대 고스트 기준시간, 감점 사유, 구간만 재생), 채점표 탭(돌발상황 대응 포함), 시점 4종(하늘/조종자/추적/**자동 연출**) → 기록 저장 → 교관 분석 리포트
 
 ## 4. 구현 기능 상세
 
@@ -83,6 +87,12 @@ python3 -m http.server 8765
 | 왼쪽 비상착륙장(FL) 추가: H 기준 오른쪽 F와 대칭(7.5m), 기존 S 지점 소형 꼬깔은 패드로 대체 | 완료 |
 | 꼬깔 1.35배 확대(약 95cm, 수술 포함) | 완료 |
 | 홈페이지 첫 화면에 7군단 마크 크게 + 로고·푸터 작은 마크 | 완료 |
+| **정답 고스트 + 구간별 이탈 분석** (17-A): 단계마다 정답 경로(직선/원주 러더턴/수직 이착륙) 생성, 고스트가 구간 시작 시각에 출발해 기준 속도(수평 2m/s·수직 1m/s)로 비행 후 목표에서 대기. 샘플마다 정답 경로까지 좌우·고도 이탈(채점 엔진과 같은 수평 투영 방식, 출발 1.5m 제외, 상승·하강 구간 고도 허용 2배) → 이탈선·최대 이탈 핀·고도 그래프 정답 점선. 기록에 구간별 최대 이탈 `dl/da` 저장 | 완료 (2026-12-15) |
+| **교관 돌발상황** (11-B, `EMG`): 돌풍(GPS에서도 밀림), GPS 상실(ATTI 강제·G 잠김·위성 3), 모터 이상(진동·쏠림·요 회전·상승력 35%), 배터리 저전압(18%·경고음·45초 후 전원 차단). 구호 5초, 위치 유지 또는 가까운 착륙장(H·FL·FR, 1.5m) 착륙 채점. 디브리핑·기록(`runs.em`)·분석 리포트(KPI·취약 항목·처방) 연동. 돌발 중 기록 샘플은 구간 이탈 비교에서 제외하고 고스트도 숨김 | 완료 (2026-12-15) |
+| **비행 물리 고도화**: 난류(풍속·돌풍 비례 다주파, GPS 대부분 보정), 지면효과(로터 지름 2배 아래 하강 쿠션·미세 흔들림), 배터리 30% 아래 상승력·반응 둔화 | 완료 (2026-12-15) |
+| **시간대·날씨** (3-B, `applyAtmos`): 한낮/아침/노을(해 위치·색·노출), 안개(시정 약 100m), 비(바람에 기우는 빗줄기·빗소리), 설원에서는 눈. 배경과 독립 | 완료 (2026-12-15) |
+| **설원(동계 훈련장) 배경**: 눈 지면, 눈 쌓인 침엽수, 설산, 펜스·교육센터 | 완료 (2026-12-15) |
+| **카메라**: 비행 중 조종자/추적/상공(`K`), 디브리핑 자동 연출(4~6초 컷 전환) | 완료 (2026-12-15) |
 
 ### 디자인 원칙 (교관 요청 사항)
 - RealFlight·WFLY·셀체커 제품 등은 **참고만**. 이름·로고·외형을 그대로 복제하지 않고 자체 디자인(SKYDRILL, SKY-TX, SKY CELL 6)으로 만듦.
@@ -91,7 +101,7 @@ python3 -m http.server 8765
 
 ## 5. 남은 일 (다음 작업자)
 
-1. **규정값 검수 (가장 중요)**: `sim.html` 상단 `PTS`, `TOL`, `STEPS`. 실제 1종 실기 채점표·구호 대본으로 확정.
+1. **규정값 검수 (가장 중요)**: `sim.html` 상단 `PTS`, `TOL`, `STEPS` (+ 돌발상황 `EMG`, 고스트 기준 속도 `IDEAL`). 실제 1종 실기 채점표·구호 대본으로 확정. **확인할 목록은 `SCORING.md`에 표로 정리해 둠.**
    - 좌표: P(0,22.5) H(0,7.5) A(0,0) B(-7.5,0) C(0,-7.5) D(7.5,0) E(0,-40) 비상착륙장 오른쪽 FR(7.5,7.5)·왼쪽 FL(-7.5,7.5) (S 측풍 지점 = FL 위, 비상조작 단계는 현재 FR 사용)
    - 허용오차: 위치 1m, 고도 ±0.5m, 기수 ±15°, 기준고도 3~5m, 멈춤 3초, 호버링 5초
    - 구호 동의어(`call` 배열) 추가
@@ -102,29 +112,29 @@ python3 -m http.server 8765
 6. GitHub Pages 배포(음성 인식·CSV 안정 동작).
 7. 선택: 결함 종류 추가(모터 발열 단독 등), 연결 대기 시간 조정(`LINK_SEC`), 배경 추가(해안·설원·야간), 모바일 터치 조종, 상단 상태바·미니맵.
 
-### 5-1. "RealFlight보다 나아 보이게" 로드맵 (2026-12-15 합의, 아직 착수 전)
+### 5-1. "RealFlight보다 나아 보이게" 로드맵 (2026-12-15 합의 · 같은 날 야간에 1·3·4·5·6 구현)
 
 방향: 그래픽·물리로 정면 승부하지 않고 **1종 시험 합격 특화**로 차별화.
 
 | 순위 | 항목 | 내용 |
 |---|---|---|
-| ★1 (다음 착수 추천) | 비행 궤적 리플레이 + 정답 고스트 | 비행 후 내 궤적 3D 선 + 정답 코스 반투명 고스트 드론 겹치기, 구간별 이탈 거리·감점 빨간 표시, 재생/일시정지/배속. `REC` 기록 데이터 활용 |
-| 2 | 실제 채점표·구호 대본 반영 | 교관이 자료(사진) 주면 `PTS/TOL/STEPS`·구호 동의어 확정 |
-| 3 | 교관 모드(돌발상황) | 비행 중 버튼으로 돌풍·GPS 이탈·모터 이상·배터리 경고 → 비상착륙 절차 대응 채점 |
-| 4 | 비행 물리 고도화 | 지면효과, 돌풍 난류, 배터리 전압 강하로 반응 둔화, 모터 6개 개별 추력 |
-| 5 | 환경 | 시간대(아침·노을), 구름 그림자, 비·안개(시정 불량) |
-| 6 | 카메라 연출 | 조종자 시점/추적 시점/하이라이트 리플레이(유튜브 쇼츠 소재) |
+| ✅1 | 비행 궤적 리플레이 + 정답 고스트 | 비행 후 내 궤적 3D 선 + 정답 코스 반투명 고스트 드론 겹치기, 구간별 이탈 거리·감점 빨간 표시, 재생/일시정지/배속. `REC` 기록 데이터 활용 |
+| ★2 (다음 착수) | 실제 채점표·구호 대본 반영 | 교관이 자료(사진) 주면 `PTS/TOL/STEPS`·구호 동의어 확정 |
+| ✅3 | 교관 모드(돌발상황) | 비행 중 버튼으로 돌풍·GPS 이탈·모터 이상·배터리 경고 → 비상착륙 절차 대응 채점 |
+| ✅4 | 비행 물리 고도화 | 지면효과, 돌풍 난류, 배터리 전압 강하로 반응 둔화 완료. 남은 것: 모터 6개 개별 추력 |
+| ✅5 | 환경 | 시간대(아침·노을), 비·안개·눈, 설원 배경 완료. 남은 것: 구름 그림자, 야간 |
+| ✅6 | 카메라 연출 | 조종자/추적/상공 시점, 디브리핑 자동 연출 완료. 남은 것: 영상 녹화(MediaRecorder)로 쇼츠 파일 저장 |
 | 7 | 정식 배포 | GitHub Pages 또는 자체 도메인, PWA 설치 |
 | 8 | 기록 서버 | 교육생 계정·성적 추이 저장 → 교육원 B2B 월 구독 |
 | 9 | 실제 조종기 USB 테스트 | 교관 장비로 축·CSC 검증 |
 
 ## 6. 코드 지도 (`sim.html` 섹션)
 
-0 규정(PTS/TOL/STEPS) · 1 유틸 · 2 렌더러·하늘·환경맵(updateEnv, MAT) · 2.5 잔디(lawnTex/buildGrass/updateGrass)·7군단 마크(drawEmblem)·주변(forestRidges/treeLine/chainFence/trainingCenter) · 3 배경 · 4 코스(TASSEL 수술, fieldProps, cone) · 5 기체(droneMats/makeDrone/makeBattery+셀체커 3D/layBal/spinProps)·결함(rollDefects/applyDefects/fixDefect) · 6 상태 · 7 입력(updateSticks) · 8 걷기 · 9 비행 전 점검(startPreflight/beginInspect/selectPart/markPart/finishInspect) · **9-B 부품 클릭 점검(CHK, doCheck, chkDone)·셀체커(CC, openCellChk, drawLCD)** · **9-C 조종기(makeTransmitter, drawTxLCD, txStage, txPowerOn, updateTx)·후면 표시등(updateStatusLed)·연결(updateLink, LINK_SEC)** · 배터리 결합(BAT_STAGES, updateBatAnim)·전원(powerOn) · 10 비행 물리(updatePhysics, CSC 시동) · 11 채점 엔진(EX) · 12 비행 기록(REC) · 13 음성(speak, toggleMic, dictation, onHeard) · 14 소리(audioInit, motorSound, beep) · 15 HUD · 16 메뉴 · 17 디브리핑 · 17-B 교육생 분석·AI 코칭 · 18 세션·마법사(startSession) · 19 메인 루프(frame)
+0 규정(PTS/TOL/STEPS) · 1 유틸 · 2 렌더러·하늘·환경맵(updateEnv, MAT) · 2.5 잔디(lawnTex/buildGrass/updateGrass)·7군단 마크(drawEmblem)·주변(forestRidges/treeLine/chainFence/trainingCenter) · 3 배경(buildBackground: grass/military/snow/desert) · **3-B 시간대·날씨(TOD, WX, applyAtmos, makeRain/updateRain)** · 4 코스(TASSEL 수술, fieldProps, cone) · 5 기체(droneMats/makeDrone/makeBattery+셀체커 3D/layBal/spinProps)·결함(rollDefects/applyDefects/fixDefect) · 6 상태 · 7 입력(updateSticks) · 8 걷기 · 9 비행 전 점검(startPreflight/beginInspect/selectPart/markPart/finishInspect) · **9-B 부품 클릭 점검(CHK, doCheck, chkDone)·셀체커(CC, openCellChk, drawLCD)** · **9-C 조종기(makeTransmitter, drawTxLCD, txStage, txPowerOn, updateTx)·후면 표시등(updateStatusLed)·연결(updateLink, LINK_SEC)** · 배터리 결합(BAT_STAGES, updateBatAnim)·전원(powerOn) · 10 비행 물리(updatePhysics, CSC 시동, **_turb 난류 · groundEffect · batResp**) · 11 채점 엔진(EX, `EX.stepT` 구간 시작 시각) · **11-B 교관 돌발상황(EMG, EM, renderEmPanel)** · 12 비행 기록(REC, 샘플 `em` = 돌발 중) · 13 음성(speak, toggleMic, dictation, onHeard) · 14 소리(audioInit, motorSound, beep) · 15 HUD · 16 메뉴 · **17-A 정답 고스트·구간 이탈(IDEAL, buildIdeal, segPoseAt, idealAt, devFrom, segTol, analyzeDev)** · 17 디브리핑(DB, 탭 renderSegTable/renderScoreTable, playSeg, frameTop, 시점 top/pilot/chase/cine) · 17-B 교육생 분석·AI 코칭 · 18 세션·마법사(startSession) · 19 메인 루프(frame, 비행 카메라 flightCam/setFlightCam)
 
 진행 단계 값 `G.phase`: setup → walkDrone → inspect → tx → battery → walkP → flight → debrief
 
-디버그 핸들(콘솔 `SKY`): `SKY.G.dtMax = .25`(시간 가속), `SKY.autoCheck('prop')`, `SKY.doCheck('motor', 2)`, `SKY.markPart('ok')`, `SKY.txPowerOn()`, `SKY.onHeard('시동')`, `SKY.toggleArm()`, `SKY.openDebrief()`, `SKY.openCoach('이름')`, `SKY.tx()`, `SKY.drone()`, `SKY.cam()`.
+디버그 핸들(콘솔 `SKY`): `SKY.G.dtMax = .25`(시간 가속), `SKY.autoCheck('prop')`, `SKY.doCheck('motor', 2)`, `SKY.markPart('ok')`, `SKY.txPowerOn()`, `SKY.onHeard('시동')`, `SKY.toggleArm()`, `SKY.openDebrief()`, `SKY.openCoach('이름')`, `SKY.EM.start('motor')`(돌발상황: gust/gps/motor/battery), `SKY.physicsStep(1/60)`(물리 1스텝), `SKY.applyAtmos()`, `SKY.setFlightCam('chase')`, `SKY.playSeg(4)`(디브리핑 구간 재생), `SKY.tx()`, `SKY.drone()`, `SKY.cam()`.
 
 ## 7. 테스트 방법
 
@@ -136,15 +146,20 @@ node inspect.mjs out       # 부품 클릭 점검 + 셀체커 스크린샷
 node power_link.mjs out    # 조종기 부팅·후면 표시등 적색→녹색
 node transmitter.mjs out   # 조종기 전원 버튼 클릭으로 켜기 + 정면/측면 스크린샷
 node coach.mjs             # 교관 분석 리포트
+node replay.mjs out        # 정답 고스트·구간 분석: 일부러 틀린 25단계 비행 기록을 합성해 디브리핑 확인
+node emergency.mjs out     # 돌발상황: 모터 이상→비상착륙, 돌풍, GPS 상실 → 디브리핑·분석 리포트
+node physics.mjs           # 물리: 강풍 호버링 흔들림, 지면효과 하강 속도, 배터리 상승력 (렌더와 무관한 고정 스텝)
+node atmos.mjs out         # 시간대·날씨 스크린샷
+node camera.mjs out        # 추적·상공 카메라, 디브리핑 자동 연출
 ```
 - Playwright 경로가 `/opt/node-tools/node_modules/playwright/index.mjs`로 고정돼 있음. 다른 PC에서는 `import { chromium } from 'playwright'`로 바꿀 것. 첫 인자는 스크린샷 저장 폴더(미리 만들기).
-- SwiftShader(소프트웨어 렌더)는 느려서 `gfx:'low'`, `SKY.G.dtMax`로 시간을 가속합니다. 마지막 실행에서 콘솔 오류 0건.
+- SwiftShader(소프트웨어 렌더)는 느려서(1280×720에서 약 1fps) `gfx:'low'`, `SKY.G.dtMax`로 시간을 가속합니다. 모든 테스트에 `setDefaultTimeout(180000)`. **테스트는 한 번에 하나씩** 돌릴 것(동시에 돌리면 스크린샷 시간 초과). 2026-12-15 야간 전체 실행에서 콘솔 오류 0건.
 
 ## 8. 저장 데이터 (localStorage)
 
-- `skydrill.cfg`: 마지막 설정(기체·배경·바람·모드·감도·그래픽 품질)
+- `skydrill.cfg`: 마지막 설정(기체·배경·바람·모드·감도·그래픽 품질·`tod` 시간대·`wx` 날씨·`emg` 돌발상황)
 - `skydrill.cal`: 조종기 보정
-- `skydrill.runs`: 비행 기록 배열(이름, 날짜, 점수, 단계별 S/U·실수 항목, 바람, 모드…). 분석 리포트가 사용
+- `skydrill.runs`: 비행 기록 배열(이름, 날짜, 점수, 단계별 S/U·실수 항목·`dl/da` 구간 최대 이탈, 바람, 모드, `tod/wx`, `em` 돌발상황 대응 결과…). 분석 리포트가 사용
 - `skydrill.records`: 로그인 화면용 최근 기록 요약
 
 ## 9. 작업 이력 (커밋)
@@ -163,9 +178,18 @@ node coach.mjs             # 교관 분석 리포트
 | be5a3eb | 군 훈련장 배경(전차·장갑차·철조망·진지·초소), 꼬깔 1.35배, 홈페이지 7군단 마크 |
 | 9af4d3e | 왼쪽 비상착륙장 FL(-7.5,7.5) 추가(좌우 대칭) |
 | ce99478 | 잔디 하강풍 가우스 감쇠(바로 아래 강하게, 주변 약하게) |
+| 9fdbdde | 인수인계 갱신(로드맵 5-1) + 다음 세션 시작 프롬프트 |
+| 06fa34c | 디브리핑 정답 고스트 + 구간별 이탈 분석 |
+| 9b645d8 | 교관 돌발상황 모드 + 대응 채점 |
+| 2948252 | 비행 물리 고도화(난류·지면효과·배터리 전압 강하) |
+| 72764e6 | 시간대·날씨 |
+| 441a3b7 | 비행 카메라 + 디브리핑 자동 연출 |
+| 8ab8bd8 | 설원 배경 + 강설 |
 
 ## 10. 다음 세션 시작용 메모
 
 새 Claude 세션에서 이어 할 때 `HANDOFF_PROMPT.md`의 내용을 그대로 복사해 붙여넣으면 됩니다.
 
-아티팩트 재배포 방법: 홈(`index.html`)의 3번째 줄부터(`</head>`, `<body>`, `</body>`, `</html>` 제거)를 아티팩트 본문으로, `sim.html`을 같은 경로의 부속 파일로 올립니다. `hero.jpg`·`three.module.min.js`는 이미 올라가 있어 유지됩니다. 기능 선언 `dictation`은 생략 시 그대로 유지됩니다.
+아티팩트 재배포 방법(원래 링크 소유 계정에서):  홈(`index.html`)의 3번째 줄부터(`</head>`, `<body>`, `</body>`, `</html>` 제거)를 아티팩트 본문으로, `sim.html`을 같은 경로의 부속 파일로 올립니다. `hero.jpg`·`three.module.min.js`는 이미 올라가 있어 유지됩니다. 기능 선언 `dictation`은 생략 시 그대로 유지됩니다.
+
+야간 세션에서 만든 미리보기는 본문 = `index.html` 6번째 줄(`<title>`)부터 끝까지에서 `</head>`, `<body>`, `</body>`, `</html>` 줄을 뺀 것, 부속 파일 = `sim.html`·`hero.jpg`·`three.module.min.js`, 기능 `dictation`.
