@@ -1562,6 +1562,9 @@ const EX = {
     const n = norm(text);
     if (s.call.some(c => n.includes(norm(c)))) {
       if (!this.calls[s.id]) { this.calls[s.id] = { ok: true, t: G.t }; this.st.callT = G.t; renderCalls(); beep(1320, 0, .06); toast(`구호 확인: "<b>${text}</b>"`, 1400); }
+      // 음성 구호로 시동/시동 정지 실행 (구호 후 0.7초 뒤, 조종기 CSC 대신)
+      if (s.type === 'arm' && !F.armed && F.landed && G.pre?.power) { toast('구호 "시동" → 시동 거는 중…', 900); setTimeout(() => { if (this.cur()?.type === 'arm' && !F.armed) toggleArm(); }, 700); }
+      if (s.type === 'disarm' && F.armed && F.landed) setTimeout(() => { if (this.cur()?.type === 'disarm' && F.armed && F.landed) toggleArm(); }, 700);
       if (s.type === 'callout') this.grade({ items: [{ l: '구호', ok: true, v: '확인' }, { l: '정지 유지', ok: this.st.err.pos <= TOL.pos * 1.5, v: this.st.err.pos.toFixed(1) + 'm' }] });
       if (s.type === 'mode' && F.mode === 'ATTI') this.grade({ items: [{ l: '구호', ok: true, v: '확인' }, { l: '모드', ok: true, v: 'ATTI' }] });
       return true;
@@ -1756,15 +1759,35 @@ function speak(text) {
   try { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/\(.*?\)/g, '')); u.lang = 'ko-KR'; u.rate = 1.05; speechSynthesis.speak(u); } catch (e) { }
 }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const MIC = { on: false, rec: null };
+const MIC = { on: false, rec: null, dict: null };
+// claude.ai 아티팩트 안에서는 브라우저 마이크가 막혀 있어 플랫폼 받아쓰기(dictation)를 대신 사용
+if (window.claude?.use) window.claude.use('dictation').then(d => {
+  if (!d) return; MIC.dict = d;
+  d.onFinal(({ text }) => { const t = text.trim(); if (t) onHeard(t); });
+  d.onPartial(({ text }) => { if (text) $('heardTxt').innerHTML = `듣는 중: <i>${text.replace(/</g, '')}</i>`; });
+  d.onState(({ state, reason }) => {
+    MIC.on = state !== 'idle'; $('tbMic').classList.toggle('on', MIC.on);
+    if (state === 'listening') $('heardTxt').innerHTML = '듣는 중… 구호를 말하세요';
+    if (state === 'idle') { $('heardTxt').innerHTML = '마이크 꺼짐 — <b>V</b> 키로 켜기'; if (reason === 'not_granted' || reason === 'unavailable') micDenied(); }
+  });
+}).catch(() => { });
+function micDenied() {
+  MIC.on = false; $('tbMic').classList.remove('on');
+  toast('마이크를 쓸 수 없습니다 (권한 거부 또는 미리보기 화면 제한).<br><b>C</b> 키 / ✓ 버튼으로 구호를 확인하면 시동도 걸립니다. 크롬 주소창에서 직접 열면 음성 인식이 됩니다.', 5500);
+}
 function toggleMic() {
+  if (MIC.dict) {
+    if (MIC.dict.active()) { MIC.dict.stop().catch(() => { }); return; }
+    MIC.dict.start({ language: 'ko' }).catch(e => { if (e?.code === 'unavailable') MIC.dict.start().catch(er => { if (er?.code !== 'dismissed') micDenied(); }); else if (e?.code !== 'dismissed' && e?.code !== 'stopped') micDenied(); });
+    return;
+  }
   if (!SR) { toast('이 브라우저는 음성 인식을 지원하지 않습니다. 크롬을 쓰거나 <b>C</b> 키로 구호를 수동 확인하세요.', 3500); return; }
   if (MIC.on) { MIC.on = false; try { MIC.rec.stop(); } catch (e) { } $('tbMic').classList.remove('on'); $('heardTxt').innerHTML = '마이크 꺼짐 — <b>V</b> 키로 켜기'; return; }
-  const r = new SR(); r.lang = 'ko-KR'; r.continuous = true; r.interimResults = false; MIC.rec = r;
-  r.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) onHeard(e.results[i][0].transcript.trim()); };
-  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { MIC.on = false; $('tbMic').classList.remove('on'); toast('마이크 권한이 거부되었습니다. <b>C</b> 키로 구호를 수동 확인할 수 있습니다.', 4000); } };
+  const r = new SR(); r.lang = 'ko-KR'; r.continuous = true; r.interimResults = true; MIC.rec = r;
+  r.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript.trim(); if (e.results[i].isFinal) onHeard(t); else $('heardTxt').innerHTML = `듣는 중: <i>${t.replace(/</g, '')}</i>`; } };
+  r.onerror = e => { if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) { micDenied(); } };
   r.onend = () => { if (MIC.on) try { r.start(); } catch (e) { } };
-  try { r.start(); MIC.on = true; $('tbMic').classList.add('on'); $('heardTxt').innerHTML = '듣는 중… 구호를 말하세요'; } catch (e) { toast('마이크를 시작할 수 없습니다.'); }
+  try { r.start(); MIC.on = true; $('tbMic').classList.add('on'); $('heardTxt').innerHTML = '듣는 중… 구호를 말하세요'; } catch (e) { micDenied(); }
 }
 function onHeard(text) {
   $('heardTxt').innerHTML = `들린 말: <b>${text.replace(/</g, '')}</b>`;
