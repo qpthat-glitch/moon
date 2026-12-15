@@ -289,7 +289,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
       <div><label class="f" for="mWindSpd">풍속 <span class="wv" id="mWindV">0</span> m/s</label><input type="range" id="mWindSpd" min="0" max="10" step=".5"></div>
       <div><label class="f" for="mWindDir">풍향 <span class="wv" id="mWindDV">0°</span> (0°=전방에서 불어옴)</label><input type="range" id="mWindDir" min="0" max="345" step="15"></div>
       <div><label class="f" for="mGust">돌풍</label><select id="mGust"><option value="0">없음</option><option value="1">약</option><option value="2">강</option></select></div>
-      <div><label class="f" for="mBg">배경</label><select id="mBg"><option value="grass">잔디 실기장</option><option value="military">군 훈련장</option><option value="desert">사막</option></select></div>
+      <div><label class="f" for="mBg">배경</label><select id="mBg"><option value="grass">잔디 실기장</option><option value="military">군 훈련장</option><option value="snow">설원(동계)</option><option value="desert">사막</option></select></div>
       <div class="row2"><div><label class="f" for="mTod">시간대</label><select id="mTod"><option value="day">한낮</option><option value="morning">아침</option><option value="sunset">노을</option></select></div>
         <div><label class="f" for="mWx">날씨</label><select id="mWx"><option value="clear">맑음</option><option value="fog">안개(시정 불량)</option><option value="rain">비</option></select></div></div>
       <div><label class="f" for="mEmg">교관 돌발상황</label><select id="mEmg"><option value="off">없음</option><option value="manual">교관 수동 (⚠ 버튼 · 숫자키 5~8)</option><option value="random">무작위 자동</option></select></div>
@@ -356,7 +356,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
       <div class="seg" id="segGfx"><button data-v="high">높음</button><button data-v="mid">보통</button><button data-v="low">낮음 (저사양 PC)</button></div>
       <div class="row2" style="margin-top:4px">
         <div><label class="f">시간대 (해 위치·역광)</label><div class="seg" id="segTod"><button data-v="day">한낮</button><button data-v="morning">아침</button><button data-v="sunset">노을</button></div></div>
-        <div><label class="f">날씨 (시정)</label><div class="seg" id="segWx"><button data-v="clear">맑음</button><button data-v="fog">안개</button><button data-v="rain">비</button></div></div>
+        <div><label class="f">날씨 (시정)</label><div class="seg" id="segWx"><button data-v="clear">맑음</button><button data-v="fog">안개</button><button data-v="rain">비 (설원: 눈)</button></div></div>
       </div>
     </section>
 
@@ -519,7 +519,7 @@ const MAT = {};
 function updateEnv() {
   const es = new THREE.Scene();
   es.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMat));
-  const gnd = new THREE.Mesh(new THREE.CircleGeometry(49, 32), new THREE.MeshBasicMaterial({ color: cfg.bg === 'desert' ? 0xc8a070 : cfg.bg === 'military' ? 0x4c5a30 : 0x5a8a2a }));
+  const gnd = new THREE.Mesh(new THREE.CircleGeometry(49, 32), new THREE.MeshBasicMaterial({ color: cfg.bg === 'desert' ? 0xc8a070 : cfg.bg === 'military' ? 0x4c5a30 : cfg.bg === 'snow' ? 0xe6ebf0 : 0x5a8a2a }));
   gnd.rotation.x = -Math.PI / 2; gnd.position.y = -2; es.add(gnd);
   const sunD = new THREE.Mesh(new THREE.SphereGeometry(3, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); sunD.material.color.multiplyScalar(18); sunD.position.set(-24, 40, 15); es.add(sunD);
   const old = envRT; envRT = pmrem.fromScene(es, .02); old?.dispose();
@@ -599,7 +599,7 @@ function bladeGeometry() {
 }
 function buildGrass(kind, parent) {
   const N = { high: 200000, mid: 70000, low: 0 }[cfg.gfx || 'high'];
-  if (!N || kind === 'desert') { GRASS.mesh = null; return; }
+  if (!N || kind === 'desert' || kind === 'snow') { GRASS.mesh = null; return; }
   const pal = kind === 'military' ? [[.30, .34, .17], [.37, .38, .21], [.45, .42, .27], [.26, .30, .15], [.52, .46, .30]] : [[.27, .45, .15], [.32, .50, .18], [.38, .53, .21], [.24, .40, .13], [.44, .52, .24], [.50, .52, .28]];
   const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .85, metalness: 0 });
   mat.onBeforeCompile = sh => {
@@ -713,10 +713,10 @@ function treeLine(g, kind) {
     const hgt = 7 + Math.random() * 9, w = hgt * (.3 + Math.random() * .12);
     q.setFromAxisAngle(new V3(0, 1, 0), Math.random() * 6);
     p.set(x, 0, z); sc.set(1, hgt * .35, 1); m4.compose(p, q, sc); trunks.setMatrixAt(nt++, m4);
-    const conifer = kind === 'military' ? Math.random() < .7 : Math.random() < .4;
+    const conifer = kind === 'military' ? Math.random() < .7 : kind === 'snow' ? Math.random() < .85 : Math.random() < .4;
     const v = .75 + Math.random() * .4;
-    if (conifer) { p.set(x, hgt * .1, z); sc.set(w * 1.5, hgt * .95, w * 1.5); m4.compose(p, q, sc); cones.setMatrixAt(nk, m4); col.setRGB(.13 * v, .24 * v, .12 * v, THREE.SRGBColorSpace); cones.setColorAt(nk++, col); }
-    else { p.set(x, hgt * .22, z); sc.set(w * 1.5, hgt * .85, w * 1.5); m4.compose(p, q, sc); crowns.setMatrixAt(nc, m4); col.setRGB(.2 * v, .34 * v, .14 * v, THREE.SRGBColorSpace); crowns.setColorAt(nc++, col); }
+    if (conifer) { p.set(x, hgt * .1, z); sc.set(w * 1.5, hgt * .95, w * 1.5); m4.compose(p, q, sc); cones.setMatrixAt(nk, m4); if (kind === 'snow') { const w2 = .3 + Math.random() * .35; col.setRGB(lerp(.13 * v, .92, w2), lerp(.22 * v, .94, w2), lerp(.14 * v, .97, w2), THREE.SRGBColorSpace); } else col.setRGB(.13 * v, .24 * v, .12 * v, THREE.SRGBColorSpace); cones.setColorAt(nk++, col); }
+    else { p.set(x, hgt * .22, z); sc.set(w * 1.5, hgt * .85, w * 1.5); m4.compose(p, q, sc); crowns.setMatrixAt(nc, m4); if (kind === 'snow') col.setRGB(.5 * v, .48 * v, .46 * v, THREE.SRGBColorSpace); else col.setRGB(.2 * v, .34 * v, .14 * v, THREE.SRGBColorSpace); crowns.setColorAt(nc++, col); }
   }
   crowns.count = nc; cones.count = nk; trunks.count = nt;
 }
@@ -770,6 +770,7 @@ function trainingCenter(g) {
 const BGS = {
   grass: { name: '잔디 실기장', desc: '넓은 평원과 원경 고원. 실제 시험장과 같은 시야.', pv: 'linear-gradient(#6f84d2 0%,#d6def0 52%,#8fbf4a 53%,#6c9a35 100%)' },
   military: { name: '군 훈련장', desc: '전차·장갑차·철조망·진지·초소가 있는 군 훈련장. 복잡한 배경에서 기체 식별.', pv: 'linear-gradient(#7b8fa8 0%,#c9d0d6 50%,#4c5a34 51%,#3d4a2a 100%)' },
+  snow: { name: '설원(동계 훈련장)', desc: '눈 덮인 동계 훈련장. 흰 배경에서 기체·꼬깔 식별, 낮은 대비. 날씨 "비"를 고르면 눈이 내립니다.', pv: 'linear-gradient(#8a9bb8 0%,#e4e9ef 52%,#f4f7fa 53%,#d6dee7 100%)' },
   desert: { name: '사막', desc: '모래 언덕과 강한 햇빛. 눈부심·원근 판단 훈련.', pv: 'linear-gradient(#78a6e0 0%,#f3e4c4 52%,#d9b07a 53%,#c79a62 100%)' },
 };
 let bgGroup = null;
@@ -938,6 +939,12 @@ function buildBackground(kind) {
     g.add(hillRing(260, 1100, (a, t) => Math.pow(t, 1.1) * (60 + fbm(a * 5, t * 2.5) * 70 + Math.sin(a * 3) * 25),
       (h) => C(0x3f5a2c).lerp(C(0x5b6b46), clamp(h / 120, 0, 1)).lerp(C(0x8a8f86), clamp((h - 110) / 60, 0, 1))));
     militaryRange(g);
+  } else if (kind === 'snow') {
+    groundTex = noiseGround('#e8edf2', () => Math.random() < .55 ? [206, 215, 226] : [252, 253, 255], 700, 200);
+    skyCols = [0x8a9bb8, 0xe4e9ef, 0xd7dde4]; fog = [0xdde3ea, 180, 1400]; hemiI = 1.5; sunI = 2.3;
+    treeLine(g, kind); chainFence(g); trainingCenter(g);
+    g.add(hillRing(260, 1150, (a, t) => Math.pow(t, 1.15) * (55 + fbm(a * 5, t * 2.5) * 80 + Math.sin(a * 3) * 25),
+      (h) => C(0x55604f).lerp(C(0xdfe5ec), clamp((h - 25) / 50, 0, 1)).lerp(C(0xffffff), clamp((h - 90) / 60, 0, 1))));
   } else {
     groundTex = noiseGround('#d8b27a', () => Math.random() < .5 ? [190, 150, 100] : [240, 210, 160], 500, 200);
     skyCols = [0x5d8fd8, 0xf3ead8, 0xe6d2b0]; fog = [0xeedfc2, 220, 1800]; hemiI = 1.9; sunI = 3.4;
@@ -976,28 +983,31 @@ function applyAtmos() {
   scene.fog.color.copy(fogC); scene.fog.near = near; scene.fog.far = far;
   sun.color.copy(sunC); sun.intensity = sunI; sun.position.set(sp[0], sp[1], sp[2]).add(sun.target.position);
   hemi.color.copy(hSky); hemi.groundColor.copy(hGnd); hemi.intensity = hemiI; renderer.toneMappingExposure = exp;
-  if (wx === 'rain' && !rain) rain = makeRain();
+  const snowy = cfg.bg === 'snow';
+  if (rain && rain.userData.snow !== snowy) { scene.remove(rain); rain.geometry.dispose(); rain = null; }
+  if (wx === 'rain' && !rain) rain = makeRain(snowy);
   if (rain) rain.visible = wx === 'rain';
-  if (AU.rg) AU.rg.gain.value = wx === 'rain' ? .07 : 0;
+  if (AU.rg) AU.rg.gain.value = wx === 'rain' && !snowy ? .07 : 0;
   updateEnv();
 }
 // 빗줄기: 카메라 주변 상자 안에서 떨어지고 바람 방향으로 기울어짐 (상자 밖으로 나가면 위로 되돌림)
-function makeRain() {
+function makeRain(snow) {     // snow = 설원 배경에서는 눈송이(느리게, 흔들리며, 짧고 흰 줄)
   const N = { high: 4000, mid: 2200, low: 900 }[cfg.gfx || 'high'], pos = new Float32Array(N * 6), sp = new Float32Array(N);
-  for (let i = 0; i < N; i++) { const x = (Math.random() - .5) * 50, y = Math.random() * 30, z = (Math.random() - .5) * 50; pos.set([x, y, z, x, y - .5, z], i * 6); sp[i] = 8 + Math.random() * 3; }
+  for (let i = 0; i < N; i++) { const x = (Math.random() - .5) * 50, y = Math.random() * 30, z = (Math.random() - .5) * 50; pos.set([x, y, z, x, y - .5, z], i * 6); sp[i] = snow ? .9 + Math.random() * .7 : 8 + Math.random() * 3; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xc6d0da, transparent: true, opacity: .38, depthWrite: false }));
-  m.frustumCulled = false; m.userData.sp = sp; scene.add(m); return m;
+  const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: snow ? 0xffffff : 0xc6d0da, transparent: true, opacity: snow ? .85 : .38, depthWrite: false }));
+  m.frustumCulled = false; m.userData.sp = sp; m.userData.snow = snow; scene.add(m); return m;
 }
 function updateRain(dt) {
   if (!rain || !rain.visible) return;
   rain.position.set(Math.round(camera.position.x), 0, Math.round(camera.position.z));
-  const a = rain.geometry.attributes.position, P = a.array, sp = rain.userData.sp, wx = wind.cur.x * .35, wz = wind.cur.z * .35;
+  const a = rain.geometry.attributes.position, P = a.array, sp = rain.userData.sp, sn = rain.userData.snow, wf = sn ? .6 : .35, wx = wind.cur.x * wf, wz = wind.cur.z * wf, len = sn ? .06 : .55;
   for (let i = 0; i < sp.length; i++) {
     const o = i * 6; let y = P[o + 1] - sp[i] * dt, x = P[o] + wx * dt, z = P[o + 2] + wz * dt;
+    if (sn) { x += Math.sin(G.t * 1.3 + i) * .3 * dt; z += Math.cos(G.t * 1.1 + i * .7) * .3 * dt; }
     if (y < 0) { y += 30; x = (Math.random() - .5) * 50; z = (Math.random() - .5) * 50; }
     if (x > 25) x -= 50; else if (x < -25) x += 50; if (z > 25) z -= 50; else if (z < -25) z += 50;
-    const k = .5 / sp[i]; P[o] = x; P[o + 1] = y; P[o + 2] = z; P[o + 3] = x - wx * k; P[o + 4] = y - .55; P[o + 5] = z - wz * k;
+    const k = sn ? .02 : .5 / sp[i]; P[o] = x; P[o + 1] = y; P[o + 2] = z; P[o + 3] = x - wx * k; P[o + 4] = y - len; P[o + 5] = z - wz * k;
   }
   a.needsUpdate = true;
 }
