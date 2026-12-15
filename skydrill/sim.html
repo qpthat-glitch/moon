@@ -1001,6 +1001,8 @@ function droneMats() {
   if (envRT) for (const k in MAT) MAT[k].envMap = envRT.texture;
   return MAT;
 }
+let _glowT = null;
+function glowTex() { return _glowT ??= canvasTex(64, 64, (c, w) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, w); }); }
 function makeDrone(ac) {
   const M = droneMats(), g = new THREE.Group();
   const carbon = M.carbon, gray = M.gray, silver = M.steel, white = M.white, red = M.red, tubeM = M.carbonTube;
@@ -1132,8 +1134,13 @@ function makeDrone(ac) {
     const led = new THREE.Mesh(new THREE.SphereGeometry(.02 * sc + .007, 12, 8), new THREE.MeshBasicMaterial({ color: 0x111111 }));
     led.position.set(L - .09 * sc - .012, -.035 * sc, 0); ar.g.add(led); leds.push({ m: led, on: isFront ? 0x30ff60 : 0xff2a20 });
   }
+  // 후면 연결 표시등 (기체 뒤쪽 +z)
+  const tr0L = .026 * sc + .006, ledZ = s * .5 + .16 * sc;
+  const sPod = new THREE.Mesh(new THREE.BoxGeometry(s * .1, s * .03, s * .07), M.gray); sPod.position.set(0, tr0L + s * .015, ledZ); body.add(sPod);
+  const sLed = new THREE.Mesh(new THREE.BoxGeometry(s * .075, s * .025, s * .05), new THREE.MeshBasicMaterial({ color: 0x111111 })); sLed.position.set(0, tr0L + s * .04, ledZ); body.add(sLed);
+  const sHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xff2010, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending })); sHalo.scale.setScalar(s * .5); sHalo.position.set(0, tr0L + s * .05, ledZ); sHalo.renderOrder = 5; body.add(sHalo);
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return { g, body, parts, leds, ac, spin: 0, defects: {} };
+  return { g, body, parts, leds, ac, spin: 0, defects: {}, statusLed: { m: sLed, halo: sHalo } };
 }
 function makeBattery(ac) {
   const s = ac.body, g = new THREE.Group();
@@ -1285,6 +1292,7 @@ renderer.domElement.addEventListener('pointermove', e => {
 renderer.domElement.addEventListener('pointerup', e => {
   if (drag && drag.moved < 5 && G.phase === 'inspect') pickPart(e);
   if (drag && drag.moved < 5 && G.phase === 'battery') pickBattery(e);
+  if (drag && drag.moved < 5 && G.phase === 'tx') pickTx(e);
   drag = null;
 });
 renderer.domElement.addEventListener('wheel', e => {
@@ -1394,8 +1402,8 @@ function markPart(v) {
   if (next >= 0) selectPart(next);
   else finishInspect();
 }
-function finishInspect() {
-  clearChecks(); $('chkBox').innerHTML = '';
+function finishInspect() { txStage(); }
+function batteryStage() {
   renderPartList();
   G.phase = 'battery';
   $('preDesc').textContent = '점검 완료. 배터리를 기체에 결합하세요.';
@@ -1569,6 +1577,119 @@ function drawLCD() {
 }
 function mirrorLCD() { const d = $('ccLcd'); if (d) d.getContext('2d').drawImage(battery.bal.lcdC, 0, 0, d.width, d.height); }
 
+/* ---------- 9-C. 조종기 (참고용 디자인) · 전원 순서 · 후면 연결 표시등 ---------- */
+let tx = null;
+function makeTransmitter() {
+  const g = new THREE.Group(), M = droneMats();
+  const silver = new THREE.MeshPhysicalMaterial({ color: 0xc9ccd0, metalness: .65, roughness: .32, clearcoat: .6, envMap: envRT?.texture });
+  const dark = new THREE.MeshPhysicalMaterial({ color: 0x2b2e33, roughness: .55, clearcoat: .3, envMap: envRT?.texture });
+  const rr = (w, h, r) => { const s = new THREE.Shape(); s.moveTo(-w / 2 + r, -h / 2); s.lineTo(w / 2 - r, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r); s.lineTo(w / 2, h / 2 - r); s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2); s.lineTo(-w / 2 + r, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r); s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2); return s; };
+  const W = .21, H = .19, D = .045;
+  const bodyG = new THREE.ExtrudeGeometry(rr(W, H, .035), { depth: D, bevelEnabled: true, bevelThickness: .008, bevelSize: .008, bevelSegments: 3 }); bodyG.translate(0, 0, -D / 2);
+  const body = new THREE.Mesh(bodyG, silver); g.add(body);
+  const lowG = new THREE.ExtrudeGeometry(rr(W * .86, H * .36, .02), { depth: .006, bevelEnabled: true, bevelThickness: .002, bevelSize: .002, bevelSegments: 2 });
+  const low = new THREE.Mesh(lowG, dark); low.position.set(0, -H * .27, D / 2 + .006); g.add(low);
+  // LCD
+  const lcdC = document.createElement('canvas'); lcdC.width = 320; lcdC.height = 200;
+  const lcdT = new THREE.CanvasTexture(lcdC); lcdT.colorSpace = THREE.SRGBColorSpace;
+  const lcd = new THREE.Mesh(new THREE.PlaneGeometry(.075, .047), new THREE.MeshBasicMaterial({ map: lcdT })); lcd.position.set(0, -H * .26, D / 2 + .0145); g.add(lcd);
+  // 짐벌 + 스틱
+  const sticks = [];
+  for (const sx of [-1, 1]) {
+    const well = new THREE.Mesh(new THREE.CylinderGeometry(.031, .033, .008, 32), dark); well.rotation.x = Math.PI / 2; well.position.set(sx * .056, .028, D / 2 + .006); g.add(well);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.031, .0025, 8, 32), new THREE.MeshStandardMaterial({ color: 0x3b6cff, emissive: 0x1a3aaa, emissiveIntensity: 0 })); ring.position.set(sx * .056, .028, D / 2 + .01); g.add(ring);
+    const piv = new THREE.Group(); piv.position.set(sx * .056, .028, D / 2 + .01); g.add(piv);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(.0028, .0035, .03, 10), M.steel); st.rotation.x = Math.PI / 2; st.position.z = .015; piv.add(st);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .008, 16), dark); cap.rotation.x = Math.PI / 2; cap.position.z = .032; piv.add(cap);
+    sticks.push({ piv, ring });
+  }
+  // 상단 손잡이, 안테나, 토글 스위치, 다이얼
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(.055, .005, 8, 32, Math.PI), M.steel); handle.position.set(0, H / 2 + .004, -.005); g.add(handle);
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(.005, .007, .12, 12), new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: .7 })); ant.position.set(-.07, H / 2 + .06, -.01); ant.rotation.z = .5; g.add(ant);
+  for (const [x, y] of [[-.088, .085], [-.07, .095], [.07, .095], [.088, .085]]) { const sw = new THREE.Mesh(new THREE.CylinderGeometry(.0022, .0022, .025, 8), M.steel); sw.position.set(x, y + .01, 0); sw.rotation.z = x > 0 ? -.3 : .3; g.add(sw); }
+  for (const x of [-.03, .03]) { const kn = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .006, 20), dark); kn.rotation.x = Math.PI / 2; kn.position.set(x, .075, D / 2 + .008); g.add(kn); }
+  // 전원 슬라이드 스위치 + 상태 LED
+  const pw = new THREE.Mesh(new THREE.BoxGeometry(.012, .008, .006), new THREE.MeshStandardMaterial({ color: 0xd9d9d9 })); pw.position.set(-.012, -.01, D / 2 + .008); g.add(pw);
+  const pwSlot = new THREE.Mesh(new THREE.BoxGeometry(.03, .01, .002), dark); pwSlot.position.set(0, -.01, D / 2 + .006); g.add(pwSlot);
+  const pled = new THREE.Mesh(new THREE.SphereGeometry(.0028, 10, 8), new THREE.MeshBasicMaterial({ color: 0x220000 })); pled.position.set(.024, -.01, D / 2 + .008); g.add(pled);
+  const brand = canvasTex(256, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#16181c'; c.font = 'italic 900 44px sans-serif'; c.textAlign = 'center'; c.fillText('SKY-TX', w / 2, 46); });
+  const lb = new THREE.Mesh(new THREE.PlaneGeometry(.06, .015), new THREE.MeshBasicMaterial({ map: brand, transparent: true })); lb.position.set(0, .068, D / 2 + .0085); g.add(lb);
+  // 장비 케이스 위에 비스듬히 놓기
+  const caseG = new THREE.Group(); caseG.add(g);
+  const box = new THREE.Mesh(new THREE.BoxGeometry(.38, .11, .26), new THREE.MeshStandardMaterial({ color: 0x3a3d33, roughness: .8 })); box.position.y = .055; caseG.add(box);
+  g.position.set(0, .2, 0); g.rotation.x = -.95;
+  caseG.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return { root: caseG, g, lcdC, lcdT, sticks, pw, pled, on: false, t: 0 };
+}
+function drawTxLCD() {
+  const c = tx.lcdC.getContext('2d'), W = 320, H = 200, t = tx.t;
+  if (!tx.on) { c.fillStyle = '#0d1014'; c.fillRect(0, 0, W, H); tx.lcdT.needsUpdate = true; return; }
+  c.fillStyle = '#0b1830'; c.fillRect(0, 0, W, H);
+  if (t < 1) { c.fillStyle = '#fff'; c.font = 'italic 900 46px sans-serif'; c.textAlign = 'center'; c.fillText('SKY-TX', W / 2, 105); c.font = '16px sans-serif'; c.fillText('12CH · 2.4GHz', W / 2, 140); c.textAlign = 'left'; tx.lcdT.needsUpdate = true; return; }
+  if (t < 2) { c.fillStyle = '#ffd34d'; c.font = 'bold 22px sans-serif'; c.fillText('안전 확인', 16, 40); c.fillStyle = '#fff'; c.font = '19px sans-serif'; c.fillText('스로틀 최하단  ✔', 16, 90); c.fillText('스위치 위치    ✔', 16, 125); c.fillText('페일세이프 설정 ✔', 16, 160); tx.lcdT.needsUpdate = true; return; }
+  c.fillStyle = '#1d3b6e'; c.fillRect(0, 0, W, 34); c.fillStyle = '#fff'; c.font = 'bold 18px sans-serif'; c.fillText('HEX 1종 · 모델 1', 10, 24); c.fillText('TX 7.6V', W - 84, 24);
+  const linked = G.pre?.linked, pw = G.pre?.power;
+  c.font = 'bold 36px monospace'; c.fillText(`00:${String(Math.floor(t) % 60).padStart(2, '0')}`, 14, 90);
+  c.font = '17px sans-serif'; c.fillStyle = '#9fb7d8'; c.fillText('스로틀', 200, 64); c.fillStyle = '#fff'; c.font = 'bold 24px monospace'; c.fillText('0%', 200, 92);
+  c.fillStyle = linked ? '#43d17a' : (pw && Math.floor(t * 2) % 2 ? '#ff6b5a' : '#9fb7d8'); c.font = 'bold 20px sans-serif';
+  c.fillText(linked ? 'RX ▂▄▆█ 연결됨' : pw ? 'RX 연결 중…' : 'RX 신호 없음', 14, 140);
+  c.fillStyle = '#fff'; c.font = '18px sans-serif'; c.fillText(linked ? `기체 25.2V · GPS ${F.sats || 0}` : '기체 --.-V', 14, 175);
+  tx.lcdT.needsUpdate = true;
+}
+function placeTx() { tx.root.position.set(PTS.H[0] + drone.ac.armLen + .45, 0, PTS.H[1] + 1.25); tx.root.rotation.y = -.3; }
+function txStage() {
+  G.phase = 'tx'; clearChecks(); $('chkBox').innerHTML = ''; renderPartList();
+  tx.root.visible = true;
+  const f = new V3(); tx.g.getWorldPosition(f); G.insp.focus.copy(f); G.insp.dist = .55; G.insp.pitch = .75; G.insp.yaw = -.3;
+  $('preDesc').innerHTML = '점검 완료. 배터리 결합 전에 <b>조종기 전원을 먼저 켭니다.</b> (스로틀 최하단 확인)';
+  $('preBtns').innerHTML = '<button class="pri" id="btnTx">조종기 전원 켜기</button>'; $('btnTx').onclick = txPowerOn;
+  $('preHint').textContent = '조종기를 클릭하거나 버튼을 누르세요. 순서: 조종기 ON → 배터리 결합 → 기체 전원 ON';
+  setTop('조종기 전원', '조종기 전원을 먼저 켜십시오. (기체보다 조종기가 먼저)');
+}
+function pickTx(e) {
+  _m.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(_m, camera);
+  if (ray.intersectObject(tx.root, true).length) txPowerOn();
+}
+function txPowerOn() {
+  if (tx.on || tx.anim) return; tx.anim = { t: 0 }; $('preBtns').innerHTML = ''; G.pre.txOn = G.t;
+  prompt('📡 조종기 전원 스위치 ON'); beep(600, 0, .05);
+}
+function updateTx(dt) {
+  if (!tx) return;
+  if (tx.anim) {
+    const a = tx.anim; a.t += dt;
+    tx.pw.position.x = lerp(-.012, .012, ease(clamp(a.t / .35, 0, 1)));
+    if (a.t > .35 && !tx.on) { tx.on = true; tx.t = 0; [0, .12, .24].forEach((d, i) => beep(1000 + i * 250, d, .07)); tx.sticks.forEach(s => s.ring.material.emissiveIntensity = 1.2); }
+    if (a.t > .6 && a.t < 1.6) prompt('📡 조종기 부팅 · 안전 확인 (스로틀 최하단)');
+    if (a.t > 2.6) { tx.anim = null; prompt(''); batteryStage(); }
+  }
+  if (tx.on) { tx.t += dt; tx.pled.material.color.set(G.pre?.linked ? 0x30ff60 : (Math.floor(tx.t * 2) % 2 ? 0xff3020 : 0x330000)); }
+  // 스틱: 비행 중엔 실제 입력 반영
+  if (G.phase === 'flight' || G.phase === 'walkP') { const S = stick; tx.sticks[0].piv.rotation.set(-(S.thr || 0) * .35, (S.yaw || 0) * .35, 0); tx.sticks[1].piv.rotation.set(-(S.pit || 0) * .35, (S.rol || 0) * .35, 0); }
+  else tx.sticks[0].piv.rotation.set(.35, 0, 0);   // 스로틀 최하단
+  if ((tx.t * 10 | 0) !== tx._f) { tx._f = tx.t * 10 | 0; drawTxLCD(); }
+}
+// 후면 연결 표시등: 전원 OFF → 꺼짐, 연결 대기 → 적색 점멸, 연결됨 → 녹색 점멸
+function updateStatusLed() {
+  const L = drone?.statusLed; if (!L) return; const P = G.pre, t = G.t;
+  let col = 0x111111, glow = 0;
+  if (P?.power && !P.linked) { if (Math.floor(t * 2.5) % 2) { col = 0xff2010; glow = 1; } else col = 0x3a0d0a; }
+  else if (P?.linked) { if ((t * 1.5) % 1 < .55) { col = 0x20ff50; glow = 1; } else col = 0x0b3a14; }
+  L.m.material.color.set(col); L.halo.material.color.set(col); L.halo.material.opacity = glow * .9;
+}
+const LINK_SEC = 15;
+function updateLink(dt) {
+  const P = G.pre; if (!P?.power || P.ready) return;
+  P.linkT += dt;
+  const sats = Math.min(14, Math.floor(P.linkT / .9)); if (sats !== F.sats) { F.sats = sats; }
+  if (!P.linked && P.linkT >= LINK_SEC) { P.linked = true; beep(1300, 0, .06); beep(1700, .1, .08); toast('조종기 ↔ 기체 <b>연결 완료</b> · 후면 표시등 녹색 점멸', 2500); }
+  const left = Math.max(0, Math.ceil(LINK_SEC - P.linkT));
+  $('preDesc').innerHTML = P.linked
+    ? `<b style="color:var(--ok)">● 연결됨</b> — 후면 표시등 <b style="color:var(--ok)">녹색 점멸</b> · GPS 위성 <span class="num">${F.sats}</span>개`
+    : `<b style="color:var(--bad)">● 연결 대기</b> — 후면 표시등 <b style="color:var(--bad)">적색 점멸</b> (약 ${left}초) · GPS 위성 <span class="num">${F.sats}</span>개`;
+  if (P.linked && F.sats >= 14) { P.readyT = (P.readyT || 0) + dt; if (P.readyT > 1.5) { P.ready = true; beep(1200); readyToWalkP(); } }
+}
+
 let batAnim = null;
 const BAT_STAGES = [
   [0, '① 배터리를 들어 올립니다'], [.9, '② 기체 배터리 슬롯 위로 이동'], [2.2, '③ 레일을 따라 슬롯에 삽입'],
@@ -1614,18 +1735,15 @@ function batteryAttached() {
   setTop('전원 연결', '전원을 연결하고 LED·GPS 수신 상태를 확인하십시오.'); prompt('');
 }
 function powerOn() {
-  if (G.pre.power) return; G.pre.power = true; setLeds(true);
+  if (G.pre.power) return; G.pre.power = true; G.pre.linked = false; G.pre.linkT = 0; G.pre.ready = false; setLeds(true);
   [0, .15, .3].forEach((d, i) => beep(700 + i * 200, d));
-  F.sats = 0;
-  $('preDesc').innerHTML = '전원 연결됨. GPS 위성을 수신하는 중… <span id="satN" class="num">0</span>개';
-  $('preBtns').innerHTML = '';
-  const iv = setInterval(() => {
-    F.sats = Math.min(14, F.sats + 1); const s = $('satN'); if (s) s.textContent = F.sats;
-    if (F.sats >= 14) { clearInterval(iv); beep(1200); readyToWalkP(); }
-  }, 280);
+  F.sats = 0; $('preBtns').innerHTML = '';
+  setTop('기체 전원 · 조종기 연결', '후면 표시등을 확인하십시오. 적색 점멸 → 연결되면 녹색 점멸');
+  $('preHint').textContent = '기체 후면 연결 표시등: 적색 점멸(연결 대기) → 약 15초 후 녹색 점멸(조종기 연결 완료)';
+  const w = new V3(); drone.statusLed.m.getWorldPosition(w); G.insp.focus.copy(w); G.insp.yaw = .25; G.insp.pitch = .55; G.insp.dist = drone.ac.body * 1.8 + .5;
 }
 function readyToWalkP() {
-  G.phase = 'walkP'; $('pre').classList.add('hidden');
+  G.phase = 'walkP'; if (tx) tx.root.visible = false;   // 조종기를 들고 이동 $('pre').classList.add('hidden');
   G.walk.pos.set(camera.position.x, 1.6, camera.position.z);
   const dir = new V3().subVectors(pt('P'), G.walk.pos); G.walk.yaw = Math.atan2(dir.x, dir.z); G.walk.pitch = -.05;
   setTop('조종자 위치로 이동', '조종자 위치(P, 흰 원)로 걸어가 기체를 바라보십시오.');
@@ -2039,12 +2157,19 @@ function audioInit() {
   AU.mf = c.createBiquadFilter(); AU.mf.type = 'lowpass'; AU.mf.frequency.value = 900;
   AU.mg = c.createGain(); AU.mg.gain.value = 0; AU.mf.connect(AU.mg); AU.mg.connect(AU.master);
   AU.osc = [1, 1.01, 1.5, 2.02].map((m, i) => { const o = c.createOscillator(); o.type = i === 2 ? 'square' : 'sawtooth'; o.frequency.value = 90 * m; const g = c.createGain(); g.gain.value = i === 2 ? .12 : .25; o.connect(g); g.connect(AU.mf); o.start(); return { o, m }; });
+  // 프롭 바람 소리(대역 통과 노이즈)
+  const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const ns = c.createBufferSource(); ns.buffer = nb; ns.loop = true; AU.nf = c.createBiquadFilter(); AU.nf.type = 'bandpass'; AU.nf.Q.value = .8; AU.nf.frequency.value = 600;
+  AU.ng = c.createGain(); AU.ng.gain.value = 0; ns.connect(AU.nf); AU.nf.connect(AU.ng); AU.ng.connect(AU.master); ns.start();
 }
-function motorSound(rpm) {
-  if (!AU.ctx) return; const t = AU.ctx.currentTime;
-  const d = camera.position.distanceTo(F.pos), vol = rpm > 0 ? clamp(1.6 / (1 + d * .12), 0, .5) * (.3 + rpm) : 0;
-  for (const { o, m } of AU.osc) o.frequency.setTargetAtTime((60 + rpm * 120) * m * (drone?.ac === AIRCRAFT.small ? 2.2 : 1), t, .08);
-  AU.mf.frequency.setTargetAtTime(500 + rpm * 900, t, .1); AU.mg.gain.setTargetAtTime(G.paused ? 0 : vol * .25, t, .1);
+function motorSound(load) {
+  // 실제 프롭 회전수(drone.rpm: 시동 시 스풀업, 시동 끄면 관성 감속)를 따라 소리 크기·음높이가 변함
+  if (!AU.ctx) return; const t = AU.ctx.currentTime, r = drone?.rpm || 0;
+  const d = camera.position.distanceTo(drone ? drone.g.position : F.pos), near = clamp(2.6 / (1 + d * .07), 0, 1);
+  const lv = r < .01 ? 0 : near * Math.min(1, r * 1.6) * (.55 + load * .6), f = (55 + r * 75 + load * 80) * (drone?.ac === AIRCRAFT.small ? 2.2 : 1);
+  for (const { o, m } of AU.osc) o.frequency.setTargetAtTime(f * m, t, .08);
+  AU.mf.frequency.setTargetAtTime(400 + r * 700 + load * 700, t, .1); AU.mg.gain.setTargetAtTime(G.paused ? 0 : lv * .32, t, .08);
+  AU.nf.frequency.setTargetAtTime(500 + r * 900 + load * 800, t, .1); AU.ng.gain.setTargetAtTime(G.paused ? 0 : lv * .5, t, .08);
 }
 function beep(f = 880, delay = 0, dur = .08) {
   if (!AU.ctx) return; const c = AU.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
@@ -2397,6 +2522,7 @@ function startSession() {
   battery = makeBattery(drone.ac); scene.add(battery.g);
   resetFlight(); placeDrone(); setLeds(false);
   battery.g.position.set(PTS.H[0] + drone.ac.armLen + .55, 0, PTS.H[1] + .3);
+  if (tx) scene.remove(tx.root); tx = makeTransmitter(); scene.add(tx.root); placeTx(); drawTxLCD();
   setWind(); buildBackground(cfg.bg);
   G.walk.pos.copy(pt('P', 1.6)); G.walk.yaw = 0; G.walk.pitch = -.06; G.fov = 55; kbFly = true;
   EX.active = false; EX.results = []; EX.faults = []; EX.i = 0; REC.s = [];
@@ -2537,8 +2663,8 @@ function frame() {
     menuOrbit += dt * .04;
     camera.position.set(Math.sin(menuOrbit) * 30, 8 + Math.sin(menuOrbit * 2) * 2, 22 + Math.cos(menuOrbit) * 10);
     camera.lookAt(0, 1, -8);
-  } else if (G.phase === 'inspect' || G.phase === 'battery') {
-    updateInspectCam(dt); updateChecks(dt);
+  } else if (G.phase === 'inspect' || G.phase === 'battery' || G.phase === 'tx') {
+    updateInspectCam(dt); updateChecks(dt); updateLink(dt);
     if (batAnim) updateBatAnim(dt);
   } else if (G.phase === 'debrief') {
     cam = updateDebrief(dt);
@@ -2567,6 +2693,7 @@ function frame() {
     camera.fov = lerp(camera.fov, G.fov, .2); camera.updateProjectionMatrix();
   }
   if (G.phase !== 'flight' && drone) { placeDrone(); spinProps(0, dt); motorSound(0); }
+  updateTx(dt); updateStatusLed();
   if (windsock) updateWindsock(G.t);
   updateGrass(G.paused ? 0 : dt);
   if (G.phase !== 'flight') { wind.t += dt; wind.cur.copy(wind.base); }
@@ -2579,7 +2706,7 @@ buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB };
+window.SKY = { drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB };
 </script>
 </body>
 </html>
