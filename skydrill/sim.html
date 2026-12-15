@@ -248,7 +248,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
       <div><label class="f" for="mWindSpd">풍속 <span class="wv" id="mWindV">0</span> m/s</label><input type="range" id="mWindSpd" min="0" max="10" step=".5"></div>
       <div><label class="f" for="mWindDir">풍향 <span class="wv" id="mWindDV">0°</span> (0°=전방에서 불어옴)</label><input type="range" id="mWindDir" min="0" max="345" step="15"></div>
       <div><label class="f" for="mGust">돌풍</label><select id="mGust"><option value="0">없음</option><option value="1">약</option><option value="2">강</option></select></div>
-      <div><label class="f" for="mBg">배경</label><select id="mBg"><option value="grass">잔디 실기장</option><option value="military">군 작전지역</option><option value="desert">사막</option></select></div>
+      <div><label class="f" for="mBg">배경</label><select id="mBg"><option value="grass">잔디 실기장</option><option value="military">군 훈련장</option><option value="desert">사막</option></select></div>
       <button id="mRestart">처음부터 다시 (비행 전 점검부터)</button>
       <button id="mHome">설정 화면으로</button>
       <p class="d" style="margin-top:6px">조작: 이동 WASD · 시점 드래그 · 시동 Space · 비행모드 G · 마이크 V · 구호 수동확인 C · 추적 T</p>
@@ -715,7 +715,7 @@ function trainingCenter(g) {
    ===================================================================== */
 const BGS = {
   grass: { name: '잔디 실기장', desc: '넓은 평원과 원경 고원. 실제 시험장과 같은 시야.', pv: 'linear-gradient(#6f84d2 0%,#d6def0 52%,#8fbf4a 53%,#6c9a35 100%)' },
-  military: { name: '군 작전지역', desc: '산악 능선, 막사·차량·위장망. 복잡한 배경에서 기체 식별.', pv: 'linear-gradient(#7b8fa8 0%,#c9d0d6 50%,#4c5a34 51%,#3d4a2a 100%)' },
+  military: { name: '군 훈련장', desc: '전차·장갑차·철조망·진지·초소가 있는 군 훈련장. 복잡한 배경에서 기체 식별.', pv: 'linear-gradient(#7b8fa8 0%,#c9d0d6 50%,#4c5a34 51%,#3d4a2a 100%)' },
   desert: { name: '사막', desc: '모래 언덕과 강한 햇빛. 눈부심·원근 판단 훈련.', pv: 'linear-gradient(#78a6e0 0%,#f3e4c4 52%,#d9b07a 53%,#c79a62 100%)' },
 };
 let bgGroup = null;
@@ -732,6 +732,142 @@ function hillRing(r0, r1, hFn, colFn) {
   return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 }
 const C = (hex) => new THREE.Color(hex);
+/* ---------- 군 훈련장 분위기: 전차·장갑차·트럭·철조망·진지·초소 (코스 밖 원경) ---------- */
+function militaryRange(g) {
+  const env = envRT?.texture;
+  const camoT = canvasTex(256, 256, (c, w, h) => {
+    c.fillStyle = '#4b5531'; c.fillRect(0, 0, w, h);
+    const cols = ['#3a4326', '#5e6338', '#2b2f22', '#6b6440'];
+    for (let i = 0; i < 46; i++) { c.fillStyle = cols[i % 4]; c.beginPath(); const x = rnd() * w, y = rnd() * h, r = 14 + rnd() * 34; for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, rr = r * (.6 + rnd() * .6); k ? c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * .7) : c.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * .7); } c.fill(); }
+  }, [1, 1]);
+  const camo = new THREE.MeshStandardMaterial({ map: camoT, roughness: .78, metalness: .15, envMap: env, envMapIntensity: .4 });
+  const olive = new THREE.MeshStandardMaterial({ color: 0x4a5330, roughness: .8, metalness: .1, envMap: env, envMapIntensity: .4 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x2a2d28, roughness: .6, metalness: .5, envMap: env });
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: .9 });
+  const canvasM = new THREE.MeshStandardMaterial({ color: 0x5f5b3d, roughness: .95, side: THREE.DoubleSide });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x1d2630, roughness: .15, metalness: .6, envMap: env });
+  const sandM = new THREE.MeshStandardMaterial({ color: 0x8b7b55, roughness: 1 });
+  const concrete = new THREE.MeshStandardMaterial({ color: 0x9a9890, roughness: .95 });
+  const ext = (pts, depth, mat, bevel = .05) => { const s = new THREE.Shape(); pts.forEach(([a, b], i) => i ? s.lineTo(a, b) : s.moveTo(a, b)); const ge = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2 }); ge.translate(0, 0, -depth / 2); return new THREE.Mesh(ge, mat); };
+  const place = (o, x, z, ry) => { o.position.set(x, 0, z); o.rotation.y = ry; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); g.add(o); return o; };
+  // 전차 (자체 디자인 주력전차, 전방 +z)
+  const tank = (x, z, ry, tYaw = 0, elev = .06) => {
+    const t = new THREE.Group();
+    const hull = ext([[-3.7, .5], [3.2, .5], [3.85, .95], [3.1, 1.42], [-3.55, 1.48], [-3.8, 1.05]], 2.3, camo); hull.rotation.y = -Math.PI / 2; t.add(hull);   // 측면 윤곽을 폭 방향으로 압출
+    for (const sx of [-1, 1]) {
+      const tr = ext([[-3.6, .45], [-3.2, .05], [3.2, .05], [3.65, .45], [3.4, .9], [-3.4, .9]], .62, rubber, .04); tr.rotation.y = -Math.PI / 2; tr.position.x = sx * 1.45; t.add(tr);
+      for (let k = 0; k < 7; k++) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .2, 18), steel); w.rotation.z = Math.PI / 2; w.position.set(sx * 1.78, .45, -2.7 + k * .9); t.add(w); const hb = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .22, 10), olive); hb.rotation.z = Math.PI / 2; hb.position.copy(w.position); hb.position.x += sx * .02; t.add(hb); }
+      const skirt = new THREE.Mesh(new THREE.BoxGeometry(.06, .55, 6.4), camo); skirt.position.set(sx * 1.84, 1.02, .1); t.add(skirt);
+      const fender = new THREE.Mesh(new THREE.BoxGeometry(.72, .06, 7.2), olive); fender.position.set(sx * 1.48, 1.32, .05); t.add(fender);
+    }
+    const tur = new THREE.Group(); tur.position.set(0, 1.45, -.25); tur.rotation.y = tYaw; t.add(tur);
+    const tb = ext([[-1.15, 2.0], [1.15, 2.0], [1.75, .4], [1.65, -1.75], [-1.65, -1.75], [-1.75, .4]], .7, camo, .06); tb.rotation.x = Math.PI / 2; tb.position.y = .38; tur.add(tb);
+    const bust = new THREE.Mesh(new THREE.BoxGeometry(2.6, .55, .9), camo); bust.position.set(0, .36, -2.15); tur.add(bust);
+    for (const sx of [-1, 1]) { const smk = new THREE.Mesh(new THREE.BoxGeometry(.35, .22, .3), olive); smk.position.set(sx * 1.55, .55, .9); smk.rotation.y = sx * .5; tur.add(smk); }
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(.38, .42, .32, 16), camo); cup.position.set(.7, .9, -.6); tur.add(cup);
+    const hatch = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .06, 16), olive); hatch.position.set(.7, 1.08, -.6); tur.add(hatch);
+    const mg = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.1, 8), steel); mg.rotation.x = Math.PI / 2; mg.position.set(-.6, 1.05, .1); tur.add(mg);
+    const sight = new THREE.Mesh(new THREE.BoxGeometry(.4, .35, .45), olive); sight.position.set(-.75, .9, .8); tur.add(sight);
+    for (const [ax, az, h] of [[-1.2, -1.4, 2.6], [1.2, -1.4, 2.2]]) { const an = new THREE.Mesh(new THREE.CylinderGeometry(.012, .02, h, 6), steel); an.position.set(ax, .75 + h / 2, az); tur.add(an); }
+    const gun = new THREE.Group(); gun.position.set(0, .4, 1.95); gun.rotation.x = -elev; tur.add(gun);
+    const mant = new THREE.Mesh(new THREE.BoxGeometry(.9, .55, .5), camo); mant.position.z = .1; gun.add(mant);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(.08, .11, 5.4, 14), olive); bar.rotation.x = Math.PI / 2; bar.position.z = 2.9; gun.add(bar);
+    const fe = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .7, 14), olive); fe.rotation.x = Math.PI / 2; fe.position.z = 2.4; gun.add(fe);
+    const mz = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .25, 14), steel); mz.rotation.x = Math.PI / 2; mz.position.z = 5.55; gun.add(mz);
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(.5, .32), new THREE.MeshBasicMaterial({ map: emblemTex(), side: THREE.DoubleSide, transparent: true })); flag.position.set(-1.2 + .26, .75 + 2.6 - .2, -1.4); tur.add(flag);
+    return place(t, x, z, ry);
+  };
+  // 장갑차 (자체 디자인 차륜형 8x8, 전방 +z)
+  const apc = (x, z, ry) => {
+    const a = new THREE.Group();
+    const hull = ext([[-3.4, .75], [2.5, .75], [3.45, 1.35], [3.25, 1.95], [1.5, 2.3], [-3.4, 2.3]], 2.6, camo, .07); hull.rotation.y = -Math.PI / 2; a.add(hull);
+    for (const sx of [-1, 1]) for (const wz of [-2.3, -1.0, 1.0, 2.3]) {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(.58, .58, .45, 20), rubber); w.rotation.z = Math.PI / 2; w.position.set(sx * 1.25, .58, wz); a.add(w);
+      const hb = new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, .47, 12), olive); hb.rotation.z = Math.PI / 2; hb.position.copy(w.position); a.add(hb);
+    }
+    const rws = new THREE.Group(); rws.position.set(0, 2.38, -.2); a.add(rws);
+    const rb = new THREE.Mesh(new THREE.BoxGeometry(.9, .5, 1.0), olive); rb.position.y = .25; rws.add(rb);
+    const rg = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.6, 8), steel); rg.rotation.x = Math.PI / 2 - .08; rg.position.set(.15, .35, 1.2); rws.add(rg);
+    const rc = new THREE.Mesh(new THREE.BoxGeometry(.3, .3, .35), glass); rc.position.set(-.3, .4, .4); rws.add(rc);
+    for (const sx of [-1, 1]) { const win = new THREE.Mesh(new THREE.BoxGeometry(.5, .28, .05), glass); win.position.set(sx * .6, 1.85, 2.95); win.rotation.x = -.5; a.add(win); }
+    const ramp = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.2, .08), olive); ramp.position.set(0, 1.45, -3.48); a.add(ramp);
+    const an = new THREE.Mesh(new THREE.CylinderGeometry(.012, .02, 2.4, 6), steel); an.position.set(-1.0, 3.5, -2.6); a.add(an);
+    return place(a, x, z, ry);
+  };
+  // 군용 트럭 (적재함 덮개)
+  const truck = (x, z, ry) => {
+    const t = new THREE.Group();
+    const cab = ext([[-.9, .9], [.85, .9], [.95, 1.6], [.55, 2.55], [-.9, 2.6]], 2.3, olive, .06); cab.rotation.y = -Math.PI / 2; cab.position.z = 2.6; t.add(cab);
+    const ws = new THREE.Mesh(new THREE.PlaneGeometry(2, .7), glass); ws.position.set(0, 2.1, 3.45); ws.rotation.x = -.4; t.add(ws);
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(2.1, .7, 1.1), olive); hood.position.set(0, 1.3, 3.9); t.add(hood);
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(2.4, .5, 4.4), olive); bed.position.set(0, 1.25, -.4); t.add(bed);
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 4.4, 16, 1, true, -Math.PI / 2, Math.PI), canvasM); can.rotation.x = Math.PI / 2; can.rotation.z = Math.PI / 2; can.scale.set(1, .7, 1); can.position.set(0, 1.5, -.4); t.add(can);
+    const cs = new THREE.Mesh(new THREE.BoxGeometry(2.4, .9, 4.4), canvasM); cs.position.set(0, 1.95, -.4); t.add(cs);
+    for (const wz of [3.6, -.9, -2.2]) for (const sx of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.52, .52, .4, 18), rubber); w.rotation.z = Math.PI / 2; w.position.set(sx * 1.05, .52, wz); t.add(w); }
+    return place(t, x, z, ry);
+  };
+  // 모래주머니 진지 (원형)
+  const bunker = (x, z, r = 2.2) => { const b = new THREE.Group(); const sg = new THREE.BoxGeometry(.62, .26, .36);
+    for (let l = 0; l < 4; l++) { const n = Math.floor(r * 2 * Math.PI / .62); for (let i = 0; i < n; i++) { const a = (i + (l % 2) * .5) / n * Math.PI * 2; if (Math.abs(a - Math.PI) < .45) continue; const s = new THREE.Mesh(sg, sandM); s.position.set(Math.cos(a) * r, .13 + l * .25, Math.sin(a) * r); s.rotation.y = -a + Math.PI / 2; s.rotation.z = (rnd() - .5) * .08; b.add(s); } }
+    return place(b, x, z, rnd() * 6); };
+  // 콘서티나 철조망 (나선)
+  const wire = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.floor(L / .35), pts = [];
+    for (let i = 0; i <= n * 12; i++) { const t = i / (n * 12), a = t * n * Math.PI * 2; pts.push(new V3(lerp(x0, x1, t), .5 + Math.sin(a) * .45, lerp(z0, z1, t)).add(new V3(-(z1 - z0) / L, 0, (x1 - x0) / L).multiplyScalar(Math.cos(a) * .45))); }
+    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length, .012, 4), new THREE.MeshStandardMaterial({ color: 0x8a8f94, metalness: .8, roughness: .4, envMap: env })); g.add(m);
+    for (let i = 0; i <= L; i += 4) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 1.2, 6), steel); p.position.set(lerp(x0, x1, i / L), .6, lerp(z0, z1, i / L)); g.add(p); } };
+  // 콘크리트 방호벽
+  const jersey = (x, z, ry, n) => { const jb = new THREE.Group(); for (let i = 0; i < n; i++) { const j = ext([[-.3, 0], [.3, 0], [.12, .35], [.1, .82], [-.1, .82], [-.12, .35]], 2.9, concrete, .02); j.position.x = i * 3; jb.add(j); } return place(jb, x, z, ry); };
+  // 초소 (감시탑)
+  const tower = (x, z, ry) => { const tw = new THREE.Group();
+    for (const [lx, lz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.22, 8, .22), steel); l.position.set(lx * .9, 4, lz * .9); l.rotation.set(lz * .03, 0, -lx * .03); tw.add(l); }
+    for (const y of [2.5, 5]) for (const r of [0, Math.PI / 2]) { const br = new THREE.Mesh(new THREE.BoxGeometry(2.6, .08, .08), steel); br.position.y = y; br.rotation.y = r; br.position.add(new V3(Math.sin(r) * 1.25, 0, Math.cos(r) * 1.25)); tw.add(br); }
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.1, 3.4), olive); cab.position.y = 8.55; tw.add(cab);
+    for (const r of [0, 1, 2, 3]) { const wn = new THREE.Mesh(new THREE.BoxGeometry(2.6, .7, .05), glass); wn.position.set(Math.sin(r * Math.PI / 2) * 1.72, 9.45, Math.cos(r * Math.PI / 2) * 1.72); wn.rotation.y = r * Math.PI / 2; tw.add(wn); }
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.8, 1, 4), olive); roof.position.y = 10.3; roof.rotation.y = Math.PI / 4; tw.add(roof);
+    for (let i = 0; i < 4; i++) { const sb = new THREE.Mesh(new THREE.BoxGeometry(3.4, .3, .3), sandM); sb.position.set(0, 9.2, 0); }
+    return place(tw, x, z, ry); };
+  // 위장망 차양
+  const netShelter = (x, z, ry, w = 12, d = 8) => { const s = new THREE.Group();
+    const nt = canvasTex(256, 256, (c, W, H) => { c.clearRect(0, 0, W, H); for (let i = 0; i < 900; i++) { c.fillStyle = ['#3d4a26', '#55603a', '#6b6a44', '#2f3a20'][i % 4]; c.beginPath(); c.ellipse(rnd() * W, rnd() * H, 6 + rnd() * 9, 3 + rnd() * 5, rnd() * 3, 0, 7); c.fill(); } }, [3, 2]);
+    const net = new THREE.Mesh(new THREE.PlaneGeometry(w, d, 10, 8), new THREE.MeshStandardMaterial({ map: nt, transparent: true, alphaTest: .3, side: THREE.DoubleSide, roughness: 1 }));
+    { const p = net.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const px = p.getX(i), py = p.getY(i); p.setZ(i, -Math.abs(Math.sin(px * .5) * Math.cos(py * .6)) * .5 - (Math.abs(px) / w + Math.abs(py) / d) * 1.2); } net.geometry.computeVertexNormals(); }
+    net.rotation.x = -Math.PI / 2; net.position.y = 4.2; s.add(net);
+    for (const [px, pz] of [[-w / 2 + .5, -d / 2 + .5], [w / 2 - .5, -d / 2 + .5], [-w / 2 + .5, d / 2 - .5], [w / 2 - .5, d / 2 - .5], [0, 0]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, px === 0 ? 4.2 : 3, 6), steel); p.position.set(px, px === 0 ? 2.1 : 1.5, pz); s.add(p); }
+    return place(s, x, z, ry); };
+  // 깃대 (부대 마크 깃발)
+  const flagpole = (x, z, h = 9) => { const f = new THREE.Group(); const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, h, 10), new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: .8, roughness: .3, envMap: env })); p.position.y = h / 2; f.add(p);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.5, 8, 1), new THREE.MeshStandardMaterial({ map: emblemFlagTex(), side: THREE.DoubleSide, roughness: .9 })); { const q = fl.geometry.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, Math.sin((q.getX(i) + 1.1) * 2.4) * .12 * (q.getX(i) + 1.1)); fl.geometry.computeVertexNormals(); }
+    fl.position.set(1.15, h - .85, 0); f.add(fl); return place(f, x, z, rnd() * .6 - .3); };
+  // 전차 궤도 흔적 흙길 (펜스 밖)
+  const trailT = canvasTex(128, 512, (c, w, h) => { c.fillStyle = '#7a6a4a'; c.fillRect(0, 0, w, h); for (const cx of [28, 100]) { c.fillStyle = '#5e5036'; c.fillRect(cx - 16, 0, 32, h); c.fillStyle = '#4c412c'; for (let y = 0; y < h; y += 10) c.fillRect(cx - 15, y, 30, 4); } for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(${90 + rnd() * 60},${80 + rnd() * 50},${55 + rnd() * 35},.5)`; c.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 4, 2 + rnd() * 4); } }, [1, 12]);
+  const trailM = new THREE.MeshLambertMaterial({ map: trailT, polygonOffset: true, polygonOffsetFactor: -2 });
+  const trail = (x, z, ry, len) => { const tr = new THREE.Mesh(new THREE.PlaneGeometry(6, len), trailM); tr.rotation.x = -Math.PI / 2; tr.rotation.z = ry; tr.position.set(x, .03, z); tr.receiveShadow = true; g.add(tr); };
+  trail(0, -84, Math.PI / 2, 150); trail(-48, -20, 0, 130); trail(48, -20, 0, 130);
+  // ── 배치: 시험장 펜스(x ±34, z -68~38) 밖, 조종자(P)에서 정면·좌우 원경 ──
+  // 정면: 흙 둔덕 위 전시 대열 (비스듬히 세우고 포신은 시험장 쪽으로 들어 올림)
+  const berm = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 78, 24, 1, false, 0, Math.PI), new THREE.MeshLambertMaterial({ color: 0x6a6440 }));
+  berm.rotation.set(0, 0, Math.PI / 2); berm.scale.set(1.4, 1, 7); berm.position.set(0, 0, -94); berm.receiveShadow = true; g.add(berm);
+  const onBerm = (o) => { o.position.y = 1.35; return o; };
+  onBerm(tank(-24, -94, .75, -.75, .2)); onBerm(tank(0, -95, .15, -.15, .16)); onBerm(tank(24, -94, -.75, .75, .2));
+  apc(-12, -84, .5); apc(13, -85, -.5);
+  apc(-46, -62, .9); apc(-50, -46, 1.1);                                                       // 좌측
+  apc(49, -58, -.8); tank(52, -34, -1.35, .4, .08);                                            // 우측
+  truck(-52, -4, 1.4); truck(-53, 8, 1.5); truck(55, 12, -1.6);
+  netShelter(-50, -52, .1, 14, 10); netShelter(51, 12, 0, 10, 8);
+  bunker(-40, -78); bunker(40, -80); bunker(-42, 26, 1.8);
+  tower(-38, -74, .3); tower(40, 30, -.4);
+  jersey(-12, -76, 0, 4); jersey(18, -77, 0, 3);
+  wire(-36, -72, 36, -72); wire(-38, -70, -38, 36); wire(38, -70, 38, 36);
+  flagpole(-6, -74); flagpole(6, -74);
+}
+let emblemFlagC = null;
+function emblemFlagTex() {
+  if (emblemFlagC) return emblemFlagC;
+  const c = document.createElement('canvas'); c.width = 384; c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#f4f2ea'; g.fillRect(0, 0, 384, 256); drawEmblem(g, 192, 122, 100);
+  g.fillStyle = '#1f2a1a'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.fillText('제7군단', 192, 246);
+  emblemFlagC = new THREE.CanvasTexture(c); emblemFlagC.colorSpace = THREE.SRGBColorSpace; return emblemFlagC;
+}
 function buildBackground(kind) {
   if (bgGroup) { scene.remove(bgGroup); bgGroup.traverse(o => { o.geometry?.dispose(); }); }
   bgGroup = new THREE.Group(); scene.add(bgGroup);
@@ -747,22 +883,7 @@ function buildBackground(kind) {
     treeLine(g, kind); chainFence(g);
     g.add(hillRing(260, 1100, (a, t) => Math.pow(t, 1.1) * (60 + fbm(a * 5, t * 2.5) * 70 + Math.sin(a * 3) * 25),
       (h) => C(0x3f5a2c).lerp(C(0x5b6b46), clamp(h / 120, 0, 1)).lerp(C(0x8a8f86), clamp((h - 110) / 60, 0, 1))));
-    // 막사·차량·위장망·모래주머니 (시험장 밖)
-    const olive = new THREE.MeshLambertMaterial({ color: 0x4f5a34 }), dark = new THREE.MeshLambertMaterial({ color: 0x2c2f28 }), sand = new THREE.MeshLambertMaterial({ color: 0x8c7d58 });
-    const tent = (x, z, ry) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 7, 3, 1, false), olive); t.rotation.set(0, ry, Math.PI / 2); t.rotation.order = 'YXZ'; t.position.set(x, 1.6, z);
-      const m = new THREE.Group(); m.add(t); t.rotation.set(Math.PI / 2, 0, 0); t.rotation.z = Math.PI / 2; m.position.set(0, 0, 0); m.rotation.y = ry; m.children[0].position.set(0, 1.6, 0); m.position.set(x, 0, z); g.add(m); };
-    [[-42, -30, .3], [-48, -12, .1], [46, -45, -.2], [52, -25, .2]].forEach(a => tent(...a));
-    const truck = (x, z, ry) => { const t = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.2, 6), olive); b.position.y = 1.4; t.add(b);
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.4, 1.8), olive); cab.position.set(0, 1.9, -3.4); t.add(cab);
-      for (const zz of [-3, 0, 2]) for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .4, 12), dark); w.rotation.z = Math.PI / 2; w.position.set(s * 1.1, .5, zz); t.add(w); }
-      t.position.set(x, 0, z); t.rotation.y = ry; t.traverse(o => o.castShadow = true); g.add(t); };
-    truck(-38, 12, .6); truck(40, 5, -.9); truck(60, -70, .2);
-    for (let i = 0; i < 14; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.8, .35, .45), sand); b.position.set(-30 + (i % 7) * .82, .18 + Math.floor(i / 7) * .35, -58); g.add(b); }
-    const net = new THREE.Mesh(new THREE.PlaneGeometry(14, 10, 6, 4), new THREE.MeshLambertMaterial({ color: 0x46532c, side: THREE.DoubleSide }));
-    { const p = net.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i)) * .4); net.geometry.computeVertexNormals(); }
-    net.rotation.x = -Math.PI / 2 + .1; net.position.set(48, 3.2, -45); g.add(net);
-    const tower = new THREE.Group(); for (const [x, z] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.25, 9, .25), dark); l.position.set(x, 4.5, z); tower.add(l); }
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(4, 2.4, 4), olive); cabin.position.y = 10; tower.add(cabin); tower.position.set(-60, 0, -90); g.add(tower);
+    militaryRange(g);
   } else {
     groundTex = noiseGround('#d8b27a', () => Math.random() < .5 ? [190, 150, 100] : [240, 210, 160], 500, 200);
     skyCols = [0x5d8fd8, 0xf3ead8, 0xe6d2b0]; fog = [0xeedfc2, 220, 1800]; hemiI = 1.9; sunI = 3.4;
@@ -896,6 +1017,7 @@ function buildCourse() {
       const band = new THREE.Mesh(new THREE.CylinderGeometry(rr - .006 * s, rr + .002, hh * s, 24), refl); band.position.y = y0 * s + .03; c.add(band); }
     c.traverse(o => { o.castShadow = true; o.receiveShadow = true; });
     const ts = TASSEL.make(); ts.position.y = H + .03; c.add(ts);
+    c.scale.setScalar(1.35);   // 꼬깔 크기 확대 (약 95cm, 수술 포함 비례)
     c.position.set(x, 0, z); course.add(c); return c;
   };
   for (const k of ['A', 'B', 'C', 'D']) cone(...PTS[k]);
