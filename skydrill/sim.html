@@ -561,14 +561,18 @@ function buildGrass(kind, parent) {
       vec4 mvPosition = instanceMatrix * vec4(transformed, 1.0);
       vec3 ip = (instanceMatrix * vec4(0., 0., 0., 1.)).xyz;
       float hh = max(mvPosition.y - ip.y, 0.), h2 = uv.y * uv.y;
-      vec2 bend = uWind * (.6 + .4 * sin(uTime * 1.6 + ip.x * .45 + ip.z * .35)) + uWind * .25 * sin(uTime * 4.3 + ip.x * 2.1);
-      // 하강풍: 기체 바로 아래에서 바깥쪽으로 눕고, 물결이 퍼져 나감
+      vec2 bend = uWind * .7 * (.6 + .4 * sin(uTime * 1.6 + ip.x * .45 + ip.z * .35)) + uWind * .15 * sin(uTime * 4.3 + ip.x * 2.1);   // 자연풍 흔들림은 약하게
+      // 하강풍: 기체 바로 아래가 가장 강하고(중심 코어), 주변은 약하게(바깥 후광) — 거리에 따라 가우스 감쇠
       vec2 d = ip.xz - uDrone.xz; float dist = length(d) + 1e-4;
       float alt = max(uDrone.y, 0.);
-      float rad = 1.4 + alt * .45;
-      float str = uThrust * clamp(1.15 - alt / 8., 0., 1.) * (1. - smoothstep(rad * .35, rad * 1.6, dist));
-      float wave = .7 + .3 * sin(uTime * 16. - dist * 5.5) + .15 * sin(uTime * 37. + ip.x * 9.);
-      bend += d / dist * str * wave * 1.6;
+      float hs = fract(sin(dot(ip.xz, vec2(12.9898, 78.233))) * 43758.5453);
+      vec2 dir = dist < .25 ? normalize(d + vec2(cos(hs * 6.283), sin(hs * 6.283)) * .25) : d / dist;   // 바로 밑은 사방으로 퍼짐
+      float rc = .75 + alt * .12, rh = 2.2 + alt * .35;                    // 코어 반경(로터 아래) · 후광 반경
+      float core = exp(-dist * dist / (rc * rc)), halo = exp(-dist * dist / (rh * rh));
+      float altK = clamp(1.25 - alt / 7., 0., 1.);                          // 높이 뜰수록 약해짐(지면효과)
+      float str = uThrust * altK * (core * 2.1 + halo * .28);
+      float flut = .65 + .35 * sin(uTime * (18. + hs * 10.) - dist * 6.) + core * .3 * sin(uTime * 41. + hs * 30.);
+      bend += dir * str * flut;
       float bl = length(bend); if (bl > 1.25) bend *= 1.25 / bl;
       mvPosition.xz += bend * h2 * hh;
       mvPosition.y -= min(length(bend), 1.) * h2 * hh * .55;
