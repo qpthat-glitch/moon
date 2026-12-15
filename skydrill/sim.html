@@ -133,7 +133,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 #dbHead{position:fixed;left:14px;top:14px;padding:12px 16px;border-radius:14px;background:var(--glass2);border:1px solid var(--line)}
 #dbHead .res{font-size:24px;font-weight:800} #dbHead .res.p{color:var(--ok)} #dbHead .res.f{color:var(--bad)}
 #dbHead .meta{font-size:12.5px;color:var(--dim);margin-top:2px}
-#dbTable{position:fixed;right:14px;top:14px;bottom:200px;width:min(380px,44vw);overflow:auto;padding:12px;border-radius:14px;background:var(--glass2);border:1px solid var(--line)}
+#dbTable{position:fixed;right:14px;top:14px;bottom:224px;width:min(380px,44vw);overflow:auto;padding:12px;border-radius:14px;background:var(--glass2);border:1px solid var(--line)}
 #dbTable h4{font-size:12px;letter-spacing:.1em;color:var(--dim);margin:6px 0}
 .sr{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
 .sr:hover{background:rgba(255,255,255,.05)}
@@ -145,6 +145,30 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 #dbCtl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #dbCtl input[type=range]{flex:1;min-width:120px}
 #altGraph{width:100%;flex:1;min-height:0}
+#dbBottom{height:auto} #altGraph{flex:none;height:84px}
+@media (max-height:520px){#altGraph{height:48px} #dbHead .legend{display:none}}
+#dbCtl label.tg{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--dim);cursor:pointer;white-space:nowrap}
+#dbCtl label.tg input{accent-color:#5cf0ff}
+#dbNowRow{display:flex;gap:14px;align-items:center;font-size:12.5px;color:var(--dim);min-height:22px;flex-wrap:wrap}
+#dbNowRow b{color:var(--ink)} #dbSeg{color:#5cf0ff} #dbSeg button{padding:2px 8px;font-size:12px;border-radius:7px;margin-left:4px}
+.o{color:var(--ok)} .w{color:var(--warn)} .b{color:var(--bad)}
+.dbTabs{display:flex;gap:4px;margin:-12px -12px 8px;position:sticky;top:-12px;background:#141e21;padding:12px 12px 8px;z-index:1;border-bottom:1px solid var(--line)}
+.dbTabs button{flex:1;font-size:12.5px;padding:7px 6px} .dbTabs button.on{background:rgba(92,240,255,.16);border-color:rgba(92,240,255,.6);color:#dffbff;font-weight:700}
+.segSum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+.segSum>div{border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-width:0} .segSum small{display:block;font-size:11px;color:var(--dim)}
+.segSum b{font-size:19px} .segSum b i{font-size:11px;font-style:normal;color:var(--dim);margin-left:2px} .segSum em{display:block;font-size:10.5px;font-style:normal;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.segHint{font-size:11.5px;color:var(--dim);line-height:1.5;margin:4px 0 8px}
+.sr.sg .h small{color:var(--mute);margin-right:4px;font-weight:400} .sr.st{padding:5px 10px} .sr.st .h{font-size:13px;font-weight:500;color:var(--dim)}
+.sr.cur{border-color:#5cf0ff;background:rgba(92,240,255,.07)}
+.sr .g.N{color:var(--mute)}
+.dv{display:grid;grid-template-columns:58px 1fr auto;gap:8px;align-items:center;font-size:11.5px;color:var(--dim);margin-top:4px}
+.dv .bar{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.08)} .dv .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.dv .bar i.o{background:var(--ok)} .dv .bar i.w{background:var(--warn)} .dv .bar i.b{background:var(--bad)}
+.dv .bar u{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:rgba(255,255,255,.55)}
+.dv b{font-size:11.5px;font-weight:600}
+.sr .tm{font-size:11.5px;color:var(--dim);margin-top:4px} .sr .tm b{color:var(--ink);font-weight:600}
+.sr .it .fw{color:var(--warn)}
+.pin.D i{background:#ff4d3d;border-color:#ffd0ca;border-radius:3px;transform:none;width:10px;height:10px} .pin.D span{color:#ffd0ca;border:1px solid rgba(255,77,61,.6)}
 #pins{position:fixed;inset:0;pointer-events:none;z-index:14}
 .pin{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;font-size:11.5px;white-space:nowrap;text-align:center}
 .pin i{display:block;width:14px;height:14px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);margin:2px auto 0;border:2px solid #fff}
@@ -152,7 +176,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 .pin span{background:rgba(0,0,0,.65);padding:1px 6px;border-radius:6px}
 .legend{font-size:12px;color:var(--dim);display:flex;gap:12px;flex-wrap:wrap}
 .legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:4px}
-@media (max-width:760px){#dbTable{left:14px;right:14px;width:auto;top:auto;bottom:200px;max-height:34vh}#callBox{width:200px}#info{width:180px}}
+@media (max-width:760px){#dbTable{left:14px;right:14px;width:auto;top:auto;bottom:224px;max-height:34vh}#callBox{width:200px}#info{width:180px}}
 #coach{z-index:25}
 #coach .wiz{width:min(1080px,100%)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
@@ -220,7 +244,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 <!-- 디브리핑 -->
 <div id="debrief" class="hidden">
   <div id="dbHead"><div class="res" id="dbRes">합격</div><div class="meta" id="dbMeta"></div>
-    <div class="legend" style="margin-top:8px"><span><i style="background:#43d17a"></i>정상</span><span><i style="background:#ffc531"></i>허용오차 근접</span><span><i style="background:#ff4d3d"></i>이탈</span><span><i style="background:#9aa6ff"></i>기준 경로</span></div>
+    <div class="legend" style="margin-top:8px"><span><i style="background:#43d17a"></i>정상</span><span><i style="background:#ffc531"></i>허용오차 근접</span><span><i style="background:#ff4d3d"></i>이탈</span><span><i style="background:#9aa6ff"></i>기준 경로(지면)</span><span><i style="background:#5cf0ff"></i>정답 경로·고스트</span></div>
   </div>
   <div id="dbTable"></div>
   <div id="dbBottom">
@@ -229,11 +253,14 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
       <select id="dbSpeed" aria-label="재생 속도"><option value=".5">0.5배</option><option value="1" selected>1배</option><option value="2">2배</option><option value="4">4배</option></select>
       <input type="range" id="dbTime" min="0" max="1000" value="0" aria-label="재생 위치">
       <span class="num" id="dbClock">00:00</span>
+      <label class="tg" title="정답 경로를 기준 속도로 나는 반투명 기체"><input type="checkbox" id="dbGhost" checked>고스트</label>
+      <label class="tg" title="정답 경로에서 벗어난 거리(노랑·빨강 선)"><input type="checkbox" id="dbDev" checked>이탈선</label>
       <select id="dbView" aria-label="시점"><option value="top">하늘 시점</option><option value="pilot">조종자 시점</option><option value="chase">추적 시점</option></select>
       <button id="dbRetry">다시 비행</button>
       <button id="dbHome">처음 화면</button>
       <button id="dbCoach">📊 분석 리포트</button>
     </div>
+    <div id="dbNowRow"><span id="dbSeg" class="hidden">구간 재생: <b id="dbSegName"></b> <button id="dbSegX" aria-label="전체 보기">전체 보기</button></span><span id="dbNow"></span></div>
     <canvas id="altGraph"></canvas>
   </div>
 </div>
@@ -2069,12 +2096,13 @@ const EX = {
   i: 0, st: null, results: [], faults: [], baseAlt: null, active: false, startT: 0,
   calls: {},      // stepId -> {ok, t}
   start() {
-    this.i = 0; this.results = []; this.faults = []; this.baseAlt = null; this.active = true; this.startT = G.t; this.calls = {};
+    this.i = 0; this.results = []; this.faults = []; this.baseAlt = null; this.active = true; this.startT = G.t; this.calls = {}; this.stepT = [];
     REC.start(); this.enter();
   },
   cur() { return STEPS[this.i]; },
   enter() {
     const s = this.cur(); if (!s) return this.finish();
+    this.stepT[this.i] = G.t - this.startT;      // 구간 시작 시각 (디브리핑 정답 고스트·구간 분석용)
     this.st = { t0: G.t, holding: false, holdT: 0, stillT: 0, stillAway: 0, err: { pos: 0, lat: 0, lng: 0, alt: 0, head: 0 }, path: { lat: 0, alt: 0, head: 0 },
       hes: 0, stops: 0, loopAng: 0, lastAng: null, loopDone: !s.loop, gpsUsed: false, callT: null, actT: null, moved: false };
     setTop(`${this.i + 1} / ${STEPS.length} · ${s.name}`, s.say);
@@ -2127,7 +2155,7 @@ const EX = {
       }
     }
   },
-  fault(text) { this.faults.push({ t: G.t - this.startT, text, pos: F.pos.clone(), step: this.cur()?.name }); REC.mark(2); },
+  fault(text) { this.faults.push({ t: G.t - this.startT, text, pos: F.pos.clone(), step: this.cur()?.name, si: this.i }); REC.mark(2); },
   update(dt) {
     if (!this.active || F.crashed) return;
     const s = this.cur(); if (!s) return;
@@ -2428,10 +2456,112 @@ $('mRestart').onclick = () => { toggleMenu(); startSession(); };
 $('mHome').onclick = () => { toggleMenu(); goSetup(); };
 
 /* =====================================================================
+   17-A. 정답 고스트 · 구간별 이탈 분석
+   - 각 채점 단계(STEPS)를 '정답 경로' 구간으로 바꾼다: 직선(꼭짓점 2개) / 원주(러더턴) / 수직 이착륙 / 정지
+   - 고스트는 교육생과 같은 시각에 각 구간을 출발하여 기준 속도(IDEAL.vH, vV)로 정답 경로를 날고, 먼저 도착하면 목표 지점에서 정지
+   - 기록 샘플(REC.s)마다 해당 구간의 정답 경로까지 좌우·고도 이탈을 계산 → 이탈선·구간 최대 이탈·핀
+   ===================================================================== */
+const IDEAL = {
+  vH: 2.0,      // 기준 수평 속도(m/s) — 시험관이 보는 '무리 없는' 이동 속도(초안)
+  vV: 1.0,      // 기준 수직 속도(m/s)
+  segs: [],     // { i, s, pts:[{x,y,z,yaw}], cost:[누적 시간], Tm, t0, t1, dur }
+};
+// 단계 하나의 정답 경로(꼭짓점 목록)와 끝 상태
+function idealPath(s, cur, base) {
+  const P = [{ ...cur }];
+  const tp = s.target ? pt(s.target) : null;
+  if (s.type === 'takeoff') P.push({ x: tp.x, y: base, z: tp.z, yaw: cur.yaw });
+  else if (s.type === 'land') P.push({ x: tp.x, y: 0, z: tp.z, yaw: cur.yaw });
+  else if (s.type === 'stop') {
+    const y = s.absAlt != null ? s.absAlt : base + (s.altAdd || 0), yaw = s.head != null ? rad(s.head) : cur.yaw;
+    if (s.loop) {                       // A 중심 반경 7.5m 반시계 한 바퀴, 기수 = 진행 방향(러더턴)
+      const cx = PTS.A[0], cz = PTS.A[1], a0 = Math.atan2(-(cur.z - cz), cur.x - cx), r = 7.5, N = 72;
+      for (let k = 1; k <= N; k++) { const a = a0 + k / N * Math.PI * 2; P.push({ x: cx + Math.cos(a) * r, y, z: cz - Math.sin(a) * r, yaw: a }); }
+      P[P.length - 1].yaw = yaw + Math.PI * 2;    // 한 바퀴 돌아 기수 원위치(연속 회전)
+    } else P.push({ x: tp.x, y, z: tp.z, yaw });
+  }
+  return P;
+}
+function buildIdeal() {
+  const base = EX.baseAlt ?? 4, segs = [], T = DB.T, stT = EX.stepT || [];
+  let cur = { x: PTS.H[0], y: 0, z: PTS.H[1], yaw: 0 };
+  STEPS.forEach((s, i) => {
+    const pts = idealPath(s, cur, base), cost = [0];
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1], b = pts[k], h = Math.hypot(b.x - a.x, b.z - a.z), v = Math.abs(b.y - a.y);
+      cost.push(cost[k - 1] + Math.max(h / IDEAL.vH, v / IDEAL.vV, Math.abs(b.yaw - a.yaw) / rad(45)));
+    }
+    const Tm = cost[cost.length - 1];
+    const t0 = stT[i], t1 = stT[i + 1] ?? (i === stT.length - 1 ? T : undefined);
+    const seg = { i, s, pts, cost, Tm, t0, t1, rec: t0 != null };
+    if (seg.rec) { seg.dur = Tm > 0 ? Math.min(Tm, Math.max(.2, t1 - t0)) : 0; }
+    segs.push(seg);
+    const e = pts[pts.length - 1]; cur = { x: e.x, y: e.y, z: e.z, yaw: wrapPi(e.yaw) };
+  });
+  IDEAL.segs = segs;
+  return segs;
+}
+const smooth = u => u * u * (3 - 2 * u);
+function segPoseAt(seg, u) {          // u: 0~1 (시간 비율) → 정답 경로 위 자세
+  const P = seg.pts, c = seg.cost, Tm = seg.Tm;
+  if (P.length < 2 || Tm <= 0) return { ...P[P.length - 1] };
+  const q = smooth(clamp(u, 0, 1)) * Tm;
+  let k = 1; while (k < P.length - 1 && c[k] < q) k++;
+  const a = P[k - 1], b = P[k], w = c[k] > c[k - 1] ? (q - c[k - 1]) / (c[k] - c[k - 1]) : 1;
+  return { x: lerp(a.x, b.x, w), y: lerp(a.y, b.y, w), z: lerp(a.z, b.z, w), yaw: lerp(a.yaw, b.yaw, w) };
+}
+function idealAt(t) {
+  const segs = IDEAL.segs.filter(g => g.rec); if (!segs.length) return null;
+  let g = segs[0]; for (const x of segs) if (x.t0 <= t) g = x;
+  if (t < g.t0) return { ...g.pts[0] };
+  return segPoseAt(g, g.dur > 0 ? (t - g.t0) / g.dur : 1);
+}
+// 샘플 p 에서 구간 정답 경로까지의 이탈 {lat 좌우(m), alt 고도(+위/-아래), q 가장 가까운 정답점}
+function devFrom(p, seg) {
+  const P = seg.pts; let best = null;
+  const test = (a, b) => {
+    const hx = b.x - a.x, hz = b.z - a.z, hL2 = hx * hx + hz * hz, dy = b.y - a.y;
+    let u = 0;
+    if (hL2 > .09) u = clamp(((p.x - a.x) * hx + (p.z - a.z) * hz) / hL2, 0, 1);   // 수평 투영(채점 엔진과 같은 방식)
+    else if (Math.abs(dy) > .01) u = clamp((p.y - a.y) / dy, 0, 1);                 // 수직 이착륙
+    const q = { x: a.x + hx * u, y: a.y + dy * u, z: a.z + hz * u };
+    const lat = Math.hypot(p.x - q.x, p.z - q.z), alt = p.y - q.y, d = Math.hypot(lat, alt);
+    if (!best || d < best.d) best = { lat, alt, d, q };
+  };
+  if (P.length === 1) test(P[0], P[0]); else for (let k = 1; k < P.length; k++) test(P[k - 1], P[k]);
+  return best;
+}
+// 구간별 허용치(채점 엔진과 동일: 고도가 바뀌는 직선 구간은 고도 허용 2배)
+function segTol(seg) {
+  const P = seg.pts, a = P[0], b = P[P.length - 1];
+  const climb = Math.abs(b.y - a.y) > .5 && seg.s.type === 'stop';
+  return { lat: seg.s.type === 'stop' ? TOL.pathLat : TOL.pos, alt: climb ? TOL.alt * 2 : (seg.s.type === 'stop' ? TOL.alt : 1e9) };
+}
+// 모든 샘플의 이탈 계산 + 구간 통계
+function analyzeDev() {
+  const S = REC.s, segs = IDEAL.segs;
+  segs.forEach(g => { g.n = 0; g.maxLat = 0; g.maxAlt = 0; g.pLat = null; g.pAlt = null; g.tLat = 0; g.tAlt = 0; g.lvl = 0; g.sumLat = 0; });
+  S.forEach(p => {
+    const g = segs[p.i]; p.dv = null; if (!g || !g.rec || p.y < .15 && g.s.type !== 'stop') return;
+    const d = devFrom(p, g), tol = segTol(g); p.dv = d;
+    const L = d.lat / tol.lat, A = Math.abs(d.alt) / tol.alt; p.dl = Math.max(L, A) > 1 ? 2 : Math.max(L, A) > .7 ? 1 : 0;
+    // 정지·원주 구간 시작 직후 1.5m(채점 엔진의 '출발 여유')는 비교에서 제외
+    const st = g.pts[0], en = g.pts[g.pts.length - 1];
+    const away = g.s.loop || Math.hypot(en.x - st.x, en.z - st.z) < .3 || Math.hypot(p.x - st.x, p.z - st.z) > 1.5;
+    if (!away) { p.dl = 0; return; }
+    g.n++; g.sumLat += d.lat;
+    if (d.lat > g.maxLat) { g.maxLat = d.lat; g.pLat = { x: p.x, y: p.y, z: p.z, t: p.t, q: d.q }; g.tLat = p.t; }
+    if (Math.abs(d.alt) > Math.abs(g.maxAlt) && tol.alt < 1e8) { g.maxAlt = d.alt; g.pAlt = { x: p.x, y: p.y, z: p.z, t: p.t, q: d.q }; g.tAlt = p.t; }
+    g.lvl = Math.max(g.lvl, p.dl);
+  });
+  return segs;
+}
+
+/* =====================================================================
    17. 디브리핑 (하늘 시점 · 실수 핀 · 리플레이 · 채점표)
    ===================================================================== */
 const DB = {
-  grp: null, ghost: null, t: 0, play: false, T: 1, view: 'top', cx: 0, cz: -10, span: 38, oyaw: 0, opitch: .9, odist: 70,
+  grp: null, me: null, ideal: null, tether: null, seg: -1, curSeg: -2, tab: 'seg', showGhost: true, showDev: true, t: 0, play: false, T: 1, view: 'top', cx: 0, cz: -10, span: 38, oyaw: 0, opitch: .9, odist: 70,
   orbit(dx, dy) { if (this.view === 'top') { this.cx -= dx * this.span / innerHeight * 2; this.cz -= dy * this.span / innerHeight * 2; } else { this.oyaw -= dx * .005; this.opitch = clamp(this.opitch + dy * .004, .1, 1.5); } },
   zoom(k) { if (this.view === 'top') this.span = clamp(this.span * k, 8, 90); else this.odist = clamp(this.odist * k, 8, 150); },
 };
@@ -2440,12 +2570,14 @@ function openDebrief() {
   if (targetMarker) targetMarker.visible = false;
   speechSynthesis?.cancel?.();
   const S = REC.s; DB.T = S.length ? S[S.length - 1].t : 1; DB.t = 0; DB.play = false; DB.view = 'top'; DB.cx = 0; DB.cz = -10; DB.span = 38;
+  DB.seg = -1; DB.curSeg = -2; $('dbSeg').classList.add('hidden');
   $('dbView').value = 'top'; $('dbPlay').textContent = '▶ 재생';
+  buildIdeal(); analyzeDev();
   // 궤적 라인 (색: 정상/근접/이탈)
   if (DB.grp) scene.remove(DB.grp);
   DB.grp = new THREE.Group(); scene.add(DB.grp);
   const pos = [], col = [], cOK = C(0x43d17a), cW = C(0xffc531), cB = C(0xff4d3d);
-  S.forEach(p => { pos.push(p.x, Math.max(.05, p.y), p.z); const c = p.f === 2 ? cB : p.f === 1 ? cW : cOK; col.push(c.r, c.g, c.b); });
+  S.forEach(p => { pos.push(p.x, Math.max(.05, p.y), p.z); const f = Math.max(p.f, p.dl || 0), c = f === 2 ? cB : f === 1 ? cW : cOK; col.push(c.r, c.g, c.b); });
   if (pos.length >= 6) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     DB.grp.add(new THREE.Line(g, new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, transparent: true })));
@@ -2461,16 +2593,37 @@ function openDebrief() {
   for (let i = 0; i < 64; i++) { const a0 = i / 64 * Math.PI * 2, a1 = (i + 1) / 64 * Math.PI * 2; ref.push(Math.cos(a0) * 7.5, .06, -Math.sin(a0) * 7.5, Math.cos(a1) * 7.5, .06, -Math.sin(a1) * 7.5); }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(ref, 3));
   const rl = new THREE.LineSegments(rg, new THREE.LineDashedMaterial({ color: 0x9aa6ff, dashSize: .6, gapSize: .4, transparent: true, opacity: .8 })); rl.computeLineDistances(); DB.grp.add(rl);
-  // 고스트 기체
-  DB.ghost = makeDrone(drone.ac).g; DB.ghost.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = .85; } });
-  DB.grp.add(DB.ghost); drone.g.visible = false;
+  // 정답 경로 3D 선(실제 고도 포함) — 이번 비행에서 실시한 구간은 진하게, 미실시 구간은 흐리게
+  const ip = [], ipDim = [];
+  IDEAL.segs.forEach(g => { const P = g.pts, out = g.rec ? ip : ipDim; for (let k = 1; k < P.length; k++) out.push(P[k - 1].x, P[k - 1].y, P[k - 1].z, P[k].x, P[k].y, P[k].z); });
+  const segLine = (arr, op) => { const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+    return new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: 0x5cf0ff, transparent: true, opacity: op, depthTest: false })); };
+  DB.idealLine = new THREE.Group(); DB.grp.add(DB.idealLine);
+  if (ip.length) DB.idealLine.add(segLine(ip, .75)); if (ipDim.length) DB.idealLine.add(segLine(ipDim, .22));
+  // 이탈선: 내 위치 → 정답 경로의 가장 가까운 점 (노랑 = 허용오차 70% 이상, 빨강 = 초과)
+  const dv = [], dc = [];
+  S.forEach(p => { if (!p.dv || !p.dl) return; const c = p.dl === 2 ? cB : cW; dv.push(p.x, p.y, p.z, p.dv.q.x, p.dv.q.y, p.dv.q.z); dc.push(c.r, c.g, c.b, c.r, c.g, c.b); });
+  DB.devLines = new THREE.Group(); DB.grp.add(DB.devLines);
+  if (dv.length) { const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(dv, 3)); gg.setAttribute('color', new THREE.Float32BufferAttribute(dc, 3));
+    DB.devLines.add(new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .55, depthTest: false }))); }
+  // 내 기체(리플레이)
+  DB.me = makeDrone(drone.ac).g; DB.me.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = .85; } });
+  DB.grp.add(DB.me); drone.g.visible = false;
+  // 정답 고스트 기체(반투명 청록 홀로그램)
+  const holo = new THREE.MeshStandardMaterial({ color: 0x5cf0ff, emissive: 0x157f96, roughness: .45, metalness: .1, transparent: true, opacity: .4, depthWrite: false });
+  DB.ideal = makeDrone(drone.ac).g; DB.ideal.traverse(o => { if (o.isMesh) { o.material = holo; o.castShadow = false; } else if (o.isLight) o.visible = false; });
+  DB.grp.add(DB.ideal);
+  // 내 기체 ↔ 고스트 간격선
+  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 3));
+  DB.tether = new THREE.Line(tg, new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: .25, gapSize: .18, transparent: true, opacity: .8, depthTest: false })); DB.grp.add(DB.tether);
+  DB.idealY = S.map(p => idealAt(p.t)?.y ?? 0);
   // 결과 요약
   const all = EX.results, pass = all.length === STEPS.length && all.every(r => r.g === 'S') && preGrade().g === 'S';
   $('dbRes').textContent = pass ? '합격 (전 항목 S)' : (all.length < STEPS.length ? '비행 중단 · 불합격' : '불합격');
   $('dbRes').className = 'res ' + (pass ? 'p' : 'f');
   const sCnt = all.filter(r => r.g === 'S').length;
   $('dbMeta').textContent = `${cfg.name || '교육생'} · ${AIRCRAFT[cfg.ac].name} · ${BGS[cfg.bg].name} · 바람 ${cfg.windSpd}m/s · ${cfg.run === 'exam' ? '모의시험' : '연습'} · S ${sCnt}/${STEPS.length} · 비행 ${fmtT(DB.T)}`;
-  renderDbTable();
+  fitDbLayout(); renderDbTable(); frameTop(-12, 12, -42, 24);
   makePins();
   drawAltGraph();
   // 기록 저장
@@ -2488,10 +2641,70 @@ function preGrade() {
   }
   return { g: items.every(i => i.ok) ? 'S' : 'U', items };
 }
+const SEG_STATIC = { arm: 1, disarm: 1, callout: 1, mode: 1 };
+function segRow(g) {
+  const r = EX.results[g.i], grade = r ? r.g : 'N', tol = segTol(g);
+  const miss = r ? r.items.filter(x => !x.ok) : [];
+  const flt = EX.faults.filter(f => f.si === g.i);
+  const head = `<div class="h"><span><small class="num">${String(g.i + 1).padStart(2, '0')}</small> ${g.s.name}</span><span class="g ${grade}">${grade === 'N' ? '중단' : grade}</span></div>`;
+  let body = '';
+  if (!SEG_STATIC[g.s.type] && g.n) {
+    const bar = (lbl, v, t, txt) => { const k = v / t, lv = k > 1 ? 'b' : k > .7 ? 'w' : 'o';
+      return `<div class="dv"><span>${lbl}</span><div class="bar"><i class="${lv}" style="width:${Math.min(100, k * 50)}%"></i><u></u></div><b class="num ${lv}">${txt}</b></div>`; };
+    body += bar('좌우 이탈', g.maxLat, tol.lat, g.maxLat.toFixed(2) + ' / ' + tol.lat.toFixed(1) + 'm');
+    if (tol.alt < 1e8) body += bar('고도 이탈', Math.abs(g.maxAlt), tol.alt, (g.maxAlt >= 0 ? '+' : '−') + Math.abs(g.maxAlt).toFixed(2) + ' / ±' + tol.alt.toFixed(1) + 'm');
+  }
+  if (g.rec && g.Tm > 0 && g.t1 != null) { const real = g.t1 - g.t0, df = real - g.Tm;
+    body += `<div class="tm">소요 <b class="num">${real.toFixed(1)}초</b> · 고스트(기준 속도) ${g.Tm.toFixed(1)}초 <span class="${df > 20 ? 'w' : ''}">(${df >= 0 ? '+' : ''}${df.toFixed(1)}초)</span></div>`; }
+  if (miss.length || flt.length) body += `<div class="it">감점 사유: ${miss.map(x => `<span class="no">✗ ${x.l} ${x.v}</span>`).join(' · ')}${flt.length ? (miss.length ? ' · ' : '') + flt.map(f => `<span class="fw">⚠ ${f.text.split(':').pop().trim()}</span>`).join(' · ') : ''}</div>`;
+  return `<div class="sr sg${SEG_STATIC[g.s.type] ? ' st' : ''}" data-seg="${g.i}">${head}${body}</div>`;
+}
+function renderSegTable() {
+  const segs = IDEAL.segs.filter(g => g.rec);
+  const fl = segs.filter(g => !SEG_STATIC[g.s.type] && g.n);
+  const worst = fl.slice().sort((a, b) => (b.maxLat / segTol(b).lat) - (a.maxLat / segTol(a).lat))[0];
+  const over = fl.filter(g => g.lvl === 2).length;
+  let h = `<div class="segSum"><div><small>이탈 구간</small><b class="num ${over ? 'b' : 'o'}">${over}<i>/${fl.length}</i></b></div>`
+    + `<div><small>최대 좌우 이탈</small><b class="num">${worst ? worst.maxLat.toFixed(2) : '-'}<i>m</i></b><em>${worst ? worst.s.name : ''}</em></div>`
+    + `<div><small>평균 좌우 이탈</small><b class="num">${fl.length ? (fl.reduce((a, g) => a + g.sumLat / g.n, 0) / fl.length).toFixed(2) : '-'}<i>m</i></b></div></div>`;
+  h += '<p class="segHint">구간을 누르면 그 구간만 재생합니다. 청록 반투명 기체 = 정답 고스트(기준 속도로 정답 경로 비행), 노랑·빨강 선 = 정답 경로에서 벗어난 거리.</p>';
+  h += segs.map(segRow).join('');
+  const miss = STEPS.slice(segs.length);
+  if (miss.length) h += miss.map(s => `<div class="sr st"><div class="h"><span>${s.name}</span><span class="g U">미실시</span></div></div>`).join('');
+  return h;
+}
+function playSeg(i) {
+  const g = IDEAL.segs[i]; if (!g || !g.rec) return;
+  DB.seg = i; seekDb(g.t0); DB.play = true; $('dbPlay').textContent = '❚❚ 정지';
+  $('dbSeg').classList.remove('hidden'); $('dbSegName').textContent = `${g.i + 1}. ${g.s.name}`; fitDbLayout();
+  // 하늘 시점: 구간 정답 경로 + 내 궤적이 화면에 들어오게
+  const xs = g.pts.map(p => p.x), zs = g.pts.map(p => p.z);
+  REC.s.forEach(p => { if (p.i === i) { xs.push(p.x); zs.push(p.z); } });
+  frameTop(Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs));
+}
+// 하늘 시점에서 영역(x0~x1, z0~z1)을 패널에 가리지 않는 빈 화면 가운데에 맞춤
+function frameTop(x0, x1, z0, z1) {
+  const W = innerWidth, H = innerHeight, tb = $('dbTable').getBoundingClientRect(), bt = $('dbBottom').getBoundingClientRect(), hd = $('dbHead').getBoundingClientRect();
+  const side = tb.left > W * .4;                                // 넓은 화면: 표가 오른쪽 / 좁은 화면: 표가 아래
+  const fx0 = 0, fx1 = side ? tb.left : W, fy0 = side ? hd.bottom : hd.bottom, fy1 = side ? bt.top : Math.min(bt.top, tb.top);
+  const fw = Math.max(120, fx1 - fx0 - 30), fh = Math.max(120, fy1 - fy0 - 40);
+  const span = clamp(Math.max((z1 - z0 + 6) * H / fh, (x1 - x0 + 6) * H / fw) / 2, 8, 90), upp = 2 * span / H;
+  DB.span = span; DB.cx = (x0 + x1) / 2 - ((fx0 + fx1) / 2 - W / 2) * upp; DB.cz = (z0 + z1) / 2 - ((fy0 + fy1) / 2 - H / 2) * upp;
+}
+function fitDbLayout() { const bt = $('dbBottom'); if (bt) $('dbTable').style.bottom = (innerHeight - bt.getBoundingClientRect().top + 10) + 'px'; }
+function clearSeg() { DB.seg = -1; $('dbSeg').classList.add('hidden'); fitDbLayout(); }
 function renderDbTable() {
+  const tabs = `<div class="dbTabs" role="tablist"><button data-tab="seg" class="${DB.tab === 'seg' ? 'on' : ''}">구간 분석 · 고스트 비교</button><button data-tab="score" class="${DB.tab === 'score' ? 'on' : ''}">채점표</button></div>`;
+  if (DB.tab === 'seg') {
+    $('dbTable').innerHTML = tabs + renderSegTable();
+    $('dbTable').querySelectorAll('.sr[data-seg]').forEach(el => el.onclick = () => playSeg(+el.dataset.seg));
+  } else renderScoreTable(tabs);
+  $('dbTable').querySelectorAll('.dbTabs button').forEach(b => b.onclick = () => { DB.tab = b.dataset.tab; DB.curSeg = -2; renderDbTable(); });
+}
+function renderScoreTable(tabs) {
   const pre = preGrade();
   const row = (r, i) => `<div class="sr" data-i="${i}"><div class="h"><span>${r.name}</span><span class="g ${r.g}">${r.g}</span></div><div class="it">${r.items.map(x => `<span class="${x.ok ? '' : 'no'}">${x.ok ? '✓' : '✗'} ${x.l} ${x.v}</span>`).join(' · ')}</div></div>`;
-  let h = '<h4>비행 전 점검</h4>' + row({ name: '비행 전 점검', g: pre.g, items: pre.items }, -1);
+  let h = tabs + '<h4>비행 전 점검</h4>' + row({ name: '비행 전 점검', g: pre.g, items: pre.items }, -1);
   h += '<h4>실기 채점표</h4>' + EX.results.map(row).join('');
   const miss = STEPS.slice(EX.results.length);
   if (miss.length) h += miss.map(s => `<div class="sr"><div class="h"><span>${s.name}</span><span class="g U">미실시</span></div></div>`).join('');
@@ -2505,15 +2718,24 @@ function renderDbTable() {
 const pinEls = [];
 function makePins() {
   $('pins').innerHTML = ''; pinEls.length = 0;
-  EX.results.forEach(r => { if (!r.target && r.g === 'S') return; const el = document.createElement('div'); el.className = 'pin ' + r.g; el.innerHTML = `<span>${r.name} ${r.g}</span><i></i>`;
+  EX.results.forEach((r, si) => { if (!r.target && r.g === 'S') return; const el = document.createElement('div'); el.className = 'pin ' + r.g; el.innerHTML = `<span>${r.name} ${r.g}</span><i></i>`;
     el.onclick = () => { seekDb(r.t - 4); toast(`<span class="g ${r.g}">${r.g}</span><b>${r.name}</b><ul>${r.items.map(i => `<li class="${i.ok ? 'ok' : 'no'}">${i.ok ? '✓' : '✗'} ${i.l} ${i.v}</li>`).join('')}</ul>`, 5000); };
-    $('pins').appendChild(el); pinEls.push({ el, p: r.pos.clone() }); });
+    $('pins').appendChild(el); pinEls.push({ el, p: r.pos.clone(), si }); });
   EX.faults.forEach(f => { const el = document.createElement('div'); el.className = 'pin F'; el.innerHTML = `<span>${f.text.split(':').pop().trim()}</span><i></i>`;
-    el.onclick = () => { seekDb(f.t - 2); toast(`<b>${f.text}</b><br>${fmtT(f.t)} 지점`, 3000); }; $('pins').appendChild(el); pinEls.push({ el, p: f.pos.clone() }); });
+    el.onclick = () => { seekDb(f.t - 2); toast(`<b>${f.text}</b><br>${fmtT(f.t)} 지점`, 3000); }; $('pins').appendChild(el); pinEls.push({ el, p: f.pos.clone(), si: f.si }); });
+  // 구간별 최대 이탈 지점 (허용오차 초과만)
+  IDEAL.segs.forEach(g => {
+    if (!g.rec || SEG_STATIC[g.s.type] || !g.n) return; const tol = segTol(g);
+    const mk = (pp, txt) => { const el = document.createElement('div'); el.className = 'pin D'; el.innerHTML = `<span>${txt}</span><i></i>`;
+      el.onclick = () => { seekDb(pp.t - 1.5); toast(`<b>${g.s.name}</b> · ${txt}<br>${fmtT(pp.t)} 지점 — 빨간 선이 정답 경로까지의 거리입니다.`, 3500); };
+      $('pins').appendChild(el); pinEls.push({ el, p: new V3(pp.x, pp.y, pp.z), dev: 1, si: g.i }); };
+    if (g.pLat && g.maxLat > tol.lat) mk(g.pLat, `↔ ${g.maxLat.toFixed(1)}m`);
+    if (g.pAlt && Math.abs(g.maxAlt) > tol.alt) mk(g.pAlt, `↕ ${g.maxAlt > 0 ? '+' : '−'}${Math.abs(g.maxAlt).toFixed(1)}m`);
+  });
 }
 function updatePins(cam) {
   const p = new V3();
-  for (const { el, p: wp } of pinEls) { p.copy(wp).project(cam); const vis = p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05;
+  for (const { el, p: wp, dev, si } of pinEls) { p.copy(wp).project(cam); const vis = (!dev || DB.showDev) && (DB.seg < 0 || si === DB.seg) && p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05;
     el.style.display = vis ? 'block' : 'none'; if (vis) { el.style.left = (p.x + 1) / 2 * innerWidth + 'px'; el.style.top = (1 - p.y) / 2 * innerHeight + 'px'; } }
 }
 function drawAltGraph() {
@@ -2523,8 +2745,14 @@ function drawAltGraph() {
   g.font = `${11 * devicePixelRatio}px sans-serif`; g.fillStyle = 'rgba(255,255,255,.5)';
   for (let a = 0; a <= maxA; a += 5) { g.fillText(a + 'm', 2, Y(a) + 4); g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(X(0), Y(a), W, 1); g.fillStyle = 'rgba(255,255,255,.5)'; }
   if (EX.baseAlt) { g.fillStyle = 'rgba(67,209,122,.12)'; g.fillRect(X(0), Y(EX.baseAlt + TOL.alt), W, Y(EX.baseAlt - TOL.alt) - Y(EX.baseAlt + TOL.alt)); }
+  // 구간 경계(세로 점선) · 선택 구간 강조
+  IDEAL.segs.forEach(sg => { if (!sg.rec) return; g.fillStyle = sg.i === DB.seg ? 'rgba(92,240,255,.10)' : 'rgba(255,255,255,.06)';
+    if (sg.i === DB.seg) g.fillRect(X(sg.t0), 0, X(sg.t1 ?? DB.T) - X(sg.t0), H); else g.fillRect(X(sg.t0), 0, 1, H); });
+  // 정답 고스트 고도(청록 점선)
+  if (DB.idealY && DB.showGhost) { g.strokeStyle = 'rgba(92,240,255,.8)'; g.lineWidth = 1.5 * devicePixelRatio; g.setLineDash([5 * devicePixelRatio, 4 * devicePixelRatio]); g.beginPath();
+    S.forEach((p, i) => i ? g.lineTo(X(p.t), Y(DB.idealY[i])) : g.moveTo(X(p.t), Y(DB.idealY[i]))); g.stroke(); g.setLineDash([]); }
   g.lineWidth = 2 * devicePixelRatio;
-  for (let i = 1; i < S.length; i++) { const f = S[i].f; g.strokeStyle = f === 2 ? '#ff4d3d' : f === 1 ? '#ffc531' : '#43d17a';
+  for (let i = 1; i < S.length; i++) { const f = Math.max(S[i].f, S[i].dl || 0); g.strokeStyle = f === 2 ? '#ff4d3d' : f === 1 ? '#ffc531' : '#43d17a';
     g.beginPath(); g.moveTo(X(S[i - 1].t), Y(S[i - 1].y)); g.lineTo(X(S[i].t), Y(S[i].y)); g.stroke(); }
   EX.results.forEach(r => { g.fillStyle = r.g === 'S' ? '#43d17a' : '#ff4d3d'; g.beginPath(); g.arc(X(r.t), Y(r.pos.y), 4 * devicePixelRatio, 0, 7); g.fill(); });
   DB.graph = { X, Y, W, H };
@@ -2535,21 +2763,37 @@ function sampleAt(t) {
   const S = REC.s; if (!S.length) return null; let lo = 0, hi = S.length - 1;
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m].t < t) lo = m; else hi = m; }
   const a = S[lo], b = S[hi], k = b.t > a.t ? clamp((t - a.t) / (b.t - a.t), 0, 1) : 0;
-  return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), z: lerp(a.z, b.z, k), yaw: a.yaw + wrapPi(b.yaw - a.yaw) * k };
+  return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), z: lerp(a.z, b.z, k), yaw: a.yaw + wrapPi(b.yaw - a.yaw) * k, i: (k < .5 ? a : b).i };
 }
 function updateDebrief(dt) {
-  if (DB.play) { DB.t += dt * +$('dbSpeed').value; if (DB.t >= DB.T) { DB.t = DB.T; DB.play = false; $('dbPlay').textContent = '▶ 재생'; } }
+  const segEnd = DB.seg >= 0 ? (IDEAL.segs[DB.seg]?.t1 ?? DB.T) : DB.T;
+  if (DB.play) { DB.t += dt * +$('dbSpeed').value; if (DB.t >= segEnd) { DB.t = segEnd; DB.play = false; $('dbPlay').textContent = '▶ 재생'; } }
   $('dbTime').value = DB.t / DB.T * 1000; $('dbClock').textContent = fmtT(DB.t) + ' / ' + fmtT(DB.T);
   const s = sampleAt(DB.t);
-  if (s && DB.ghost) { DB.ghost.position.set(s.x, s.y, s.z); DB.ghost.rotation.set(0, s.yaw, 0); }
+  if (s && DB.me) { DB.me.position.set(s.x, s.y, s.z); DB.me.rotation.set(0, s.yaw, 0); }
+  // 정답 고스트 · 간격선 · 현재 이탈 수치
+  const gp = idealAt(DB.t), sg = s ? IDEAL.segs[s.i] : null;
+  if (DB.ideal) { DB.ideal.visible = !!gp && DB.showGhost; if (gp) { DB.ideal.position.set(gp.x, gp.y, gp.z); DB.ideal.rotation.set(0, gp.yaw, 0); } }
+  if (DB.idealLine) DB.idealLine.visible = DB.showGhost;
+  if (DB.devLines) DB.devLines.visible = DB.showDev;
+  if (DB.tether) { DB.tether.visible = !!(s && gp && DB.showGhost); if (DB.tether.visible) { const a = DB.tether.geometry.attributes.position; a.setXYZ(0, s.x, s.y + .3, s.z); a.setXYZ(1, gp.x, gp.y + .3, gp.z); a.needsUpdate = true; DB.tether.computeLineDistances(); } }
+  if (s && sg && sg.rec) {
+    const d = devFrom(s, sg), tol = segTol(sg), gap = gp ? Math.hypot(s.x - gp.x, s.y - gp.y, s.z - gp.z) : 0;
+    const lc = d.lat > tol.lat ? 'b' : d.lat > tol.lat * .7 ? 'w' : 'o', ac = Math.abs(d.alt) > tol.alt ? 'b' : Math.abs(d.alt) > tol.alt * .7 ? 'w' : 'o';
+    $('dbNow').innerHTML = `<b>${sg.i + 1}. ${sg.s.name}</b> · 좌우 <span class="num ${lc}">${d.lat.toFixed(2)}m</span> · 고도 <span class="num ${ac}">${d.alt >= 0 ? '+' : '−'}${Math.abs(d.alt).toFixed(2)}m</span>` + (DB.showGhost ? ` · 고스트와 <span class="num">${gap.toFixed(1)}m</span>` : '');
+  } else $('dbNow').textContent = '';
+  // 재생 중인 구간 행 강조
+  const ci = s ? s.i : -1;
+  if (ci !== DB.curSeg) { DB.curSeg = ci; fitDbLayout(); $('dbTable').querySelectorAll('.sr.cur').forEach(e => e.classList.remove('cur'));
+    const row = $('dbTable').querySelector(`.sr[data-seg="${ci}"]`); if (row) { row.classList.add('cur'); if (DB.play) row.scrollIntoView({ block: 'nearest' }); } }
   let cam;
   if (DB.view === 'top') {
     const a = innerWidth / innerHeight, h = DB.span;
     Object.assign(topCam, { left: -h * a, right: h * a, top: h, bottom: -h }); topCam.updateProjectionMatrix();
     topCam.position.set(DB.cx, 200, DB.cz); topCam.up.set(0, 0, -1); topCam.lookAt(DB.cx, 0, DB.cz); cam = topCam;
-    if (DB.ghost) DB.ghost.scale.setScalar(clamp(h / 18, 1, 4));
+    const sc = clamp(h / 18, 1, 4); if (DB.me) DB.me.scale.setScalar(sc); if (DB.ideal) DB.ideal.scale.setScalar(sc);
   } else {
-    if (DB.ghost) DB.ghost.scale.setScalar(1);
+    if (DB.me) DB.me.scale.setScalar(1); if (DB.ideal) DB.ideal.scale.setScalar(1);
     if (DB.view === 'pilot') { camera.position.set(PTS.P[0], 1.6, PTS.P[1]); if (s) camera.lookAt(s.x, s.y, s.z); }
     else if (s) { const cp = Math.cos(DB.opitch); camera.position.set(s.x + Math.sin(DB.oyaw) * cp * 9, s.y + Math.sin(DB.opitch) * 9, s.z + Math.cos(DB.oyaw) * cp * 9); camera.lookAt(s.x, s.y, s.z); }
     camera.fov = 55; camera.updateProjectionMatrix(); cam = camera;
@@ -2559,8 +2803,11 @@ function updateDebrief(dt) {
   if (DB.graph) { drawAltGraph(); const g = $('altGraph').getContext('2d'); g.fillStyle = '#fff'; g.fillRect(DB.graph.X(DB.t), 0, 2, DB.graph.H); }
   return cam;
 }
-$('dbPlay').onclick = () => { if (DB.t >= DB.T) DB.t = 0; DB.play = !DB.play; $('dbPlay').textContent = DB.play ? '❚❚ 정지' : '▶ 재생'; };
-$('dbTime').oninput = e => { DB.t = e.target.value / 1000 * DB.T; };
+$('dbPlay').onclick = () => { const g = IDEAL.segs[DB.seg]; if (DB.seg >= 0 && g && DB.t >= (g.t1 ?? DB.T) - .05) DB.t = g.t0; else if (DB.t >= DB.T) DB.t = 0; DB.play = !DB.play; $('dbPlay').textContent = DB.play ? '❚❚ 정지' : '▶ 재생'; };
+$('dbTime').oninput = e => { DB.t = e.target.value / 1000 * DB.T; clearSeg(); };
+$('dbSegX').onclick = () => { clearSeg(); frameTop(-12, 12, -42, 24); };
+$('dbGhost').onchange = e => { DB.showGhost = e.target.checked; };
+$('dbDev').onchange = e => { DB.showDev = e.target.checked; };
 $('dbView').onchange = e => { DB.view = e.target.value; };
 $('dbRetry').onclick = () => { closeDebrief(); startSession(); };
 $('dbHome').onclick = () => { closeDebrief(); goSetup(); };
@@ -2592,7 +2839,8 @@ const COACH = {
   '기타': { why: '기타 항목', rx: '리플레이로 해당 구간을 확인하세요' },
 };
 function saveRun(pass) {
-  const pre = preGrade(), steps = EX.results.map(r => ({ id: r.id, g: r.g, miss: r.items.filter(i => !i.ok).map(i => i.l) }));
+  const pre = preGrade(), steps = EX.results.map((r, i) => { const o = { id: r.id, g: r.g, miss: r.items.filter(i => !i.ok).map(i => i.l) }, sg = IDEAL.segs[i];
+    if (sg && sg.n && !SEG_STATIC[sg.s.type]) { o.dl = +sg.maxLat.toFixed(2); o.da = +Math.abs(sg.maxAlt).toFixed(2); } return o; });   // dl/da = 구간 최대 좌우/고도 이탈(m)
   STEPS.slice(EX.results.length).forEach(s => steps.push({ id: s.id, g: 'N', miss: ['미실시'] }));
   const okItems = EX.results.reduce((a, r) => a + r.items.filter(i => i.ok).length, 0) + pre.items.filter(i => i.ok).length;
   const allItems = EX.results.reduce((a, r) => a + r.items.length, 0) + pre.items.length + (STEPS.length - EX.results.length) * 3;
@@ -2898,13 +3146,13 @@ function frame() {
   sky.position.copy(camera.position);
   renderer.render(scene, cam);
 }
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (G.phase === 'debrief') drawAltGraph(); });
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (G.phase === 'debrief') { fitDbLayout(); drawAltGraph(); } });
 
 buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB };
+window.SKY = { cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg };
 </script>
 </body>
 </html>

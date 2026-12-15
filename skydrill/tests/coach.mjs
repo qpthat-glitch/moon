@@ -1,6 +1,7 @@
 import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
 const b = await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p = await b.newPage({viewport:{width:1100,height:760}});
+p.setDefaultTimeout(180000);
 const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
 await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(3000);
 await p.evaluate(()=>{

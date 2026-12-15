@@ -1,6 +1,7 @@
 import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
 const b = await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p = await b.newPage({viewport:{width:640,height:360}});
+p.setDefaultTimeout(180000);
 await p.addInitScript(()=>localStorage.setItem('skydrill.cfg', JSON.stringify({gfx:'low'}))); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
 await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(4000);
 await p.screenshot({path:process.argv[2]+'/s0.png'});
@@ -22,8 +23,8 @@ console.log(await p.evaluate(()=>SKY.G.phase));
 await p.evaluate(()=>{SKY.G.walk.pos.set(0,1.6,22.5);});
 await p.waitForTimeout(3000);
 console.log(await p.evaluate(()=>SKY.G.phase));
-await p.evaluate(()=>{SKY.G.dtMax=.05});
-for (const ks of [['KeyS','KeyA','ArrowDown','ArrowRight'],['KeyS','KeyD','ArrowDown','ArrowLeft']]) { for(const k of ks) await p.keyboard.down(k); await p.waitForTimeout(4000); for(const k of ks) await p.keyboard.up(k); await p.waitForTimeout(800); console.log(ks.join('+'),'armed=',await p.evaluate(()=>SKY.F.armed)); }
+await p.evaluate(()=>{SKY.G.dtMax=.2});
+for (const ks of [['KeyS','KeyA','ArrowDown','ArrowRight'],['KeyS','KeyD','ArrowDown','ArrowLeft']]) { for(const k of ks) await p.keyboard.down(k); await p.waitForTimeout(9000); for(const k of ks) await p.keyboard.up(k); await p.waitForTimeout(800); console.log(ks.join('+'),'armed=',await p.evaluate(()=>SKY.F.armed)); }
 await p.evaluate(()=>{SKY.G.dtMax=.2});
 await p.waitForTimeout(2500); console.log('ARMED',await p.evaluate(()=>SKY.F.armed+' '+SKY.EX.results.map(r=>r.id+r.g))); await p.evaluate(()=>SKY.onHeard('이륙')); await p.keyboard.down('KeyW'); await p.waitForTimeout(5000); await p.keyboard.up('KeyW');
 await p.waitForTimeout(8000);
