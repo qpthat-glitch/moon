@@ -58,6 +58,15 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 #prompt{position:fixed;left:50%;bottom:82px;transform:translateX(-50%);z-index:5;padding:9px 16px;border-radius:10px;background:var(--glass);border:1px solid var(--line);font-size:14px;max-width:92vw;text-align:center}
 #prompt kbd{font-family:var(--mono);background:rgba(255,255,255,.12);border-radius:5px;padding:1px 6px;font-size:12px}
 
+/* ---------- 교관 돌발상황 ---------- */
+#emAlert{position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:6;width:min(560px,92vw);padding:10px 16px;border-radius:12px;background:rgba(60,10,6,.88);border:1px solid var(--bad);box-shadow:0 0 0 3px rgba(255,77,61,.18);text-align:center;animation:emPulse 1s ease-in-out infinite alternate}
+#emAlert .t{font-weight:800;color:#ffb3aa;letter-spacing:.04em} #emAlert .s{font-size:15px;margin:2px 0} #emAlert .m{font-size:12.5px;color:#ffd6d0} #emAlert .ok{color:var(--ok)} #emAlert .no{color:var(--warn)}
+@keyframes emPulse{from{box-shadow:0 0 0 2px rgba(255,77,61,.15)}to{box-shadow:0 0 0 7px rgba(255,77,61,.35)}}
+#emPanel{position:fixed;right:14px;bottom:76px;width:250px;padding:10px 12px;border-radius:12px;background:var(--glass2);border:1px solid rgba(255,77,61,.55);z-index:7;display:grid;gap:6px}
+#emPanel h4{font-size:12px;letter-spacing:.06em;color:#ffb3aa} #emPanel h4 small{color:var(--dim);font-weight:400}
+#emPanel button{text-align:left;font-size:13.5px;padding:7px 10px} #emPanel button b{font-family:var(--mono);color:var(--warn);margin-right:6px} #emPanel button[disabled]{opacity:.35}
+#emPanel p{font-size:11.5px;color:var(--dim);line-height:1.5} #emPanel .S{color:var(--ok)} #emPanel .U{color:var(--bad)}
+#toolbar button#tbEm svg{stroke:#ff8a7d}
 /* ---------- 하단 툴바 (참고 화면 스타일) ---------- */
 #toolbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:6px;padding:7px 10px;border-radius:16px;background:rgba(28,30,30,.86);z-index:7}
 #toolbar button{width:40px;height:40px;padding:0;border-radius:10px;background:transparent;border:none;font-size:18px;display:flex;align-items:center;justify-content:center}
@@ -167,7 +176,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 .dv .bar u{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:rgba(255,255,255,.55)}
 .dv b{font-size:11.5px;font-weight:600}
 .sr .tm{font-size:11.5px;color:var(--dim);margin-top:4px} .sr .tm b{color:var(--ink);font-weight:600}
-.sr .it .fw{color:var(--warn)}
+.sr .it .fw{color:var(--warn)} .sr.em{border-color:rgba(255,77,61,.45);background:rgba(255,77,61,.06)}
 .pin.D i{background:#ff4d3d;border-color:#ffd0ca;border-radius:3px;transform:none;width:10px;height:10px} .pin.D span{color:#ffd0ca;border:1px solid rgba(255,77,61,.6)}
 #pins{position:fixed;inset:0;pointer-events:none;z-index:14}
 .pin{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;font-size:11.5px;white-space:nowrap;text-align:center}
@@ -226,10 +235,14 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
   <div class="sep"></div>
   <button id="tbMic" title="음성 인식 (V)" aria-label="음성 인식"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <button id="tbCall" title="구호 수동 확인 (C)" aria-label="구호 수동 확인"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></button>
+  <button id="tbEm" class="hidden" title="교관 돌발상황" aria-label="교관 돌발상황"><svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg></button>
   <button id="tbTrack" title="기체 자동 추적 (T)" aria-label="자동 추적" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
   <div class="sep"></div>
   <button id="tbMenu" title="메뉴 (Esc)" aria-label="메뉴"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></button>
 </div>
+
+<div id="emAlert" class="hidden" role="alert"></div>
+<div id="emPanel" class="hidden"></div>
 
 <!-- 비행 전 점검 -->
 <div id="pre" class="hidden">
@@ -276,6 +289,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
       <div><label class="f" for="mWindDir">풍향 <span class="wv" id="mWindDV">0°</span> (0°=전방에서 불어옴)</label><input type="range" id="mWindDir" min="0" max="345" step="15"></div>
       <div><label class="f" for="mGust">돌풍</label><select id="mGust"><option value="0">없음</option><option value="1">약</option><option value="2">강</option></select></div>
       <div><label class="f" for="mBg">배경</label><select id="mBg"><option value="grass">잔디 실기장</option><option value="military">군 훈련장</option><option value="desert">사막</option></select></div>
+      <div><label class="f" for="mEmg">교관 돌발상황</label><select id="mEmg"><option value="off">없음</option><option value="manual">교관 수동 (⚠ 버튼 · 숫자키 5~8)</option><option value="random">무작위 자동</option></select></div>
       <button id="mRestart">처음부터 다시 (비행 전 점검부터)</button>
       <button id="mHome">설정 화면으로</button>
       <p class="d" style="margin-top:6px">조작: 이동 WASD · 시점 드래그 · 시동 Space · 비행모드 G · 마이크 V · 구호 수동확인 C · 추적 T</p>
@@ -357,6 +371,8 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
           <label class="f">훈련 모드</label>
           <div class="seg" id="segRun"><button data-v="practice" class="on">연습 모드</button><button data-v="exam">모의시험</button></div>
           <p class="d" id="runDesc" style="margin-top:8px"></p>
+          <label class="f" for="inEmg">교관 돌발상황</label>
+          <select id="inEmg"><option value="off">없음</option><option value="manual">교관 수동 (비행 중 ⚠ 버튼 · 숫자키 5~8)</option><option value="random">무작위 자동 (비행 중 2회)</option></select>
         </div>
       </div>
     </section>
@@ -1375,7 +1391,7 @@ function fixDefect(k) {
 /* =====================================================================
    6. 상태
    ===================================================================== */
-const cfg = { name: '', ac: 'big', bg: 'grass', windDir: 90, windSpd: 2, gust: 1, run: 'practice', stickMode: 2, keySens: .65, gfx: 'high' };
+const cfg = { name: '', ac: 'big', bg: 'grass', windDir: 90, windSpd: 2, gust: 1, run: 'practice', emg: 'off', stickMode: 2, keySens: .65, gfx: 'high' };
 Object.assign(cfg, store.get('cfg', {}));
 const wind = { cur: new V3(), base: new V3(), t: 0 };
 function setWind() {
@@ -1468,6 +1484,7 @@ function onKey(code) {
     if (code === 'Space') toggleArm();
     if (code === 'KeyG') toggleMode();
     if (code === 'Digit1' && cfg.run === 'practice') { G.walk.pos.copy(pt('P', 1.6)); }
+    if (cfg.emg === 'manual') for (const k in EMG) if (EMG[k].key === code) EM.start(k);
   }
 }
 
@@ -1998,6 +2015,7 @@ function toggleArm() {
   } else if (F.landed) { F.armed = false; beep(500); EX.onEvent('disarm'); }
 }
 function toggleMode() {
+  if (EM.cur?.k === 'gps') { toast('GPS 수신 불가 — 자세모드(ATTI)로 비행하십시오.', 1600); beep(300); return; }
   F.mode = F.mode === 'GPS' ? 'ATTI' : 'GPS'; beep(F.mode === 'GPS' ? 1000 : 700);
   toast(`비행 모드: <b>${F.mode === 'GPS' ? 'GPS (위치 유지)' : '자세모드 ATTI (바람에 밀림)'}</b>`); EX.onEvent('mode');
 }
@@ -2021,7 +2039,7 @@ function updatePhysics(dt) {
   F.bat = Math.max(0, F.bat - dt * 100 / 900 * (1 + Math.abs(stick.thr) * .3));
   // 수직: 스로틀 가운데 = 고도유지
   const th = Math.abs(stick.thr) < .1 ? 0 : (stick.thr - Math.sign(stick.thr) * .1) / .9;
-  let vyDes = th > 0 ? th * ac.maxUp : th * ac.maxDn;
+  let vyDes = th > 0 ? th * ac.maxUp * EM.climbScale() : th * ac.maxDn;
   if (F.landed && th <= 0) vyDes = 0;
   if (!powered) vyDes = -6;
   F.vel.y += (vyDes - F.vel.y) * (1 - Math.exp(-dt / (ac.tau * .6)));
@@ -2050,6 +2068,7 @@ function updatePhysics(dt) {
     const d = drone.defects;
     if ((d.prop && !d.prop.fixed) || (d.motor && !d.motor.fixed)) { hv.x += Math.sin(G.t * 23) * .08; hv.z += Math.cos(G.t * 19) * .08; F.yaw += Math.sin(G.t * 3) * .002; }
     if (d.arm && !d.arm.fixed) hv.addScaledVector(_rt, .25 * dt);
+    EM.physics(hv, dt);
   } else hv.set(0, 0, 0);
   F.prevVel.copy(F.vel);
   F.vel.x = hv.x; F.vel.z = hv.z;
@@ -2097,12 +2116,12 @@ const EX = {
   calls: {},      // stepId -> {ok, t}
   start() {
     this.i = 0; this.results = []; this.faults = []; this.baseAlt = null; this.active = true; this.startT = G.t; this.calls = {}; this.stepT = [];
-    REC.start(); this.enter();
+    REC.start(); EM.reset(); this.enter();
   },
   cur() { return STEPS[this.i]; },
   enter() {
     const s = this.cur(); if (!s) return this.finish();
-    this.stepT[this.i] = G.t - this.startT;      // 구간 시작 시각 (디브리핑 정답 고스트·구간 분석용)
+    this.stepT[this.i] ??= G.t - this.startT;    // 구간 처음 시작 시각 (돌발상황 후 재진입해도 유지) (디브리핑 정답 고스트·구간 분석용)
     this.st = { t0: G.t, holding: false, holdT: 0, stillT: 0, stillAway: 0, err: { pos: 0, lat: 0, lng: 0, alt: 0, head: 0 }, path: { lat: 0, alt: 0, head: 0 },
       hes: 0, stops: 0, loopAng: 0, lastAng: null, loopDone: !s.loop, gpsUsed: false, callT: null, actT: null, moved: false };
     setTop(`${this.i + 1} / ${STEPS.length} · ${s.name}`, s.say);
@@ -2127,6 +2146,7 @@ const EX = {
   },
   onEvent(ev, d) {
     if (!this.active) return;
+    if (EM.onEvent(ev, d)) return;           // 돌발상황 중 이벤트는 대응 채점으로
     const s = this.cur(); if (!s) return;
     const callOK = () => !s.call || !!this.calls[s.id];
     if (ev === 'crash') { this.results.push({ id: s.id, name: s.name, g: 'U', items: [{ l: '추락', ok: false, v: d.why }], pos: F.pos.clone() }); this.fault('추락: ' + d.why); return this.finish(); }
@@ -2158,6 +2178,7 @@ const EX = {
   fault(text) { this.faults.push({ t: G.t - this.startT, text, pos: F.pos.clone(), step: this.cur()?.name, si: this.i }); REC.mark(2); },
   update(dt) {
     if (!this.active || F.crashed) return;
+    EM.update(dt); if (EM.cur) { REC.flag(0); return; }     // 돌발상황 중 코스 채점 정지
     const s = this.cur(); if (!s) return;
     const st = this.st;
     if (s.atti && F.mode === 'GPS' && F.airborne) st.gpsUsed = true;
@@ -2292,6 +2313,135 @@ function updateTargetMarker() {
 }
 
 /* =====================================================================
+   11-B. 교관 돌발상황 (돌풍 · GPS 신호 상실 · 모터 이상 · 배터리 경고)
+   - 설정 cfg.emg: off(없음) / manual(교관이 비행 중 버튼·숫자키 5~8로 발생) / random(비행 중 무작위 2회)
+   - 돌발상황이 걸리면 코스 채점은 잠시 멈추고, 대응만 따로 채점한 뒤 현재 단계를 처음부터 다시 진행
+   - 판정값은 초안 — 교관 검수 후 EMG 블록만 고치면 된다
+   ===================================================================== */
+const EMG = {
+  gust:    { n: '돌풍', key: 'Digit5', say: '돌풍 발생! 현 위치와 고도를 유지하십시오.', call: ['돌풍', '위치유지', '위치 유지'], dur: 9, drift: 2.0, alt: 1.0 },
+  gps:     { n: 'GPS 신호 상실', key: 'Digit6', say: 'GPS 신호 상실! 자세모드로 현 위치를 유지하십시오.', call: ['자세모드', '에티', '아티', 'GPS'], dur: 15, drift: 3.0, alt: 1.0 },
+  motor:   { n: '모터 이상', key: 'Digit7', say: '모터 이상! 가까운 착륙장에 비상착륙하십시오.', call: ['비상'], land: true, limit: 40 },
+  battery: { n: '배터리 저전압', key: 'Digit8', say: '배터리 저전압 경고! 즉시 착륙하십시오.', call: ['비상', '배터리'], land: true, limit: 45 },
+};
+const EM_CALL_SEC = 5;      // 구호 제한시간(초)
+const EM_PAD = 1.5;         // 비상착륙 위치 허용(m) — 착륙장 중심 기준
+const EM = {
+  cur: null, results: [], plan: [], lastEnd: -99,
+  reset() { this.cur = null; this.results = []; this.lastEnd = -99; this.plan = [];
+    if (cfg.emg === 'random') { const ks = Object.keys(EMG).sort(() => Math.random() - .5); this.plan = [{ k: ks[0], at: 35 + Math.random() * 50 }, { k: ks[1], at: 120 + Math.random() * 80 }]; }
+    renderEmPanel(); $('emAlert').classList.add('hidden'); },
+  canStart() { return EX.active && F.armed && F.airborne && !F.crashed && !this.cur && F.pos.y > 1.2; },
+  start(k) {
+    if (!this.canStart()) { toast(this.cur ? '이미 돌발상황 진행 중입니다.' : '비행 중(이륙 후)에만 돌발상황을 걸 수 있습니다.', 1800); return false; }
+    const d = EMG[k];
+    this.cur = { k, d, t0: G.t, pos: F.pos.clone(), callT: null, maxDrift: 0, maxAlt: 0, prevMode: F.mode, step: EX.i, beepT: 0 };
+    if (k === 'gust') { const a = Math.random() * Math.PI * 2; this.cur.gv = new V3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(6 + Math.random() * 3); }
+    if (k === 'gps') { F.mode = 'ATTI'; F.satsSave = F.sats; F.sats = 3; }
+    if (k === 'motor') { this.cur.mi = Math.floor(Math.random() * 6); }
+    if (k === 'battery') { F.batSave = F.bat; F.bat = Math.min(F.bat, 18); }
+    speak(d.say); beep(520, 0, .25); beep(520, .35, .25); beep(520, .7, .25);
+    REC.mark(2); EX.faults.push({ t: G.t - EX.startT, text: `돌발: ${d.n}`, pos: F.pos.clone(), step: EX.cur()?.name, si: EX.i, em: 1 });
+    $('emAlert').classList.remove('hidden'); this.drawAlert(); renderEmPanel();
+    return true;
+  },
+  heard(text) {
+    const c = this.cur; if (!c) return false;
+    const n = norm(text);
+    if (c.d.call.some(x => n.includes(norm(x)))) { if (!c.callT) { c.callT = G.t; beep(1320, 0, .06); toast(`구호 확인: "<b>${text}</b>"`, 1200); this.drawAlert(); } return true; }
+    return false;
+  },
+  update(dt) {
+    if (!this.cur) {
+      // 무작위 모드: 예정 시각(시험 시작 기준) 도달 + 비행 중 + 직전 상황 후 25초 경과
+      const t = G.t - EX.startT, nx = this.plan[0];
+      if (nx && t > nx.at && G.t - this.lastEnd > 25 && this.canStart() && EX.cur()?.type === 'stop') { this.plan.shift(); this.start(nx.k); }
+      return;
+    }
+    const c = this.cur, d = c.d, el = G.t - c.t0;
+    c.maxDrift = Math.max(c.maxDrift, Math.hypot(F.pos.x - c.pos.x, F.pos.z - c.pos.z));
+    c.maxAlt = Math.max(c.maxAlt, Math.abs(F.pos.y - c.pos.y));
+    if (c.k === 'battery') { c.beepT -= dt; if (c.beepT <= 0) { c.beepT = 2; beep(1500, 0, .12); } F.bat = Math.max(1, F.bat - dt * .3); }
+    if (!d.land && el >= d.dur) this.grade();
+    if (d.land && el > d.limit && !c.cut) {
+      c.cut = true;
+      if (c.k === 'battery') { F.cutT = G.t; toast('<span class="g U">전원 차단</span>배터리 방전 — 제한시간 안에 착륙하지 못했습니다.', 3500); }
+      else { toast('<span class="g U">제한시간 초과</span>비상착륙 지연', 2500); }
+    }
+    this.alertT = (this.alertT || 0) - dt; if (this.alertT <= 0) { this.alertT = .2; this.drawAlert(); }
+  },
+  // 물리 영향 (updatePhysics에서 호출)
+  physics(hv, dt) {
+    const c = this.cur; if (!c || F.landed) return;
+    const el = G.t - c.t0;
+    if (c.k === 'gust' && el < c.d.dur) {   // 3초에 걸쳐 세지고 마지막 2초 약해짐 — GPS 모드에서도 밀림
+      const k = Math.min(1, el / 3) * Math.min(1, (c.d.dur - el) / 2) * (1 + .35 * Math.sin(G.t * 5.3));
+      hv.addScaledVector(c.gv, k * dt * (F.mode === 'GPS' ? .9 : 1.4));
+      F.vel.y += Math.sin(G.t * 3.1) * k * dt * 1.2;
+    }
+    if (c.k === 'motor') {                  // 진동 + 고장 모터 방향으로 기울어 흐름 + 요 회전
+      const a = c.mi / 6 * Math.PI * 2 + F.yaw;
+      hv.x += Math.cos(a) * .55 * dt + Math.sin(G.t * 29) * .05; hv.z += Math.sin(a) * .55 * dt + Math.cos(G.t * 23) * .05;
+      F.yaw = wrapPi(F.yaw + .18 * dt * (c.mi % 2 ? 1 : -1));
+    }
+  },
+  climbScale() { const c = this.cur; return c && (c.k === 'motor' || (c.k === 'battery' && F.bat < 10)) ? .35 : 1; },
+  onEvent(ev, d) {
+    const c = this.cur; if (!c) return false;
+    if (ev === 'crash') { this.grade({ crash: d.why }); return false; }       // 추락은 코스 채점에도 그대로 전달
+    if (!c.d.land) return ev === 'touchdown';                                  // 위치유지형 상황 중 착지 = 지정되지 않은 착지로 보지 않음(대응 채점에서 반영)
+    if (ev === 'touchdown') { c.touch = { impact: d.impact }; this.grade(); return true; }
+    return true;   // 이륙/모드 등 다른 이벤트는 돌발상황 중 코스 채점에 반영하지 않음
+  },
+  grade(o = {}) {
+    const c = this.cur; if (!c) return; const d = c.d, el = G.t - c.t0, items = [];
+    const callOK = c.callT && c.callT - c.t0 <= EM_CALL_SEC;
+    items.push({ l: `구호 "${d.call[0]}"`, ok: !!callOK, v: c.callT ? (callOK ? (c.callT - c.t0).toFixed(1) + '초' : '늦음 ' + (c.callT - c.t0).toFixed(1) + '초') : '누락' });
+    if (o.crash) items.push({ l: '기체', ok: false, v: '추락 — ' + o.crash });
+    else if (!d.land) {
+      items.push({ l: '위치 유지', ok: c.maxDrift <= d.drift, v: c.maxDrift.toFixed(1) + ' / ' + d.drift + 'm' });
+      items.push({ l: '고도 유지', ok: c.maxAlt <= d.alt, v: '±' + c.maxAlt.toFixed(1) + 'm' });
+      if (F.landed) items.push({ l: '착지', ok: false, v: '유지 중 착지' });
+    } else {
+      const pads = ['H', 'FR', 'FL'].map(k => ({ k, d: Math.hypot(F.pos.x - PTS[k][0], F.pos.z - PTS[k][1]) })).sort((a, b) => a.d - b.d)[0];
+      items.push({ l: '착륙 시간', ok: el <= d.limit, v: el.toFixed(0) + ' / ' + d.limit + '초' });
+      items.push({ l: '착륙 위치', ok: pads.d <= EM_PAD, v: PT_NAME[pads.k].replace(/\(.*\)/, '') + ' ' + pads.d.toFixed(1) + 'm' });
+      if (c.touch) items.push({ l: '착지 충격', ok: c.touch.impact <= TOL.hardLand, v: c.touch.impact.toFixed(1) + 'm/s' });
+    }
+    const g = items.every(i => i.ok) ? 'S' : 'U';
+    this.results.push({ k: c.k, name: d.n, g, items, t: G.t - EX.startT, t0: c.t0 - EX.startT, pos: F.pos.clone(), si: c.step });
+    REC.mark(g === 'S' ? 3 : 4);
+    toast(`<span class="g ${g}">${g}</span><b>돌발상황 · ${d.n}</b><ul>${items.map(i => `<li class="${i.ok ? 'ok' : 'no'}">${i.ok ? '✓' : '✗'} ${i.l} ${i.v}</li>`).join('')}</ul>`, 4200);
+    beep(g === 'S' ? 1320 : 300, 0, .12);
+    this.end(!!o.crash);
+  },
+  end(crashed) {
+    const c = this.cur; this.cur = null; this.lastEnd = G.t; $('emAlert').classList.add('hidden'); renderEmPanel();
+    if (!c) return;
+    if (c.k === 'gps') { F.mode = c.prevMode; F.sats = F.satsSave ?? 14; if (!crashed) toast('GPS 신호 복구 — 위성 14개', 1800); }
+    if (c.k === 'battery' && !crashed) { F.bat = Math.max(F.batSave ?? 100, 60); F.cutT = -1; setTimeout(() => toast('교관: 배터리를 교체했습니다. 이어서 진행하십시오.', 2600), 4300); }
+    if (c.k === 'motor' && !crashed) setTimeout(() => toast('교관: 모터 이상 해제. 이어서 진행하십시오.', 2600), 4300);
+    if (!crashed && EX.active) setTimeout(() => { if (EX.active && !this.cur) EX.enter(); }, c.d.land ? 4500 : 1500);   // 현재 단계를 처음부터 다시
+  },
+  drawAlert() {
+    const c = this.cur; if (!c) return; const d = c.d, el = G.t - c.t0;
+    const left = d.land ? Math.max(0, d.limit - el) : Math.max(0, d.dur - el);
+    const callTxt = c.callT ? '<span class="ok">✓ 구호</span>' : `<span class="no">구호 "${d.call[0]}" ${Math.max(0, EM_CALL_SEC - el).toFixed(0)}초</span>`;
+    const st = d.land ? `가까운 착륙장(H · 좌우 F)에 착륙 · 남은 시간 <b class="num">${left.toFixed(0)}초</b>` : `위치 유지 <b class="num">${Math.hypot(F.pos.x - c.pos.x, F.pos.z - c.pos.z).toFixed(1)}</b>/${d.drift}m · 남은 시간 <b class="num">${left.toFixed(0)}초</b>`;
+    $('emAlert').innerHTML = `<div class="t">⚠ 돌발상황 · ${d.n}</div><div class="s">${d.say}</div><div class="m">${st} · ${callTxt}</div>`;
+  },
+};
+function renderEmPanel() {
+  const on = G.phase === 'flight' && cfg.emg === 'manual';
+  $('tbEm').classList.toggle('hidden', !(G.phase === 'flight' && cfg.emg !== 'off'));
+  if (!on) $('emPanel').classList.add('hidden');
+  $('emPanel').innerHTML = `<h4>교관 돌발상황 <small>(숫자키 5~8)</small></h4>` +
+    Object.entries(EMG).map(([k, d], i) => `<button data-k="${k}" ${EM.cur ? 'disabled' : ''}><b>${i + 5}</b> ${d.n}</button>`).join('') +
+    `<p>${EM.cur ? '진행 중: ' + EM.cur.d.n : (EM.results.length ? '대응 기록 ' + EM.results.map(r => `${r.name} <span class="${r.g}">${r.g}</span>`).join(' · ') : '이륙 후 누르면 즉시 발생합니다.')}</p>`;
+  $('emPanel').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => EM.start(b.dataset.k));
+}
+
+/* =====================================================================
    12. 비행 기록 (디브리핑용)
    ===================================================================== */
 const REC = {
@@ -2301,7 +2451,7 @@ const REC = {
   mark(v) { this.pending = v; },
   tick(dt) {
     this.acc += dt; if (this.acc < .1) return; this.acc = 0;
-    this.s.push({ t: G.t - this.t0, x: F.pos.x, y: F.pos.y, z: F.pos.z, yaw: F.yaw, f: this.f, i: EX.i, e: this.pending || 0 });
+    this.s.push({ t: G.t - this.t0, x: F.pos.x, y: F.pos.y, z: F.pos.z, yaw: F.yaw, f: this.f, i: EX.i, e: this.pending || 0, em: EM.cur ? 1 : 0 });
     this.f = 0; this.pending = 0;
   },
 };
@@ -2351,10 +2501,11 @@ function onHeard(text) {
     if (G.phase === 'inspect') { if (n.includes('이상있') || n.includes('이상발견') || n.includes('불량')) markPart('bad'); else if (n.includes('이상무') || n.includes('이상없')) markPart('ok'); }
     return;
   }
-  if (G.phase === 'flight') EX.heard(text);
+  if (G.phase === 'flight') { if (EM.heard(text)) return; EX.heard(text); }
 }
 function manualCall() {
   if (G.phase === 'walkDrone' || G.phase === 'inspect') { if (!G.pre.called) { G.pre.called = true; G.pre.manual = true; renderCalls(); toast('구호 수동 확인: 비행 전 점검', 1500); } return; }
+  if (G.phase === 'flight' && EM.cur) { EM.heard(EM.cur.d.call[0]); return; }
   const s = EX.cur(); if (G.phase === 'flight' && s?.call) EX.heard(s.call[0]);
 }
 function renderCalls() {
@@ -2415,8 +2566,9 @@ function showHUD(kind) {
   $('toolbar').classList.remove('hidden'); $('callBox').classList.remove('hidden'); $('heard').classList.remove('hidden');
   $('info').classList.toggle('hidden', !(fly && cfg.run === 'practice'));
   $('pre').classList.toggle('hidden', kind !== 'inspect');
+  renderEmPanel();
 }
-function hideHUD() { ['toolbar', 'callBox', 'heard', 'info', 'pre', 'topbar', 'prompt'].forEach(i => $(i).classList.add('hidden')); }
+function hideHUD() { ['toolbar', 'callBox', 'heard', 'info', 'pre', 'topbar', 'prompt', 'emAlert', 'emPanel'].forEach(i => $(i).classList.add('hidden')); }
 let infoT = 0;
 function updateInfo(dt) {
   infoT -= dt; if (infoT > 0 || $('info').classList.contains('hidden')) return; infoT = .15;
@@ -2444,13 +2596,15 @@ function toggleMenu() {
   G.paused = !G.paused; $('menu').classList.toggle('hidden', !G.paused);
   if (G.paused) {
     $('mWindSpd').value = cfg.windSpd; $('mWindV').textContent = cfg.windSpd; $('mWindDir').value = cfg.windDir; $('mWindDV').textContent = cfg.windDir + '°';
-    $('mGust').value = cfg.gust; $('mBg').value = cfg.bg;
+    $('mGust').value = cfg.gust; $('mBg').value = cfg.bg; $('mEmg').value = cfg.emg;
   }
 }
 $('mResume').onclick = toggleMenu;
 $('mWindSpd').oninput = e => { cfg.windSpd = +e.target.value; $('mWindV').textContent = cfg.windSpd; setWind(); };
 $('mWindDir').oninput = e => { cfg.windDir = +e.target.value; $('mWindDV').textContent = cfg.windDir + '°'; setWind(); };
 $('mGust').onchange = e => { cfg.gust = +e.target.value; };
+$('mEmg').onchange = e => { cfg.emg = e.target.value; store.set('cfg', cfg); if (cfg.emg === 'random' && !EM.plan.length) EM.plan = [{ k: Object.keys(EMG)[Math.floor(Math.random() * 4)], at: G.t - EX.startT + 20 + Math.random() * 30 }]; renderEmPanel(); };
+$('tbEm').onclick = () => { if (cfg.emg === 'manual') { $('emPanel').classList.toggle('hidden'); renderEmPanel(); } else toast('무작위 돌발상황 모드입니다. 메뉴(Esc)에서 교관 수동으로 바꿀 수 있습니다.', 2200); };
 $('mBg').onchange = e => { cfg.bg = e.target.value; buildBackground(cfg.bg); store.set('cfg', cfg); };
 $('mRestart').onclick = () => { toggleMenu(); startSession(); };
 $('mHome').onclick = () => { toggleMenu(); goSetup(); };
@@ -2542,7 +2696,7 @@ function analyzeDev() {
   const S = REC.s, segs = IDEAL.segs;
   segs.forEach(g => { g.n = 0; g.maxLat = 0; g.maxAlt = 0; g.pLat = null; g.pAlt = null; g.tLat = 0; g.tAlt = 0; g.lvl = 0; g.sumLat = 0; });
   S.forEach(p => {
-    const g = segs[p.i]; p.dv = null; if (!g || !g.rec || p.y < .15 && g.s.type !== 'stop') return;
+    const g = segs[p.i]; p.dv = null; p.dl = 0; if (!g || !g.rec || p.em || p.y < .15 && g.s.type !== 'stop') return;
     const d = devFrom(p, g), tol = segTol(g); p.dv = d;
     const L = d.lat / tol.lat, A = Math.abs(d.alt) / tol.alt; p.dl = Math.max(L, A) > 1 ? 2 : Math.max(L, A) > .7 ? 1 : 0;
     // 정지·원주 구간 시작 직후 1.5m(채점 엔진의 '출발 여유')는 비교에서 제외
@@ -2618,11 +2772,11 @@ function openDebrief() {
   DB.tether = new THREE.Line(tg, new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: .25, gapSize: .18, transparent: true, opacity: .8, depthTest: false })); DB.grp.add(DB.tether);
   DB.idealY = S.map(p => idealAt(p.t)?.y ?? 0);
   // 결과 요약
-  const all = EX.results, pass = all.length === STEPS.length && all.every(r => r.g === 'S') && preGrade().g === 'S';
+  const all = EX.results, pass = all.length === STEPS.length && all.every(r => r.g === 'S') && preGrade().g === 'S' && EM.results.every(r => r.g === 'S');
   $('dbRes').textContent = pass ? '합격 (전 항목 S)' : (all.length < STEPS.length ? '비행 중단 · 불합격' : '불합격');
   $('dbRes').className = 'res ' + (pass ? 'p' : 'f');
   const sCnt = all.filter(r => r.g === 'S').length;
-  $('dbMeta').textContent = `${cfg.name || '교육생'} · ${AIRCRAFT[cfg.ac].name} · ${BGS[cfg.bg].name} · 바람 ${cfg.windSpd}m/s · ${cfg.run === 'exam' ? '모의시험' : '연습'} · S ${sCnt}/${STEPS.length} · 비행 ${fmtT(DB.T)}`;
+  $('dbMeta').textContent = `${cfg.name || '교육생'} · ${AIRCRAFT[cfg.ac].name} · ${BGS[cfg.bg].name} · 바람 ${cfg.windSpd}m/s · ${cfg.run === 'exam' ? '모의시험' : '연습'} · S ${sCnt}/${STEPS.length}${EM.results.length ? ` · 돌발 ${EM.results.filter(r => r.g === 'S').length}/${EM.results.length}` : ''} · 비행 ${fmtT(DB.T)}`;
   fitDbLayout(); renderDbTable(); frameTop(-12, 12, -42, 24);
   makePins();
   drawAltGraph();
@@ -2668,7 +2822,7 @@ function renderSegTable() {
     + `<div><small>최대 좌우 이탈</small><b class="num">${worst ? worst.maxLat.toFixed(2) : '-'}<i>m</i></b><em>${worst ? worst.s.name : ''}</em></div>`
     + `<div><small>평균 좌우 이탈</small><b class="num">${fl.length ? (fl.reduce((a, g) => a + g.sumLat / g.n, 0) / fl.length).toFixed(2) : '-'}<i>m</i></b></div></div>`;
   h += '<p class="segHint">구간을 누르면 그 구간만 재생합니다. 청록 반투명 기체 = 정답 고스트(기준 속도로 정답 경로 비행), 노랑·빨강 선 = 정답 경로에서 벗어난 거리.</p>';
-  h += segs.map(segRow).join('');
+  h += segs.map(g => segRow(g) + EM.results.filter(r => r.si === g.i).map(r => `<div class="sr em" data-t="${r.t0}"><div class="h"><span>⚠ 돌발상황 · ${r.name}</span><span class="g ${r.g}">${r.g}</span></div><div class="it">${r.items.map(x => `<span class="${x.ok ? '' : 'no'}">${x.ok ? '✓' : '✗'} ${x.l} ${x.v}</span>`).join(' · ')}</div></div>`).join('')).join('');
   const miss = STEPS.slice(segs.length);
   if (miss.length) h += miss.map(s => `<div class="sr st"><div class="h"><span>${s.name}</span><span class="g U">미실시</span></div></div>`).join('');
   return h;
@@ -2698,6 +2852,7 @@ function renderDbTable() {
   if (DB.tab === 'seg') {
     $('dbTable').innerHTML = tabs + renderSegTable();
     $('dbTable').querySelectorAll('.sr[data-seg]').forEach(el => el.onclick = () => playSeg(+el.dataset.seg));
+    $('dbTable').querySelectorAll('.sr.em').forEach(el => el.onclick = () => { clearSeg(); seekDb(+el.dataset.t - 1); DB.play = true; $('dbPlay').textContent = '❚❚ 정지'; });
   } else renderScoreTable(tabs);
   $('dbTable').querySelectorAll('.dbTabs button').forEach(b => b.onclick = () => { DB.tab = b.dataset.tab; DB.curSeg = -2; renderDbTable(); });
 }
@@ -2708,6 +2863,7 @@ function renderScoreTable(tabs) {
   h += '<h4>실기 채점표</h4>' + EX.results.map(row).join('');
   const miss = STEPS.slice(EX.results.length);
   if (miss.length) h += miss.map(s => `<div class="sr"><div class="h"><span>${s.name}</span><span class="g U">미실시</span></div></div>`).join('');
+  if (EM.results.length) h += '<h4>돌발상황 대응</h4>' + EM.results.map(r => `<div class="sr" data-t="${r.t0 + 2}"><div class="h"><span>⚠ ${r.name}</span><span class="g ${r.g}">${r.g}</span></div><div class="it">${r.items.map(x => `<span class="${x.ok ? '' : 'no'}">${x.ok ? '✓' : '✗'} ${x.l} ${x.v}</span>`).join(' · ')}</div></div>`).join('');
   if (EX.faults.length) h += '<h4>실수 기록</h4>' + EX.faults.map(f => `<div class="sr" data-t="${f.t}"><div class="h"><span style="color:var(--warn)">${f.text}</span><span class="num" style="font-size:12px;color:var(--dim)">${fmtT(f.t)}</span></div></div>`).join('');
   $('dbTable').innerHTML = h;
   $('dbTable').querySelectorAll('.sr').forEach(el => el.onclick = () => {
@@ -2723,6 +2879,9 @@ function makePins() {
     $('pins').appendChild(el); pinEls.push({ el, p: r.pos.clone(), si }); });
   EX.faults.forEach(f => { const el = document.createElement('div'); el.className = 'pin F'; el.innerHTML = `<span>${f.text.split(':').pop().trim()}</span><i></i>`;
     el.onclick = () => { seekDb(f.t - 2); toast(`<b>${f.text}</b><br>${fmtT(f.t)} 지점`, 3000); }; $('pins').appendChild(el); pinEls.push({ el, p: f.pos.clone(), si: f.si }); });
+  EM.results.forEach(r => { const el = document.createElement('div'); el.className = 'pin ' + r.g; el.innerHTML = `<span>⚠ ${r.name} ${r.g}</span><i></i>`;
+    el.onclick = () => { seekDb(r.t0 - 1); toast(`<span class="g ${r.g}">${r.g}</span><b>돌발상황 · ${r.name}</b><ul>${r.items.map(i => `<li class="${i.ok ? 'ok' : 'no'}">${i.ok ? '✓' : '✗'} ${i.l} ${i.v}</li>`).join('')}</ul>`, 5000); };
+    $('pins').appendChild(el); pinEls.push({ el, p: r.pos.clone(), si: r.si }); });
   // 구간별 최대 이탈 지점 (허용오차 초과만)
   IDEAL.segs.forEach(g => {
     if (!g.rec || SEG_STATIC[g.s.type] || !g.n) return; const tol = segTol(g);
@@ -2763,7 +2922,7 @@ function sampleAt(t) {
   const S = REC.s; if (!S.length) return null; let lo = 0, hi = S.length - 1;
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m].t < t) lo = m; else hi = m; }
   const a = S[lo], b = S[hi], k = b.t > a.t ? clamp((t - a.t) / (b.t - a.t), 0, 1) : 0;
-  return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), z: lerp(a.z, b.z, k), yaw: a.yaw + wrapPi(b.yaw - a.yaw) * k, i: (k < .5 ? a : b).i };
+  return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), z: lerp(a.z, b.z, k), yaw: a.yaw + wrapPi(b.yaw - a.yaw) * k, i: (k < .5 ? a : b).i, em: (k < .5 ? a : b).em };
 }
 function updateDebrief(dt) {
   const segEnd = DB.seg >= 0 ? (IDEAL.segs[DB.seg]?.t1 ?? DB.T) : DB.T;
@@ -2772,12 +2931,13 @@ function updateDebrief(dt) {
   const s = sampleAt(DB.t);
   if (s && DB.me) { DB.me.position.set(s.x, s.y, s.z); DB.me.rotation.set(0, s.yaw, 0); }
   // 정답 고스트 · 간격선 · 현재 이탈 수치
-  const gp = idealAt(DB.t), sg = s ? IDEAL.segs[s.i] : null;
+  const gp = s?.em ? null : idealAt(DB.t), sg = s ? IDEAL.segs[s.i] : null;     // 돌발상황 중에는 고스트 숨김
   if (DB.ideal) { DB.ideal.visible = !!gp && DB.showGhost; if (gp) { DB.ideal.position.set(gp.x, gp.y, gp.z); DB.ideal.rotation.set(0, gp.yaw, 0); } }
   if (DB.idealLine) DB.idealLine.visible = DB.showGhost;
   if (DB.devLines) DB.devLines.visible = DB.showDev;
   if (DB.tether) { DB.tether.visible = !!(s && gp && DB.showGhost); if (DB.tether.visible) { const a = DB.tether.geometry.attributes.position; a.setXYZ(0, s.x, s.y + .3, s.z); a.setXYZ(1, gp.x, gp.y + .3, gp.z); a.needsUpdate = true; DB.tether.computeLineDistances(); } }
-  if (s && sg && sg.rec) {
+  if (s?.em) $('dbNow').innerHTML = '<b style="color:var(--bad)">⚠ 돌발상황 대응 중</b> · 구간 이탈 비교에서 제외';
+  else if (s && sg && sg.rec) {
     const d = devFrom(s, sg), tol = segTol(sg), gap = gp ? Math.hypot(s.x - gp.x, s.y - gp.y, s.z - gp.z) : 0;
     const lc = d.lat > tol.lat ? 'b' : d.lat > tol.lat * .7 ? 'w' : 'o', ac = Math.abs(d.alt) > tol.alt ? 'b' : Math.abs(d.alt) > tol.alt * .7 ? 'w' : 'o';
     $('dbNow').innerHTML = `<b>${sg.i + 1}. ${sg.s.name}</b> · 좌우 <span class="num ${lc}">${d.lat.toFixed(2)}m</span> · 고도 <span class="num ${ac}">${d.alt >= 0 ? '+' : '−'}${Math.abs(d.alt).toFixed(2)}m</span>` + (DB.showGhost ? ` · 고스트와 <span class="num">${gap.toFixed(1)}m</span>` : '');
@@ -2824,6 +2984,7 @@ const CAT_OF = l => /충격/.test(l) ? '착지 충격' : /고도/.test(l) ? '고
   /경로|반경/.test(l) ? '경로 유지' : /멈춤/.test(l) ? '멈춤·머뭇거림' : /구호/.test(l) ? '구호' : /유지/.test(l) ? '정지 시간' :
   /자세모드|모드/.test(l) ? '자세모드(ATTI)' : /제한시간/.test(l) ? '비상 대응 속도' : /추락/.test(l) ? '추락' : '기타';
 const COACH = {
+  '돌발상황 대응': { why: '교관 돌발상황(돌풍·GPS 상실·모터 이상·배터리 경고)에서 구호·위치유지·비상착륙 실패', rx: '교관 수동 모드로 한 가지 상황씩 반복: ① 상황 인지 즉시 "비상" 구호 ② 가장 가까운 착륙장 판단(H·좌우 F) ③ 고도부터 낮추며 접근. GPS 상실은 무풍 ATTI 호버링 연습이 선행' },
   '고도 유지': { why: '정지·이동 중 기준 고도(±0.5m)를 벗어남', rx: '스로틀을 가운데에 두는 습관 → 무풍·GPS에서 호버링 5초 × 10회, 이후 직진/후진 비행 중 고도계 보지 않고 꼬깔 높이 기준으로 유지 연습' },
   '정지 위치': { why: '정지 지점 반경 1m 밖에서 멈추거나 정지 중 흘러감', rx: '목표 3m 전부터 감속 → 반대 타각으로 제동 후 미세 수정. 연습 모드 목표 링을 켜고 A·D·E 정지 반복, 익숙해지면 모의시험으로' },
   '기수 방향': { why: '기수가 15° 이상 틀어짐 (특히 원주비행 러더턴)', rx: '원주비행은 "러더 먼저, 에일러론 보조" 리듬 연습. 0.5배속 리플레이로 기수 꺾이는 구간 확인 후, 무풍 → 2m/s → 4m/s 순서로 반복' },
@@ -2848,7 +3009,8 @@ function saveRun(pass) {
   const run = { name: cfg.name || '교육생', ts: d.getTime(), day: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
     ac: cfg.ac, bg: cfg.bg, wind: cfg.windSpd, gust: cfg.gust, run: cfg.run, dur: Math.round(DB.T), pass,
     score: Math.round(okItems / Math.max(1, allItems) * 100), sCnt: EX.results.filter(r => r.g === 'S').length, n: STEPS.length,
-    pre: { g: pre.g, miss: pre.items.filter(i => !i.ok).map(i => i.l + ':' + i.v) }, steps, faults: EX.faults.length };
+    pre: { g: pre.g, miss: pre.items.filter(i => !i.ok).map(i => i.l + ':' + i.v) }, steps, faults: EX.faults.filter(f => !f.em).length,
+    em: EM.results.map(r => ({ k: r.k, g: r.g, miss: r.items.filter(i => !i.ok).map(i => i.l) })) };
   const runs = store.get('runs', []); runs.push(run); store.set('runs', runs.slice(-2000));
 }
 function analyze(name) {
@@ -2865,12 +3027,14 @@ function analyze(name) {
     const w = .5 + (i + 1) / total;   // 최근일수록 가중
     r.steps.forEach(s => s.miss.forEach(m => { if (m === '미실시') return; const c = CAT_OF(m); cat[c] = (cat[c] || 0) + w; }));
     if (r.pre.g === 'U') cat['비행 전 점검'] = (cat['비행 전 점검'] || 0) + w;
+    (r.em || []).forEach(e => { if (e.g === 'U') cat['돌발상황 대응'] = (cat['돌발상황 대응'] || 0) + w; });
   });
   // 바람 조건별 점수
   const windy = runs.filter(r => r.wind >= 4), calm = runs.filter(r => r.wind < 4);
   const avg = a => a.length ? Math.round(a.reduce((s, r) => s + r.score, 0) / a.length) : null;
   const last7 = runs.filter(r => r.ts > Date.now() - 7 * 864e5), prev7 = runs.filter(r => r.ts <= Date.now() - 7 * 864e5 && r.ts > Date.now() - 14 * 864e5);
   return { runs, days, stepStat, cat, windAvg: avg(windy), calmAvg: avg(calm), avg7: avg(last7), avgPrev7: avg(prev7),
+    em: (() => { const a = runs.flatMap(r => r.em || []); return a.length ? { n: a.length, ok: a.filter(e => e.g === 'S').length } : null; })(),
     passRate: runs.length ? Math.round(runs.filter(r => r.pass).length / runs.length * 100) : 0, best: runs.length ? Math.max(...runs.map(r => r.score)) : 0 };
 }
 function coachText(A) {
@@ -2918,7 +3082,7 @@ function renderCoach(name) {
   B.innerHTML = `
   <div class="kpis">
     ${kpi('오늘 평균 점수', lastDay.avg + '점', diff != null ? `<em class="${diff >= 0 ? 'up' : 'dn'}">${diff >= 0 ? '▲' : '▼'} ${Math.abs(diff)} (전일)</em>` : '')}
-    ${kpi('최고 점수', A.best + '점')}${kpi('총 비행', A.runs.length + '회')}${kpi('합격률', A.passRate + '%')}${kpi('훈련 일수', A.days.length + '일')}
+    ${kpi('최고 점수', A.best + '점')}${kpi('총 비행', A.runs.length + '회')}${kpi('합격률', A.passRate + '%')}${kpi('훈련 일수', A.days.length + '일')}${A.em ? kpi('돌발상황 대응', Math.round(A.em.ok / A.em.n * 100) + '%', `<em>${A.em.ok}/${A.em.n}회 성공</em>`) : ''}
   </div>
   <div class="cgrid">
     <div class="panel"><h3>일별 시뮬레이션 점수 (평균)</h3><canvas id="dayChart"></canvas></div>
@@ -3002,7 +3166,7 @@ const wiz = {
     $('wizPrev').style.visibility = n ? 'visible' : 'hidden';
     $('wizNext').textContent = n === 4 ? '훈련 시작 ▶' : '다음';
     if (n === 0) { $('inName').value = cfg.name || ''; renderRecs(); setTimeout(() => $('inName').focus(), 50); }
-    if (n === 4) { drawDial(); $('windV').textContent = cfg.windSpd.toFixed(1); $('inWind').value = cfg.windSpd; $('inGust').value = cfg.gust; setSeg('segRun', cfg.run); runDesc(); }
+    if (n === 4) { drawDial(); $('windV').textContent = cfg.windSpd.toFixed(1); $('inWind').value = cfg.windSpd; $('inGust').value = cfg.gust; setSeg('segRun', cfg.run); runDesc(); $('inEmg').value = cfg.emg || 'off'; }
   },
   next() {
     if (this.s === 0) { const n = $('inName').value.trim(); if (!n) { $('inName').focus(); $('inName').placeholder = '이름을 입력하세요'; return; } cfg.name = n; }
@@ -3053,6 +3217,7 @@ $('windDial').onclick = e => { const r = e.target.getBoundingClientRect(), x = e
   cfg.windDir = (Math.round(((deg(Math.atan2(x, -y)) + 360) % 360) / 15) * 15) % 360; drawDial(); };
 $('inWind').oninput = e => { cfg.windSpd = +e.target.value; $('windV').textContent = cfg.windSpd.toFixed(1); drawDial(); };
 $('inGust').onchange = e => { cfg.gust = +e.target.value; };
+$('inEmg').onchange = e => { cfg.emg = e.target.value; };
 $('wCalm').onclick = () => { cfg.windSpd = 0; $('inWind').value = 0; $('windV').textContent = '0.0'; drawDial(); };
 $('wCross').onclick = () => { cfg.windDir = 90; cfg.windSpd = 4; $('inWind').value = 4; $('windV').textContent = '4.0'; drawDial(); };
 $('wHead').onclick = () => { cfg.windDir = 0; cfg.windSpd = 3; $('inWind').value = 3; $('windV').textContent = '3.0'; drawDial(); };
@@ -3152,7 +3317,7 @@ buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg };
+window.SKY = { cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG };
 </script>
 </body>
 </html>
