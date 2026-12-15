@@ -43,10 +43,22 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 #callList li .m{width:16px;text-align:center}
 #callList li.done{color:var(--ink)} #callList li.done .m{color:var(--ok)}
 #callList li.fail{color:var(--bad)} #callList li.cur{color:#fff;font-weight:700}
-#heard{position:fixed;left:14px;bottom:76px;max-width:46vw;font-size:13px;color:var(--dim);z-index:5;background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+#heard{position:fixed;left:14px;bottom:86px;max-width:46vw;font-size:13px;color:var(--dim);z-index:5;background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 #heard b{color:var(--ink);font-weight:600}
 #info{position:fixed;right:14px;top:14px;width:210px;padding:10px 12px;border-radius:12px;background:var(--glass);border:1px solid var(--line);z-index:5;font-size:13px;line-height:1.75}
-#info .row{display:flex;justify-content:space-between}
+#info .row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+#info .ih{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--dim);margin:-2px 0 3px} #hudGear{padding:2px 8px;font-size:11.5px;border-radius:7px}
+#info{width:auto!important;min-width:210px} #info .row small{color:var(--dim);font-size:11px;margin-left:3px}
+#info .row.big .num{font-size:15px;font-weight:700} #info.bigtxt{font-size:16px} #info.bigtxt .row.big .num{font-size:20px}
+#info b.ok{color:var(--ok)} #info b.warn{color:#ffc531} #info b.bad{color:var(--bad)}
+#info i.bb{display:inline-block;width:46px;height:8px;border-radius:3px;background:rgba(255,255,255,.15);margin-right:6px;vertical-align:middle;overflow:hidden}
+#info i.bb i{display:block;height:100%} #info i.bb i.ok{background:var(--ok)} #info i.bb i.warn{background:#ffc531} #info i.bb i.bad{background:var(--bad)}
+#info i.wa{display:inline-block;font-style:normal;margin-right:5px;color:#9fd0ff}
+#hudCfg{position:fixed;right:14px;top:14px;z-index:8;width:300px;max-height:calc(100% - 110px);overflow:auto;padding:12px 14px;border-radius:14px;background:var(--glass2);border:1px solid var(--line);font-size:13px}
+#hudCfg .hh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px} #hudCfg .hh button{padding:2px 8px}
+#hudCfg .its{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-bottom:10px} #hudCfg label{display:flex;gap:6px;align-items:center;cursor:pointer}
+#hudCfg .u{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap} #hudCfg .u>span{width:64px;color:var(--dim)}
+#hudCfg .seg{display:flex;gap:4px} #hudCfg .seg button,#hudCfg .u>button{padding:3px 9px;font-size:12px;border-radius:7px} #hudCfg .seg button.on{background:var(--cone);color:#111}
 #info .row span:first-child{color:var(--dim)}
 #toast{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:6;min-width:280px;max-width:min(560px,92vw);padding:12px 16px;border-radius:12px;
   background:var(--glass2);border:1px solid var(--line);font-size:14px;line-height:1.6;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -55,7 +67,7 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 #toast .S{color:var(--ok)} #toast .U{color:var(--bad)}
 #toast ul{list-style:none;margin-top:4px;display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;font-size:13px}
 #toast li.no{color:var(--bad)} #toast li.ok{color:var(--dim)}
-#prompt{position:fixed;left:50%;bottom:82px;transform:translateX(-50%);z-index:5;padding:9px 16px;border-radius:10px;background:var(--glass);border:1px solid var(--line);font-size:14px;max-width:92vw;text-align:center}
+#prompt{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:5;padding:9px 16px;border-radius:10px;background:var(--glass);border:1px solid var(--line);font-size:14px;max-width:92vw;text-align:center}
 #prompt kbd{font-family:var(--mono);background:rgba(255,255,255,.12);border-radius:5px;padding:1px 6px;font-size:12px}
 
 /* ---------- 교관 돌발상황 ---------- */
@@ -68,6 +80,8 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 #emPanel p{font-size:11.5px;color:var(--dim);line-height:1.5} #emPanel .S{color:var(--ok)} #emPanel .U{color:var(--bad)}
 #toolbar button#tbEm svg{stroke:#ff8a7d}
 /* ---------- 하단 툴바 (참고 화면 스타일) ---------- */
+#toolbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:auto!important;width:auto!important;min-width:44px;min-height:42px;padding-left:4px!important;padding-right:4px!important;padding-top:4px!important;padding-bottom:3px!important} #toolbar button::after{content:attr(data-l);font-size:10px;line-height:1;color:var(--dim);white-space:nowrap} #toolbar button.on::after{color:inherit}
+@media (max-width:560px){#toolbar button::after{display:none}}
 #toolbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:6px;padding:7px 10px;border-radius:16px;background:rgba(28,30,30,.86);z-index:7}
 #toolbar button{width:40px;height:40px;padding:0;border-radius:10px;background:transparent;border:none;font-size:18px;display:flex;align-items:center;justify-content:center}
 #toolbar button:hover{background:rgba(255,255,255,.12)}
@@ -77,6 +91,14 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 
 /* ---------- 비행 전 점검 패널 ---------- */
 #pre{position:fixed;right:14px;top:14px;width:300px;max-height:calc(100% - 110px);overflow:auto;padding:14px;border-radius:14px;background:var(--glass2);border:1px solid var(--line);z-index:6}
+#pre.min{width:auto;padding:0;background:none;border:none;overflow:visible} #pre.min>*:not(#preMin){display:none}
+#preMin{float:right;padding:3px 9px;font-size:12px;border-radius:8px;margin:-2px -2px 4px 6px} #pre.min #preMin{float:none;margin:0;padding:8px 12px;font-size:13px;background:var(--glass2);border:1px solid var(--line)}
+#pickTip{position:fixed;z-index:9;pointer-events:none;background:rgba(10,12,14,.85);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:12.5px;white-space:nowrap}
+#inspPad{position:fixed;left:14px;top:50%;transform:translateY(-50%);z-index:6;padding:10px;border-radius:14px;background:var(--glass2);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px;align-items:center;width:132px}
+#inspPad .t{font-size:12px;color:var(--dim)} #inspPad .g{display:grid;grid-template-columns:repeat(3,34px);gap:4px} #inspPad .z{display:flex;gap:6px}
+#inspPad button{width:34px;height:34px;padding:0;border-radius:9px;font-size:14px} #inspPad .z button{width:52px}
+#inspPad small{font-size:10.5px;color:var(--dim);text-align:center;line-height:1.45}
+@media (max-width:760px){#inspPad{top:auto;bottom:140px;transform:none;width:auto}#inspPad small,#inspPad .t{display:none}}
 #pre h3{font-size:15px;margin-bottom:2px} #pre p{font-size:12.5px;color:var(--dim);line-height:1.55}
 #partList{list-style:none;margin:10px 0;display:grid;gap:4px}
 #partList li{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:9px;border:1px solid var(--line);cursor:pointer;font-size:14px}
@@ -159,6 +181,8 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 #dbCtl label.tg{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--dim);cursor:pointer;white-space:nowrap}
 #dbCtl label.tg input{accent-color:#5cf0ff}
 #dbNowRow{display:flex;gap:14px;align-items:center;font-size:12.5px;color:var(--dim);min-height:22px;flex-wrap:wrap}
+#dbPipBox{position:fixed;z-index:4;border:2px solid rgba(255,255,255,.75);border-radius:10px;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.45)}#dbPipLbl{position:absolute;left:6px;top:6px;font-size:11.5px;background:rgba(0,0,0,.6);padding:2px 7px;border-radius:6px}
+#dbCone .num.o{color:var(--ok)}#dbCone .num.w{color:#ffc531}#dbCone .num.b{color:var(--bad)}
 #dbNowRow b{color:var(--ink)} #dbSeg{color:#5cf0ff} #dbSeg button{padding:2px 8px;font-size:12px;border-radius:7px;margin-left:4px}
 .o{color:var(--ok)} .w{color:var(--warn)} .b{color:var(--bad)}
 .dbTabs{display:flex;gap:4px;margin:-12px -12px 8px;position:sticky;top:-12px;background:#141e21;padding:12px 12px 8px;z-index:1;border-bottom:1px solid var(--line)}
@@ -186,7 +210,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 .legend{font-size:12px;color:var(--dim);display:flex;gap:12px;flex-wrap:wrap}
 .legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:4px}
 @media (max-width:760px){#dbTable{left:14px;right:14px;width:auto;top:auto;bottom:224px;max-height:34vh}#callBox{width:200px}#info{width:180px}}
-#coach{z-index:25}
+#coach{z-index:25} button.rpl{padding:3px 10px;font-size:12px;border-radius:7px} button.rpl:disabled{opacity:.45}
 #coach .wiz{width:min(1080px,100%)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
 .kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -214,7 +238,8 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 <!-- 비행 HUD -->
 <div id="topbar" class="hidden"><div class="step" id="tbStep">STEP</div><div class="say" id="tbSay">—</div></div>
 <div id="callBox" class="hidden"><h4>구호 · 진행 체크</h4><ul id="callList"></ul></div>
-<div id="info" class="hidden"></div>
+<div id="info" class="hidden"><div class="ih"><span>계기</span><button id="hudGear" title="표시 항목 고르기 (I 키: 계기 숨기기)" aria-label="계기 표시 항목 설정">⚙ 항목</button></div><div id="infoRows"></div></div>
+<div id="hudCfg" class="hidden"></div>
 <div id="heard" class="hidden">🎤 <span id="heardTxt">마이크 꺼짐 — <b>V</b> 키로 켜기</span></div>
 <div id="toast"></div>
 <div id="tags"></div>
@@ -247,6 +272,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 
 <!-- 비행 전 점검 -->
 <div id="pre" class="hidden">
+  <button id="preMin" title="점검표 접기/펼치기" aria-label="점검표 접기">접기 ▸</button>
   <h3>비행 전 점검</h3>
   <p id="preDesc">부품을 눌러 확대한 뒤 드래그로 돌려보며 이상 여부를 확인하세요. 휠 또는 툴바로 확대/축소합니다.</p>
   <ul id="partList"></ul>
@@ -269,12 +295,14 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
       <span class="num" id="dbClock">00:00</span>
       <label class="tg" title="정답 경로를 기준 속도로 나는 반투명 기체"><input type="checkbox" id="dbGhost" checked>고스트</label>
       <label class="tg" title="정답 경로에서 벗어난 거리(노랑·빨강 선)"><input type="checkbox" id="dbDev" checked>이탈선</label>
-      <select id="dbView" aria-label="시점"><option value="top">하늘 시점</option><option value="pilot">조종자 시점</option><option value="chase">추적 시점</option><option value="cine">자동 연출</option></select>
+      <select id="dbView" aria-label="시점"><option value="top">하늘 시점(전체)</option><option value="cone">꼬깔 정밀(위에서)</option><option value="pilot">조종자 시점</option><option value="free">자유 시점</option><option value="chase">추적 시점</option><option value="cine">자동 연출</option></select>
+      <label class="tg hidden" id="dbFollowL" title="끄면 Shift·오른쪽 드래그로 원하는 곳을 고정해서 볼 수 있습니다"><input type="checkbox" id="dbFollow" checked>기체 따라가기</label>
+      <label class="tg" title="큰 화면과 다른 시점을 왼쪽 아래 작은 화면으로 함께 봅니다"><input type="checkbox" id="dbPip">작은 화면</label>
       <button id="dbRetry">다시 비행</button>
       <button id="dbHome">처음 화면</button>
       <button id="dbCoach">📊 분석 리포트</button>
     </div>
-    <div id="dbNowRow"><span id="dbSeg" class="hidden">구간 재생: <b id="dbSegName"></b> <button id="dbSegX" aria-label="전체 보기">전체 보기</button></span><span id="dbNow"></span></div>
+    <div id="dbNowRow"><span id="dbSeg" class="hidden">구간 재생: <b id="dbSegName"></b> <button id="dbSegX" aria-label="전체 보기">전체 보기</button></span><span id="dbNow"></span><span id="dbCone"></span></div>
     <canvas id="altGraph"></canvas>
   </div>
 </div>
@@ -312,12 +340,20 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
   </div>
 </div>
 <div id="dayTip"></div>
+<div id="pickTip" class="hidden"></div>
+<div id="inspPad" class="hidden" aria-label="점검 시점 조절">
+  <div class="t">시점 조절</div>
+  <div class="g"><i></i><button data-a="u" title="위에서 보기">▲</button><i></i><button data-a="l" title="왼쪽으로 돌기">◀</button><button data-a="home" title="선택한 부품으로">⌂</button><button data-a="r" title="오른쪽으로 돌기">▶</button><i></i><button data-a="d" title="아래에서 보기">▼</button><i></i></div>
+  <div class="z"><button data-a="out" title="축소">－</button><button data-a="in" title="확대">＋</button></div>
+  <small>드래그 회전 · 휠 확대<br><kbd>Shift</kbd>+드래그 이동</small>
+</div>
+<div id="dbPipBox" class="hidden" role="button" tabindex="0"><span id="dbPipLbl"></span></div>
 
 <!-- 시작 마법사 -->
 <div id="setup" class="screen">
   <div class="wiz">
     <div class="brand">SKY<i>DRILL</i></div>
-    <div class="sub">무인멀티콥터 1종 실기 훈련 시뮬레이터 · 체험판 v0.1 · <a href="index.html" style="color:var(--cone)">홈으로</a></div>
+    <div class="sub">무인멀티콥터 1종 실기 훈련 시뮬레이터 · 체험판 v0.4 · <a href="index.html" style="color:var(--cone)">홈으로</a></div>
     <ol class="steps" id="wizSteps"><li>① 로그인</li><li>② 조종기</li><li>③ 기체</li><li>④ 배경</li><li>⑤ 바람·모드</li></ol>
 
     <section data-s="0">
@@ -326,7 +362,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
       <label class="f" for="inName">이름</label>
       <input type="text" id="inName" placeholder="예: 문석훈" maxlength="20" autocomplete="off">
       <div id="recList"></div>
-      <button id="btnCoach" style="margin-top:12px">📊 교관용 교육생 분석 리포트</button>
+      <button id="btnCoach" style="margin-top:12px">📊 교관용 교육생 분석 리포트</button> <button id="btnReplays" style="margin-top:12px">📼 저장된 비행 다시보기</button>
     </section>
 
     <section data-s="1" class="hidden">
@@ -1477,7 +1513,7 @@ function fixDefect(k) {
 /* =====================================================================
    6. 상태
    ===================================================================== */
-const cfg = { name: '', ac: 'big', bg: 'grass', windDir: 90, windSpd: 2, gust: 1, run: 'practice', emg: 'off', tod: 'day', wx: 'clear', tassel: 'silver', stickMode: 2, keySens: .65, gfx: 'high' };
+const cfg = { name: '', ac: 'big', bg: 'grass', windDir: 90, windSpd: 2, gust: 1, run: 'practice', emg: 'off', tod: 'day', wx: 'clear', tassel: 'silver', hud: null, altU: 'm', spdU: 'ms', hudBig: false, stickMode: 2, keySens: .65, gfx: 'high' };
 Object.assign(cfg, store.get('cfg', {}));
 const wind = { cur: new V3(), base: new V3(), t: 0 };
 function setWind() {
@@ -1501,7 +1537,7 @@ const F = {             // 비행 상태
    ===================================================================== */
 const keys = {};
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return;
+  if (e.target.tagName === 'INPUT' && !['checkbox', 'radio'].includes(e.target.type)) return;   // 체크박스에 초점이 남아도 단축키 동작
   keys[e.code] = true;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
   onKey(e.code);
@@ -1538,20 +1574,29 @@ function updateSticks(dt) {
 // 마우스 드래그로 시점 / 점검 궤도
 let drag = null;
 renderer.domElement.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; renderer.domElement.setPointerCapture(e.pointerId); });
+let hoverT = 0;
 renderer.domElement.addEventListener('pointermove', e => {
+  if (!drag && G.phase === 'inspect' && G.insp && performance.now() - hoverT > 70) {
+    hoverT = performance.now(); const r = pickAt(e.clientX, e.clientY), tip = $('pickTip');
+    tip.classList.toggle('hidden', !r); renderer.domElement.style.cursor = r ? 'pointer' : '';
+    if (r) { tip.textContent = partLabel(r); tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 12 + 'px'; }
+  }
   if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
-  if (G.phase === 'inspect' && G.insp) { G.insp.yaw -= dx * .008; G.insp.pitch = clamp(G.insp.pitch + dy * .006, -.2, 1.35); }
-  else if (G.phase === 'debrief') { DB.orbit(dx, dy); }
+  if ((G.phase === 'inspect' || G.phase === 'battery' || G.phase === 'tx') && G.insp) { $('pickTip').classList.add('hidden');
+    if (e.shiftKey || (e.buttons & 2)) inspPan(dx, dy); else { G.insp.yaw -= dx * .008; G.insp.pitch = clamp(G.insp.pitch + dy * .006, -.35, 1.45); } }
+  else if (G.phase === 'debrief') { DB.orbit(dx, dy, e.shiftKey || (e.buttons & 2)); }
   else { G.walk.yaw -= dx * .004; G.walk.pitch = clamp(G.walk.pitch - dy * .004, -1.2, 1.2); G.lookIdle = 0; }
 });
+renderer.domElement.addEventListener('pointerleave', () => $('pickTip').classList.add('hidden'));
 renderer.domElement.addEventListener('pointerup', e => {
   if (drag && drag.moved < 5 && G.phase === 'inspect') pickPart(e);
   if (drag && drag.moved < 5 && G.phase === 'battery') pickBattery(e);
   if (drag && drag.moved < 5 && G.phase === 'tx') pickTx(e);
   drag = null;
 });
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 renderer.domElement.addEventListener('wheel', e => {
-  if (G.phase === 'inspect' && G.insp) G.insp.dist = clamp(G.insp.dist * (e.deltaY > 0 ? 1.1 : .9), .25, 4);
+  if ((G.phase === 'inspect' || G.phase === 'battery' || G.phase === 'tx') && G.insp) inspZoom(e.deltaY > 0 ? 1.07 : .935);
   else if (G.phase === 'debrief') DB.zoom(e.deltaY > 0 ? 1.1 : .9);
   else zoomBy(e.deltaY > 0 ? 1 : -1);
 }, { passive: true });
@@ -1559,9 +1604,20 @@ renderer.domElement.addEventListener('wheel', e => {
 function onKey(code) {
   if (G.phase === 'setup') return;
   if (code === 'Escape') { toggleMenu(); return; }
+  if ((G.phase === 'inspect' || G.phase === 'battery' || G.phase === 'tx') && G.insp) {
+    const a = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', Equal: 'in', NumpadAdd: 'in', KeyE: 'in', Minus: 'out', NumpadSubtract: 'out', KeyQ: 'out', KeyH: 'home' }[code]; if (a) inspBtn(a);
+  }
+  if (G.phase === 'debrief') {
+    if (code === 'Space') $('dbPlay').click();
+    if (code === 'ArrowLeft' || code === 'ArrowRight') { const st = keys.ShiftLeft || keys.ShiftRight ? .1 : 1; DB.play = false; $('dbPlay').textContent = '▶ 재생'; seekDb(DB.t + (code === 'ArrowLeft' ? -st : st)); }
+    const vk = { Digit1: 'top', Digit2: 'cone', Digit3: 'pilot', Digit4: 'free', Digit5: 'chase', Digit6: 'cine' }[code]; if (vk) setDbView(vk);
+    if (code === 'KeyP') { DB.pip = !DB.pip; $('dbPip').checked = DB.pip; }
+    return;
+  }
   if (code === 'KeyV') toggleMic();
   if (code === 'KeyC') manualCall();
   if (code === 'KeyT') setTrack(!G.track);
+  if (code === 'KeyI' && G.phase === 'flight' && cfg.run === 'practice') { const h = $('info').classList.toggle('hidden'); if (h) $('hudCfg').classList.add('hidden'); toast(h ? '계기 숨김 (I 키로 다시 표시)' : '계기 표시', 1200); }
   if (code === 'KeyK' && G.phase === 'flight') { const ks = Object.keys(CAMS); setFlightCam(ks[(ks.indexOf(G.cam || 'pilot') + 1) % ks.length]); }
   if (code === 'Tab' && G.phase === 'flight' && !pad) {
     if (cfg.run === 'exam') { toast('모의시험에서는 조종자 위치가 고정됩니다.'); return; }
@@ -1670,22 +1726,36 @@ function batteryStage() {
   const f = partFocus('battery'); G.insp.focus.copy(f.p); G.insp.dist = 1.4; G.insp.pitch = .55;
   setTop('배터리 결합', '배터리를 기체에 결합하십시오. 전원은 결합 후 연결합니다.');
 }
-function pickPart(e) {
-  _m.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(_m, camera);
-  const hit = ray.intersectObjects([drone.g, battery.g], true)[0]; if (!hit) return;
-  let o = hit.object, k = null;
-  const P = drone.parts;
-  const inG = (grp) => { let x = o; while (x) { if (x === grp) return true; x = x.parent; } return false; };
+// 클릭한 물체 → 부품(k, i). 점검표에서 고른 부품 종류를 우선 — 앞에 다른 부품이 살짝 겹쳐도 원하는 부품이 눌림
+function partOfObj(o) {
+  const P = drone.parts, inG = grp => { let x = o; while (x) { if (x === grp) return true; x = x.parent; } return false; };
   let i = 0;
-  if (inG(battery.g)) k = 'battery';
-  else if ((i = P.prop.findIndex(p => inG(p.g))) >= 0) k = 'prop';
-  else if ((i = P.motor.findIndex(m => inG(m.g))) >= 0) k = 'motor';
-  else if (inG(P.gps.g)) { k = 'gps'; i = 0; }
-  else if ((i = P.skid.findIndex(s => inG(s.g))) >= 0) k = 'skid';
-  else if ((i = P.arm.findIndex(a => inG(a.g))) >= 0) k = 'arm';
-  else { k = 'frame'; i = 0; }
-  doCheck(k, i);
+  if (inG(battery.g)) return { k: 'battery', i: 0 };
+  if ((i = P.prop.findIndex(p => inG(p.g))) >= 0) return { k: 'prop', i };
+  if ((i = P.motor.findIndex(m => inG(m.g))) >= 0) return { k: 'motor', i };
+  if (inG(P.gps.g)) return { k: 'gps', i: 0 };
+  if ((i = P.skid.findIndex(s => inG(s.g))) >= 0) return { k: 'skid', i };
+  if ((i = P.arm.findIndex(a => inG(a.g))) >= 0) return { k: 'arm', i };
+  return { k: 'frame', i: 0 };
 }
+function pickAt(cx, cy) {
+  _m.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); ray.setFromCamera(_m, camera);
+  const want = PARTS[G.insp?.cat]?.k;
+  const hits = ray.intersectObjects([drone.g, battery.g], true).filter(h => !h.object.userData.pickProxy || want === 'prop');
+  if (!hits.length) return null;
+  const d0 = hits[0].distance;
+  for (const h of hits) { if (h.distance > d0 + Math.max(.3, drone.ac.armLen * .4)) break; const r = partOfObj(h.object); if (r.k === want) return r; }
+  return partOfObj(hits[0].object);
+}
+function pickPart(e) {
+  const r = pickAt(e.clientX, e.clientY); if (!r) return;
+  doCheck(r.k, r.i);
+}
+function addPickProxies() {   // 얇은 프롭 날 대신 회전면 전체를 클릭 영역으로(프로펠러 점검 중에만 사용)
+  drone.parts.prop.forEach(p => { if (p.g.userData.proxy) return; const m = new THREE.Mesh(new THREE.CylinderGeometry(drone.ac.propR, drone.ac.propR, .03, 24), new THREE.MeshBasicMaterial({ visible: false }));
+    m.userData.pickProxy = true; p.g.add(m); p.g.userData.proxy = m; });
+}
+function partLabel(r) { const n = PARTS.find(p => p.k === r.k)?.n || r.k, multi = chkNeed(r.k) > 1; return n + (multi ? ' ' + (r.i + 1) : '') + (G.pre.chk?.[r.k]?.has(r.i) ? ' · 점검함 ✓' : ' · 클릭해서 점검'); }
 function pickBattery(e) {
   _m.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(_m, camera);
   if (ray.intersectObject(battery.g, true).length) attachBattery();
@@ -2076,6 +2146,22 @@ function readyToWalkP() {
   setTop('조종자 위치로 이동', '조종자 위치(P, 흰 원)로 걸어가 기체를 바라보십시오.');
   prompt('<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>로 조종자 위치(흰 원)까지 이동');
   showHUD('walk');
+}
+function inspZoom(k) { G.insp.dist = clamp(G.insp.dist * k, .14, 5); }
+function inspPan(dx, dy) {          // Shift·오른쪽 드래그 / 버튼: 보는 중심을 화면 방향으로 이동
+  const I = G.insp, k = I.curDist / innerHeight * 1.1, r = new V3(Math.cos(I.yaw), 0, -Math.sin(I.yaw)), u = new V3(0, 1, 0);
+  I.focus.addScaledVector(r, -dx * k).addScaledVector(u, dy * k);
+}
+function inspReset() { const f = partFocus(PARTS[G.insp.cat].k); G.insp.focus.copy(f.p); G.insp.dist = f.d; G.insp.pitch = f.pitch; }
+function inspBtn(a) { const I = G.insp; if (!I) return;
+  if (a === 'l') I.yaw += .26; if (a === 'r') I.yaw -= .26; if (a === 'u') I.pitch = clamp(I.pitch + .17, -.35, 1.45); if (a === 'd') I.pitch = clamp(I.pitch - .17, -.35, 1.45);
+  if (a === 'in') inspZoom(.85); if (a === 'out') inspZoom(1.18); if (a === 'home') inspReset(); }
+// 점검표가 펼쳐져 있으면 화면 중심을 표 왼쪽 빈 공간으로 옮겨 기체가 표에 가리지 않게
+function applyViewOffset() {
+  const on = (G.phase === 'inspect' || G.phase === 'battery' || G.phase === 'tx') && !$('pre').classList.contains('hidden') && !$('pre').classList.contains('min');
+  const off = on ? Math.round(($('pre').offsetWidth + 14) / 2) : 0, key = off + '|' + innerWidth + '|' + innerHeight;
+  if (key === G.vOffKey) return; G.vOffKey = key;
+  if (off && innerWidth > 700) camera.setViewOffset(innerWidth, innerHeight, off, 0, innerWidth, innerHeight); else camera.clearViewOffset();
 }
 function updateInspectCam(dt) {
   const I = G.insp; if (!I) return;
@@ -2673,17 +2759,62 @@ function showHUD(kind) {
   $('pre').classList.toggle('hidden', kind !== 'inspect');
   renderEmPanel();
 }
-function hideHUD() { ['toolbar', 'callBox', 'heard', 'info', 'pre', 'topbar', 'prompt', 'emAlert', 'emPanel'].forEach(i => $(i).classList.add('hidden')); }
+function hideHUD() { ['toolbar', 'callBox', 'heard', 'info', 'hudCfg', 'pre', 'topbar', 'prompt', 'emAlert', 'emPanel'].forEach(i => $(i).classList.add('hidden')); }
+// 계기 표시(텔레메트리): 항목을 골라 켜고 끄기, 고도 m/ft · 속도 m/s/km/h 단위 선택 — 설정은 저장됨
+const HUD_ITEMS = [
+  { k: 'mode', n: '비행 모드', v: () => F.mode },
+  { k: 'arm', n: '시동', v: () => F.armed ? '<b class="ok">ON</b>' : 'OFF' },
+  { k: 'alt', n: '고도', v: () => fmtAlt(F.pos.y), big: 1 },
+  { k: 'base', n: '기준 고도', v: () => EX.baseAlt ? fmtAlt(EX.baseAlt) : '-' },
+  { k: 'vs', n: '상승·하강 속도', v: () => (F.vel.y > .05 ? '▲ ' : F.vel.y < -.05 ? '▼ ' : '') + fmtSpd(Math.abs(F.vel.y)) },
+  { k: 'hs', n: '수평 속도', v: () => fmtSpd(Math.hypot(F.vel.x, F.vel.z)), big: 1 },
+  { k: 'head', n: '기수 방위', v: () => { const h = ((deg(-F.yaw) % 360 + 360) % 360); return h.toFixed(0) + '° ' + ['북', '북동', '동', '남동', '남', '남서', '서', '북서'][Math.round(h / 45) % 8]; } },
+  { k: 'bat', n: '배터리 잔량', v: () => { const b = F.bat, c = b < 15 ? 'bad' : b < 30 ? 'warn' : 'ok'; return `<i class="bb"><i class="${c}" style="width:${clamp(b, 0, 100)}%"></i></i><b class="${c}">${b.toFixed(0)}%</b>`; }, big: 1 },
+  { k: 'volt', n: '배터리 전압', v: () => { const c = 3.5 + .7 * clamp(F.bat, 0, 100) / 100 - (F.armed ? .06 : 0); return `${(c * 6).toFixed(1)}V · ${c.toFixed(2)}V/셀`; } },
+  { k: 'time', n: '비행 시간', v: () => EX.active || EX.results.length ? fmtT(G.t - EX.startT) : '-' },
+  { k: 'sats', n: 'GPS 위성', v: () => F.sats + '개' },
+  { k: 'home', n: '이착륙장(H)까지', v: () => fmtAlt(Math.hypot(F.pos.x - PTS.H[0], F.pos.z - PTS.H[1])) },
+  { k: 'pilot', n: '조종자까지', v: () => fmtAlt(Math.hypot(F.pos.x - PTS.P[0], F.pos.z - PTS.P[1])) },
+  { k: 'wind', n: '바람', v: () => { const w = wind.cur, ws = Math.hypot(w.x, w.z), wd = ((deg(Math.atan2(-w.x, w.z)) % 360) + 360) % 360, rel = rad(wd) + Math.PI;
+      return `<i class="wa" style="transform:rotate(${(deg(rel)).toFixed(0)}deg)">↑</i>${fmtSpd(ws)} · ${wd.toFixed(0)}°에서`; } },
+];
+const HUD_DEF = ['mode', 'arm', 'alt', 'base', 'hs', 'head', 'bat', 'sats', 'wind'];
+const hudOn = () => cfg.hud || HUD_DEF;
+function fmtAlt(m) { const ft = m * 3.28084; return cfg.altU === 'ft' ? ft.toFixed(0) + ' ft' : cfg.altU === 'both' ? `${m.toFixed(1)} m <small>${ft.toFixed(0)} ft</small>` : m.toFixed(1) + ' m'; }
+function fmtSpd(v) { const k = v * 3.6; return cfg.spdU === 'kmh' ? k.toFixed(1) + ' km/h' : cfg.spdU === 'both' ? `${v.toFixed(1)} m/s <small>${k.toFixed(0)} km/h</small>` : v.toFixed(1) + ' m/s'; }
 let infoT = 0;
 function updateInfo(dt) {
   infoT -= dt; if (infoT > 0 || $('info').classList.contains('hidden')) return; infoT = .15;
-  const w = wind.cur, ws = Math.hypot(w.x, w.z), wdir = ((deg(Math.atan2(-w.x, w.z)) % 360) + 360) % 360;
-  const row = (a, b) => `<div class="row"><span>${a}</span><span class="num">${b}</span></div>`;
-  $('info').innerHTML = row('비행 모드', F.mode) + row('시동', F.armed ? 'ON' : 'OFF') + row('고도', F.pos.y.toFixed(1) + ' m') +
-    row('기준 고도', EX.baseAlt ? EX.baseAlt.toFixed(1) + ' m' : '-') + row('수평 속도', Math.hypot(F.vel.x, F.vel.z).toFixed(1) + ' m/s') +
-    row('기수', ((deg(-F.yaw) % 360 + 360) % 360).toFixed(0) + '°') + row('배터리', F.bat.toFixed(0) + ' %') + row('GPS 위성', F.sats) +
-    row('바람', ws.toFixed(1) + ' m/s · ' + wdir.toFixed(0) + '°에서');
+  const on = hudOn();
+  $('infoRows').innerHTML = HUD_ITEMS.filter(it => on.includes(it.k)).map(it => `<div class="row${it.big ? ' big' : ''}"><span>${it.n}</span><span class="num">${it.v()}</span></div>`).join('') || '<div class="row"><span>표시할 항목을 고르세요 (⚙)</span></div>';
 }
+function renderHudCfg() {
+  const on = hudOn(), seg = (id, cur, opts) => `<div class="seg" data-k="${id}">${opts.map(([v, l]) => `<button data-v="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  $('hudCfg').innerHTML = `<div class="hh"><b>계기 표시 항목</b><button id="hudX" aria-label="닫기">✕</button></div>
+    <div class="its">${HUD_ITEMS.map(it => `<label><input type="checkbox" data-k="${it.k}"${on.includes(it.k) ? ' checked' : ''}>${it.n}</label>`).join('')}</div>
+    <div class="u"><span>고도·거리</span>${seg('altU', cfg.altU, [['m', 'm'], ['ft', 'ft'], ['both', 'm + ft']])}</div>
+    <div class="u"><span>속도</span>${seg('spdU', cfg.spdU, [['ms', 'm/s'], ['kmh', 'km/h'], ['both', '둘 다']])}</div>
+    <div class="u"><label><input type="checkbox" id="hudBigC"${cfg.hudBig ? ' checked' : ''}>글자 크게</label><button id="hudAll">전부</button><button id="hudDef">기본값</button></div>`;
+  const save = () => { store.set('cfg', cfg); applyHudLook(); infoT = 0; };
+  $('hudCfg').querySelectorAll('.its input').forEach(c => c.onchange = () => { cfg.hud = [...$('hudCfg').querySelectorAll('.its input:checked')].map(x => x.dataset.k); save(); });
+  $('hudCfg').querySelectorAll('.seg').forEach(g => g.onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg[g.dataset.k] = b.dataset.v; save(); renderHudCfg(); });
+  $('hudBigC').onchange = e => { cfg.hudBig = e.target.checked; save(); };
+  $('hudAll').onclick = () => { cfg.hud = HUD_ITEMS.map(i => i.k); save(); renderHudCfg(); };
+  $('hudDef').onclick = () => { cfg.hud = null; cfg.altU = 'm'; cfg.spdU = 'ms'; cfg.hudBig = false; save(); renderHudCfg(); };
+  $('hudX').onclick = () => $('hudCfg').classList.add('hidden');
+}
+// 상단 지시문이 왼쪽 구호 목록·오른쪽 계기/점검표와 겹치지 않도록 두 패널 사이 빈 공간 가운데에 배치
+let layT = 0;
+function layoutTop(dt) {
+  layT -= dt; if (layT > 0) return; layT = .25;
+  const tb = $('topbar'); if (tb.classList.contains('hidden')) return;
+  const box = id => { const e = $(id); if (!e || e.classList.contains('hidden')) return null; const r = e.getBoundingClientRect(); return r.width ? r : null; };
+  const L = box('callBox'), R = ['info', 'pre', 'hudCfg'].map(box).filter(Boolean);
+  const l = L ? L.right + 12 : 14, r = R.length ? Math.min(...R.map(x => x.left)) - 12 : innerWidth - 14;
+  if (r - l >= 280) Object.assign(tb.style, { left: (l + r) / 2 + 'px', top: '14px', maxWidth: Math.min(760, r - l) + 'px' });
+  else Object.assign(tb.style, { left: '50%', top: Math.round(Math.max(L ? L.bottom : 0, ...R.filter(x => x.left < innerWidth / 2 + 200).map(x => x.bottom), 0) + 10) + 'px', maxWidth: '94vw' });
+}
+function applyHudLook() { $('info').classList.toggle('bigtxt', !!cfg.hudBig); }
 // 비행 중 카메라: 조종자(기본·시험과 동일) / 추적(기체 뒤 3인칭) / 상공(위에서 내려다봄) — 연습 모드 전용, K 키·툴바
 const CAMS = { pilot: '조종자 시점', chase: '추적 시점(3인칭)', top: '상공 시점' };
 const _cp = new V3(), _ct = new V3();
@@ -2704,8 +2835,8 @@ function flightCam(dt) {
 function zoomBy(d) { G.fov = clamp(G.fov + d * 6, 14, 70); }
 $('tbCam').onclick = () => { const ks = Object.keys(CAMS); setFlightCam(ks[(ks.indexOf(G.cam || 'pilot') + 1) % ks.length]); };
 function setTrack(on) { G.track = on; $('tbTrack').classList.toggle('on', on); }
-$('tbZoomIn').onclick = () => { if (G.phase === 'inspect') G.insp.dist = clamp(G.insp.dist * .8, .25, 4); else if (G.phase === 'debrief') DB.zoom(.85); else zoomBy(-1); };
-$('tbZoomOut').onclick = () => { if (G.phase === 'inspect') G.insp.dist = clamp(G.insp.dist * 1.25, .25, 4); else if (G.phase === 'debrief') DB.zoom(1.18); else zoomBy(1); };
+$('tbZoomIn').onclick = () => { if (G.phase === 'inspect') inspZoom(.8); else if (G.phase === 'debrief') DB.zoom(.85); else zoomBy(-1); };
+$('tbZoomOut').onclick = () => { if (G.phase === 'inspect') inspZoom(1.25); else if (G.phase === 'debrief') DB.zoom(1.18); else zoomBy(1); };
 $('tbFull').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen?.(); else d.documentElement.requestFullscreen?.().catch(() => { }); };
 $('tbMic').onclick = toggleMic; $('tbCall').onclick = manualCall; $('tbTrack').onclick = () => setTrack(!G.track); $('tbMenu').onclick = toggleMenu;
 $('btnOk').onclick = () => markPart('ok'); $('btnBad').onclick = () => markPart('bad');
@@ -2842,10 +2973,26 @@ function analyzeDev() {
    ===================================================================== */
 const DB = {
   grp: null, me: null, ideal: null, tether: null, seg: -1, curSeg: -2, tab: 'seg', showGhost: true, showDev: true, t: 0, play: false, T: 1, view: 'top', cx: 0, cz: -10, span: 38, oyaw: 0, opitch: .9, odist: 70,
-  orbit(dx, dy) { if (this.view === 'top') { this.cx -= dx * this.span / innerHeight * 2; this.cz -= dy * this.span / innerHeight * 2; } else { this.oyaw -= dx * .005; this.opitch = clamp(this.opitch + dy * .004, .1, 1.5); } },
-  zoom(k) { if (this.view === 'top') this.span = clamp(this.span * k, 8, 90); else this.odist = clamp(this.odist * k, 8, 150); },
+  cdist: 9, cspan: 3.2, fr: { x: 0, y: 2, z: 0, yaw: .6, pitch: .45, dist: 10, follow: true }, pip: false, replay: null, cfgBak: null, cur: null,
+  orbit(dx, dy, pan) {
+    if (this.view === 'top') { this.cx -= dx * this.span / innerHeight * 2; this.cz -= dy * this.span / innerHeight * 2; return; }
+    if (this.view === 'cone') return;
+    if (this.view === 'free') { const f = this.fr;
+      if (pan) {   // Shift·오른쪽 드래그 = 화면 이동(기체 따라가기 해제)
+        const k = f.dist / innerHeight * 1.6, cy = Math.cos(f.yaw), sy = Math.sin(f.yaw);
+        f.x += (-dx * cy - dy * sy) * k; f.z += (dx * sy - dy * cy) * k; if (f.follow) { f.follow = false; $('dbFollow').checked = false; } return; }
+      f.yaw -= dx * .006; f.pitch = clamp(f.pitch + dy * .005, -.15, 1.55); return; }
+    this.oyaw -= dx * .005; this.opitch = clamp(this.opitch + dy * .004, .1, 1.5);
+  },
+  zoom(k) {
+    if (this.view === 'top') this.span = clamp(this.span * k, 8, 90);
+    else if (this.view === 'cone') this.cspan = clamp(this.cspan * k, 1.2, 14);
+    else if (this.view === 'free') this.fr.dist = clamp(this.fr.dist * k, 1.2, 140);
+    else this.cdist = clamp(this.cdist * k, 2.5, 60);
+  },
 };
-function openDebrief() {
+function openDebrief(replay) {
+  if (!replay) DB.replay = null;
   G.phase = 'debrief'; hideHUD(); $('debrief').classList.remove('hidden');
   if (targetMarker) targetMarker.visible = false;
   speechSynthesis?.cancel?.();
@@ -2897,21 +3044,24 @@ function openDebrief() {
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 3));
   DB.tether = new THREE.Line(tg, new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: .25, gapSize: .18, transparent: true, opacity: .8, depthTest: false })); DB.grp.add(DB.tether);
   DB.idealY = S.map(p => idealAt(p.t)?.y ?? 0);
+  { const mk = makeConeMarks(); DB.coneMk = mk.g; DB.meDot = mk.dot; DB.grp.add(mk.g, mk.dot); mk.g.visible = mk.dot.visible = false; }
   // 결과 요약
   const all = EX.results, pass = all.length === STEPS.length && all.every(r => r.g === 'S') && preGrade().g === 'S' && EM.results.every(r => r.g === 'S');
   $('dbRes').textContent = pass ? '합격 (전 항목 S)' : (all.length < STEPS.length ? '비행 중단 · 불합격' : '불합격');
   $('dbRes').className = 'res ' + (pass ? 'p' : 'f');
   const sCnt = all.filter(r => r.g === 'S').length;
-  $('dbMeta').textContent = `${cfg.name || '교육생'} · ${AIRCRAFT[cfg.ac].name} · ${BGS[cfg.bg].name}${cfg.tod !== 'day' ? ' · ' + TOD[cfg.tod] : ''}${cfg.wx !== 'clear' ? ' · ' + WX[cfg.wx] : ''} · 바람 ${cfg.windSpd}m/s · ${cfg.run === 'exam' ? '모의시험' : '연습'} · S ${sCnt}/${STEPS.length}${EM.results.length ? ` · 돌발 ${EM.results.filter(r => r.g === 'S').length}/${EM.results.length}` : ''} · 비행 ${fmtT(DB.T)}`;
+  $('dbMeta').textContent = (DB.replay ? `📼 저장된 비행 ${new Date(DB.replay.id).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · ` : '') + `${cfg.name || '교육생'} · ${AIRCRAFT[cfg.ac].name} · ${BGS[cfg.bg].name}${cfg.tod !== 'day' ? ' · ' + TOD[cfg.tod] : ''}${cfg.wx !== 'clear' ? ' · ' + WX[cfg.wx] : ''} · 바람 ${cfg.windSpd}m/s · ${cfg.run === 'exam' ? '모의시험' : '연습'} · S ${sCnt}/${STEPS.length}${EM.results.length ? ` · 돌발 ${EM.results.filter(r => r.g === 'S').length}/${EM.results.length}` : ''} · 비행 ${fmtT(DB.T)}`;
   fitDbLayout(); renderDbTable(); frameTop(-12, 12, -42, 24);
   makePins();
   drawAltGraph();
+  if (DB.replay) return;      // 저장된 비행 다시보기 — 기록을 다시 저장하지 않음
   // 기록 저장
   const recs = store.get('records', []); recs.unshift({ name: cfg.name, date: new Date().toLocaleString('ko-KR'), ac: cfg.ac, bg: cfg.bg, run: cfg.run, s: sCnt, n: STEPS.length, pass });
   store.set('records', recs.slice(0, 50));
-  saveRun(pass);
+  const run = saveRun(pass); saveReplay(run);
 }
 function preGrade() {
+  if (DB.replay?.pre) return DB.replay.pre;
   const P = G.pre, items = [];
   items.push({ l: '구호 "비행 전 점검"', ok: !!P?.called, v: P?.called ? (P.manual ? '수동 확인' : '확인') : '누락' });
   for (const p of PARTS) {
@@ -3044,6 +3194,44 @@ function drawAltGraph() {
 }
 function fmtT(t) { t = Math.max(0, t); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(Math.floor(t % 60)).padStart(2, '0'); }
 function seekDb(t) { DB.t = clamp(t, 0, DB.T); }
+// 리플레이 정밀 확인: 지금 기체에서 가장 가까운 꼬깔·착륙장(수평 거리)
+const CONE_KEYS = ['H', 'A', 'B', 'C', 'D', 'E', 'FR', 'FL'];
+function nearCone(s) {
+  const tk = STEPS[s.i]?.target; if (tk && PTS[tk] && CONE_KEYS.includes(tk)) { const [x, z] = PTS[tk], d = Math.hypot(s.x - x, s.z - z); if (d < 6) return { k: tk, x, z, d }; }   // 지금 단계의 목표 꼬깔 우선
+  let best = null; for (const k of CONE_KEYS) { const [x, z] = PTS[k], d = Math.hypot(s.x - x, s.z - z); if (!best || d < best.d) best = { k, x, z, d }; } return best; }
+function makeConeMarks() {
+  const g = new THREE.Group(), m = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .85, depthTest: false, side: THREE.DoubleSide });
+  const ring = (r, w, c) => { const o = new THREE.Mesh(new THREE.RingGeometry(r - w, r + w, 64), m(c)); o.rotation.x = -Math.PI / 2; o.renderOrder = 20; g.add(o); };
+  ring(TOL.pos, .025, 0xffffff); ring(TOL.pos * .7, .012, 0xffc531); ring(.08, .02, 0xffffff);
+  const bar = (w, d) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m(0xffffff)); o.rotation.x = -Math.PI / 2; o.material.opacity = .45; o.renderOrder = 20; g.add(o); };
+  bar(TOL.pos * 2.6, .012); bar(.012, TOL.pos * 2.6);
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(.11, 32), m(0x43d17a)); dot.rotation.x = -Math.PI / 2; dot.renderOrder = 21;
+  return { g, dot };
+}
+// 작은 화면(PiP): 큰 화면이 하늘·꼬깔 시점이면 조종자 시점, 아니면 꼬깔 정밀(위에서)
+const pipCam = new THREE.PerspectiveCamera(40, 1.6, .1, 2000), pipTop = new THREE.OrthographicCamera(-3, 3, 3, -3, .1, 500);
+function pipRect() {
+  const bt = $('dbBottom').getBoundingClientRect(), w = Math.round(Math.min(360, innerWidth * .34)), h = Math.round(w * .62);
+  if (innerWidth < 760 || w < 150) return null;
+  return { x: 14, y: Math.round(bt.top - h - 10), w, h };
+}
+function renderPip() {
+  const el = $('dbPipBox'), s = DB.cur, r = DB.pip && s ? pipRect() : null;
+  el.classList.toggle('hidden', !r); if (!r) return;
+  const pv = (DB.view === 'top' || DB.view === 'cone') ? 'pilot' : 'cone';
+  Object.assign(el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+  $('dbPipLbl').textContent = pv === 'pilot' ? '조종자 시점 (눌러서 크게)' : '꼬깔 정밀 · 위에서 (눌러서 크게)'; el.dataset.v = pv;
+  let c; const sc = [DB.me?.scale.x, DB.ideal?.scale.x];
+  if (pv === 'pilot') { pipCam.aspect = r.w / r.h; pipCam.fov = 42; pipCam.updateProjectionMatrix(); pipCam.position.set(PTS.P[0], 1.6, PTS.P[1]); pipCam.lookAt(s.x, s.y, s.z); c = pipCam; }
+  else { const cn = DB.cone || nearCone(s), a = r.w / r.h, h = 3.2; Object.assign(pipTop, { left: -h * a, right: h * a, top: h, bottom: -h }); pipTop.updateProjectionMatrix();
+    pipTop.position.set(cn.x, 120, cn.z); pipTop.up.set(0, 0, -1); pipTop.lookAt(cn.x, 0, cn.z); c = pipTop; }
+  if (DB.me) DB.me.scale.setScalar(1); if (DB.ideal) DB.ideal.scale.setScalar(1);
+  const H = innerHeight;
+  renderer.setScissorTest(true); renderer.setViewport(r.x, H - r.y - r.h, r.w, r.h); renderer.setScissor(r.x, H - r.y - r.h, r.w, r.h);
+  renderer.render(scene, c);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, H);
+  if (DB.me && sc[0]) DB.me.scale.setScalar(sc[0]); if (DB.ideal && sc[1]) DB.ideal.scale.setScalar(sc[1]);
+}
 function sampleAt(t) {
   const S = REC.s; if (!S.length) return null; let lo = 0, hi = S.length - 1;
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m].t < t) lo = m; else hi = m; }
@@ -3072,8 +3260,20 @@ function updateDebrief(dt) {
   const ci = s ? s.i : -1;
   if (ci !== DB.curSeg) { DB.curSeg = ci; fitDbLayout(); $('dbTable').querySelectorAll('.sr.cur').forEach(e => e.classList.remove('cur'));
     const row = $('dbTable').querySelector(`.sr[data-seg="${ci}"]`); if (row) { row.classList.add('cur'); if (DB.play) row.scrollIntoView({ block: 'nearest' }); } }
+  DB.cur = s; const cn = s ? nearCone(s) : null; DB.cone = cn;
+  if (DB.coneMk) { const on = !!cn && (DB.view === 'cone' || DB.pip); DB.coneMk.visible = on; DB.meDot.visible = on && !!s;
+    if (on) { DB.coneMk.position.set(cn.x, .045, cn.z); DB.meDot.position.set(s.x, .06, s.z); DB.meDot.material.color.setHex(cn.d > TOL.pos ? 0xff4d3d : cn.d > TOL.pos * .7 ? 0xffc531 : 0x43d17a); } }
+  if (cn && (DB.view === 'cone' || DB.pip) && !s?.em) {
+    const lr = s.x - cn.x, fb = cn.z - s.z, col = cn.d > TOL.pos ? 'b' : cn.d > TOL.pos * .7 ? 'w' : 'o';
+    $('dbCone').innerHTML = `🎯 <b>${PT_NAME[cn.k] || cn.k}</b> 중심에서 <span class="num ${col}">${cn.d.toFixed(2)}m</span> · ${lr >= 0 ? '오른쪽' : '왼쪽'} <span class="num">${Math.abs(lr).toFixed(2)}</span> · ${fb >= 0 ? '앞(먼 쪽)' : '뒤(조종자 쪽)'} <span class="num">${Math.abs(fb).toFixed(2)}</span> · 높이 <span class="num">${s.y.toFixed(1)}m</span> <small>(허용 반경 ${TOL.pos.toFixed(1)}m)</small>`;
+  } else $('dbCone').textContent = '';
   let cam;
-  if (DB.view === 'top') {
+  if (DB.view === 'cone' && cn) {
+    const a = innerWidth / innerHeight, h = DB.cspan;
+    Object.assign(topCam, { left: -h * a, right: h * a, top: h, bottom: -h }); topCam.updateProjectionMatrix();
+    topCam.position.set(cn.x, 120, cn.z); topCam.up.set(0, 0, -1); topCam.lookAt(cn.x, 0, cn.z); cam = topCam;
+    if (DB.me) DB.me.scale.setScalar(1); if (DB.ideal) DB.ideal.scale.setScalar(1);
+  } else if (DB.view === 'top' || DB.view === 'cone') {
     const a = innerWidth / innerHeight, h = DB.span;
     Object.assign(topCam, { left: -h * a, right: h * a, top: h, bottom: -h }); topCam.updateProjectionMatrix();
     topCam.position.set(DB.cx, 200, DB.cz); topCam.up.set(0, 0, -1); topCam.lookAt(DB.cx, 0, DB.cz); cam = topCam;
@@ -3090,7 +3290,9 @@ function updateDebrief(dt) {
       const c = DB.cine; c.yaw += c.spin * dt; const cp = Math.cos(c.pitch);
       camera.position.set(s.x + Math.sin(c.yaw) * cp * c.dist, Math.max(.5, s.y + Math.sin(c.pitch) * c.dist), s.z + Math.cos(c.yaw) * cp * c.dist); camera.lookAt(s.x, s.y + .3, s.z);
     }
-    else if (s) { const cp = Math.cos(DB.opitch); camera.position.set(s.x + Math.sin(DB.oyaw) * cp * 9, s.y + Math.sin(DB.opitch) * 9, s.z + Math.cos(DB.oyaw) * cp * 9); camera.lookAt(s.x, s.y, s.z); }
+    else if (DB.view === 'free') { const f = DB.fr; if (f.follow && s) { f.x = lerp(f.x, s.x, 1 - Math.exp(-6 * dt)); f.y = lerp(f.y, s.y, 1 - Math.exp(-6 * dt)); f.z = lerp(f.z, s.z, 1 - Math.exp(-6 * dt)); }
+      const cp = Math.cos(f.pitch); camera.position.set(f.x + Math.sin(f.yaw) * cp * f.dist, Math.max(.15, f.y + Math.sin(f.pitch) * f.dist), f.z + Math.cos(f.yaw) * cp * f.dist); camera.lookAt(f.x, f.y, f.z); }
+    else if (s) { const cp = Math.cos(DB.opitch), r = DB.cdist; camera.position.set(s.x + Math.sin(DB.oyaw) * cp * r, s.y + Math.sin(DB.opitch) * r, s.z + Math.cos(DB.oyaw) * cp * r); camera.lookAt(s.x, s.y, s.z); }
     camera.fov = 55; camera.updateProjectionMatrix(); cam = camera;
   }
   updatePins(cam);
@@ -3103,12 +3305,32 @@ $('dbTime').oninput = e => { DB.t = e.target.value / 1000 * DB.T; clearSeg(); };
 $('dbSegX').onclick = () => { clearSeg(); frameTop(-12, 12, -42, 24); };
 $('dbGhost').onchange = e => { DB.showGhost = e.target.checked; };
 $('dbDev').onchange = e => { DB.showDev = e.target.checked; };
-$('dbView').onchange = e => { DB.view = e.target.value; };
+function setDbView(v) {
+  if (v === 'free' && DB.view !== 'free' && DB.cur) { const f = DB.fr, c = camera.position; Object.assign(f, { x: DB.cur.x, y: DB.cur.y, z: DB.cur.z });
+    if (DB.view !== 'top' && DB.view !== 'cone') { f.dist = clamp(Math.hypot(c.x - f.x, c.y - f.y, c.z - f.z), 2, 140); f.yaw = Math.atan2(c.x - f.x, c.z - f.z); f.pitch = clamp(Math.asin(clamp((c.y - f.y) / f.dist, -1, 1)), -.15, 1.55); } }
+  DB.view = v; $('dbView').value = v; $('dbFollowL').classList.toggle('hidden', v !== 'free');
+  if (v === 'free') prompt('자유 시점: 드래그 = 회전 · 휠 = 확대 · <kbd>Shift</kbd>/오른쪽 드래그 = 이동', 3500);
+  if (v === 'cone') prompt('꼬깔 정밀: 가장 가까운 꼬깔을 바로 위에서 봅니다. 흰 원 = 허용 반경, 점 = 기체 중심 · 휠 = 확대', 3500);
+}
+$('dbView').onchange = e => setDbView(e.target.value);
+$('dbFollow').onchange = e => { DB.fr.follow = e.target.checked; };
+$('dbPip').onchange = e => { DB.pip = e.target.checked; };
+$('dbPipBox').onclick = () => setDbView($('dbPipBox').dataset.v);
 $('dbRetry').onclick = () => { closeDebrief(); startSession(); };
 $('dbHome').onclick = () => { closeDebrief(); goSetup(); };
 $('dbCoach').onclick = () => openCoach(cfg.name);
 $('btnCoach').onclick = () => openCoach($('inName').value.trim() || cfg.name);
-function closeDebrief() { $('debrief').classList.add('hidden'); $('pins').innerHTML = ''; pinEls.length = 0; if (DB.grp) { scene.remove(DB.grp); DB.grp = null; } }
+$('preMin').onclick = () => { const m = $('pre').classList.toggle('min'); $('preMin').textContent = m ? '◂ 점검표 펼치기' : '접기 ▸'; };
+$('inspPad').onclick = e => { const b = e.target.closest('button'); if (b) inspBtn(b.dataset.a); };
+{ const TBL = { tbZoomOut: '축소', tbZoomIn: '확대', tbFull: '전체화면', tbMic: '마이크', tbCall: '구호확인', tbEm: '돌발', tbCam: '카메라', tbTrack: '추적', tbMenu: '메뉴' };
+  for (const k in TBL) $(k)?.setAttribute('data-l', TBL[k]); }
+$('hudGear').onclick = () => { const h = $('hudCfg'); if (h.classList.toggle('hidden')) return; renderHudCfg(); h.style.right = (innerWidth > 760 ? $('info').offsetWidth + 24 : 14) + 'px'; };
+applyHudLook();
+$('btnReplays').onclick = () => { openCoach($('inName').value.trim() || cfg.name); setTimeout(() => $('cReplays')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120); };
+function closeDebrief() {
+  if (DB.cfgBak) { const bg = cfg.bg !== DB.cfgBak.bg; Object.assign(cfg, DB.cfgBak); DB.cfgBak = null; setWind(); if (bg) buildBackground(cfg.bg); else applyAtmos(); }
+  DB.replay = null; $('dbPipBox').classList.add('hidden');
+  $('debrief').classList.add('hidden'); $('pins').innerHTML = ''; pinEls.length = 0; if (DB.grp) { scene.remove(DB.grp); DB.grp = null; } }
 
 /* =====================================================================
    17-B. 교육생 기록 · 일별 점수 · 취약점 분석 · AI 코칭 (브라우저 내 규칙 기반 분석)
@@ -3134,6 +3356,45 @@ const COACH = {
   '비행 전 점검': { why: '결함을 놓치거나 구호 누락', rx: '프롭→모터→암대→프레임→GPS→스키드→배터리 순서를 고정. 결함은 매번 랜덤이니 각 부품을 반드시 돌려서 확인' },
   '기타': { why: '기타 항목', rx: '리플레이로 해당 구간을 확인하세요' },
 };
+/* ---------- 비행 리플레이 저장(IndexedDB) — 교관이 나중에 기록을 골라 다시 봄 ----------
+   한 비행 = 궤적 10Hz + 채점 결과 + 돌발상황 + 비행 전 점검 결과 + 환경 설정. 최근 RPL_MAX개만 보관 */
+const RPL_MAX = 80;
+const RPL = {
+  mem: new Map(),
+  open() { return this._p ||= new Promise(res => { try { const r = indexedDB.open('skydrill', 1); r.onupgradeneeded = () => r.result.createObjectStore('replays', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } }); },
+  async req(mode, fn) { const db = await this.open(); if (!db) return undefined;
+    return new Promise(res => { try { const t = db.transaction('replays', mode), q = fn(t.objectStore('replays')); t.oncomplete = () => res(q?.result); t.onerror = t.onabort = () => res(undefined); } catch (e) { res(undefined); } }); },
+  async put(r) { this.mem.set(r.id, r); const ok = await this.req('readwrite', st => st.put(r)); if (ok !== undefined) this.prune(); return ok !== undefined; },
+  async get(id) { return (await this.req('readonly', st => st.get(id))) || this.mem.get(id); },
+  async keys() { const k = await this.req('readonly', st => st.getAllKeys()); return new Set([...(k || []), ...this.mem.keys()]); },
+  async prune() { const k = await this.req('readonly', st => st.getAllKeys()); if (!k || k.length <= RPL_MAX) return; k.sort((a, b) => a - b); const old = k.slice(0, k.length - RPL_MAX); await this.req('readwrite', st => { old.forEach(id => st.delete(id)); return null; }); },
+};
+const v3j = v => v ? { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2) } : null, j3v = o => o ? new V3(o.x, o.y, o.z) : new V3();
+function saveReplay(run) {
+  if (!run || REC.s.length < 2) return;
+  const r2 = x => Math.round(x * 100) / 100;
+  const rec = { id: run.ts, v: 1, name: run.name, score: run.score, pass: run.pass,
+    cfg: { name: cfg.name, ac: cfg.ac, bg: cfg.bg, tod: cfg.tod, wx: cfg.wx, windDir: cfg.windDir, windSpd: cfg.windSpd, gust: cfg.gust, run: cfg.run, emg: cfg.emg },
+    baseAlt: EX.baseAlt ?? null, stepT: EX.stepT || [], pre: preGrade(),
+    S: REC.s.map(p => [r2(p.t), r2(p.x), r2(p.y), r2(p.z), Math.round(p.yaw * 1000) / 1000, p.f, p.i, p.e || 0, p.em]),
+    results: EX.results.map(r => ({ ...r, pos: v3j(r.pos) })), faults: EX.faults.map(f => ({ ...f, pos: v3j(f.pos) })), em: EM.results.map(r => ({ ...r, pos: v3j(r.pos) })) };
+  RPL.put(JSON.parse(JSON.stringify(rec))).then(ok => { if (!ok) toast('리플레이는 이 화면을 닫기 전까지만 다시 볼 수 있습니다 (브라우저 저장소 사용 불가).', 3500); });
+}
+async function openReplay(id) {
+  const R = await RPL.get(id);
+  if (!R) { toast('이 비행의 리플레이 데이터가 없습니다. (리플레이는 이 기능 추가 이후, 같은 브라우저에서 한 비행만 저장됩니다)', 3500); return; }
+  if (G.phase === 'debrief') closeDebrief();
+  DB.cfgBak = { ...cfg }; Object.assign(cfg, R.cfg);
+  if (drone.ac !== AIRCRAFT[cfg.ac]) { scene.remove(drone.g); drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); }
+  setWind(); buildBackground(cfg.bg);
+  REC.s = R.S.map(a => ({ t: a[0], x: a[1], y: a[2], z: a[3], yaw: a[4], f: a[5], i: a[6], e: a[7], em: a[8] }));
+  EX.results = R.results.map(r => ({ ...r, pos: j3v(r.pos) })); EX.faults = R.faults.map(f => ({ ...f, pos: j3v(f.pos) }));
+  EM.results = R.em.map(r => ({ ...r, pos: j3v(r.pos) })); EX.stepT = R.stepT; EX.baseAlt = R.baseAlt ?? undefined;
+  DB.replay = R;
+  ['coach', 'setup', 'menu'].forEach(k => $(k)?.classList.add('hidden')); $('dayTip').style.display = 'none';
+  openDebrief(true);
+  prompt(`📼 <b>${(R.name || '교육생').replace(/</g, '')}</b> 교육생의 저장된 비행 · 시점: 하늘/꼬깔 정밀/조종자/자유 · <kbd>Space</kbd> 재생 · <kbd>←</kbd><kbd>→</kbd> 1초 이동(<kbd>Shift</kbd> 0.1초)`, 6000);
+}
 function saveRun(pass) {
   const pre = preGrade(), steps = EX.results.map((r, i) => { const o = { id: r.id, g: r.g, miss: r.items.filter(i => !i.ok).map(i => i.l) }, sg = IDEAL.segs[i];
     if (sg && sg.n && !SEG_STATIC[sg.s.type]) { o.dl = +sg.maxLat.toFixed(2); o.da = +Math.abs(sg.maxAlt).toFixed(2); } return o; });   // dl/da = 구간 최대 좌우/고도 이탈(m)
@@ -3147,6 +3408,7 @@ function saveRun(pass) {
     pre: { g: pre.g, miss: pre.items.filter(i => !i.ok).map(i => i.l + ':' + i.v) }, steps, faults: EX.faults.filter(f => !f.em).length,
     em: EM.results.map(r => ({ k: r.k, g: r.g, miss: r.items.filter(i => !i.ok).map(i => i.l) })) };
   const runs = store.get('runs', []); runs.push(run); store.set('runs', runs.slice(-2000));
+  return run;
 }
 function analyze(name) {
   const runs = store.get('runs', []).filter(r => r.name === name).sort((a, b) => a.ts - b.ts);
@@ -3227,9 +3489,14 @@ function renderCoach(name) {
   </div>
   <div class="ai"><h3>🤖 AI 코칭 — 취약점 분석 및 해결 방안</h3><ol>${tips.map(t => `<li><b>${t.t}</b><div class="why">${t.why}</div><span class="rx">처방 ▸ ${t.rx}</span></li>`).join('')}</ol>
     <p class="d" style="margin:8px 0 0;font-size:12px">현재는 비행 데이터를 규칙 기반으로 분석합니다. 서버 연동 시 Claude 등 LLM이 같은 데이터로 서술형 리포트를 생성하도록 확장할 수 있습니다.</p></div>
+  <div class="panel" id="cReplays" style="margin-top:16px"><h3>📼 비행 기록 · 리플레이 (최근 ${Math.min(20, A.runs.length)}회)</h3>
+    <p class="d" style="margin:0 0 8px;font-size:12px">교육생이 비행을 마치면 자동 저장됩니다. ▶ 를 누르면 그 비행을 조종자 시점·하늘 시점·꼬깔 정밀(위에서)·자유 시점으로 다시 볼 수 있습니다.</p>
+    <table class="tbl"><thead><tr><th>일시</th><th>모드</th><th>점수</th><th>결과</th><th>바람</th><th>시간</th><th></th></tr></thead><tbody>
+    ${A.runs.slice(-20).reverse().map(r => `<tr><td>${new Date(r.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td>${r.run === 'exam' ? '모의시험' : '연습'}</td><td>${r.score}</td><td>${r.pass ? '<b style="color:var(--ok)">합격</b>' : '불합격'}</td><td>${r.wind}m/s</td><td>${fmtT(r.dur || 0)}</td><td><button class="rpl" data-id="${r.ts}" disabled>…</button></td></tr>`).join('')}</tbody></table></div>
   <div class="panel" style="margin-top:16px"><h3>일별 기록 표</h3><table class="tbl"><thead><tr><th>날짜</th><th>비행</th><th>평균</th><th>최고</th><th>합격</th></tr></thead><tbody>
     ${A.days.slice().reverse().map(d => `<tr><td>${d.day}</td><td>${d.n}회</td><td>${d.avg}</td><td>${d.best}</td><td>${d.pass}회</td></tr>`).join('')}</tbody></table></div>`;
   drawDayChart(A.days);
+  RPL.keys().then(K => B.querySelectorAll('button.rpl').forEach(b => { const ok = K.has(+b.dataset.id); b.disabled = !ok; b.textContent = ok ? '▶ 다시보기' : '저장 없음'; b.title = ok ? '' : '리플레이 기능 추가 전 비행이거나 다른 브라우저에서 한 비행입니다.'; if (ok) b.onclick = () => openReplay(+b.dataset.id); }));
 }
 function drawDayChart(days) {
   const cv = $('dayChart'), r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1; cv.width = r.width * dpr; cv.height = r.height * dpr;
@@ -3263,7 +3530,7 @@ $('cCsv').onclick = () => {
 function startSession() {
   audioInit();
   if (drone) scene.remove(drone.g); if (battery) scene.remove(battery.g);
-  drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g);
+  drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); addPickProxies();
   battery = makeBattery(drone.ac); scene.add(battery.g);
   resetFlight(); placeDrone(); setLeds(false);
   battery.g.position.set(PTS.H[0] + drone.ac.armLen + .55, 0, PTS.H[1] + .3);
@@ -3405,7 +3672,8 @@ function frame() {
   let dt = Math.min(clock.getDelta(), G.dtMax || .05);
   if (G.paused) dt = 0;
   G.t += dt;
-  updateSticks(dt);
+  updateSticks(dt); applyViewOffset(); layoutTop(dt);
+  const showPad = (G.phase === 'inspect' || G.phase === 'battery' || G.phase === 'tx'); if (showPad === $('inspPad').classList.contains('hidden')) $('inspPad').classList.toggle('hidden', !showPad);
   let cam = camera;
   if (G.phase === 'setup') {
     drawSticks();
@@ -3449,6 +3717,7 @@ function frame() {
   if (G.phase !== 'flight') { wind.t += dt; wind.cur.copy(wind.base); }
   sky.position.copy(camera.position);
   renderer.render(scene, cam);
+  if (G.phase === 'debrief') renderPip(); else $('dbPipBox').classList.add('hidden');
 }
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (G.phase === 'debrief') { fitDbLayout(); drawAltGraph(); } });
 
@@ -3456,7 +3725,7 @@ buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind };
+window.SKY = { cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL };
 </script>
 </body>
 </html>
