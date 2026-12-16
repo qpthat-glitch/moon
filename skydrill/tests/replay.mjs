@@ -1,6 +1,6 @@
 // 디브리핑: 정답 고스트 + 구간별 이탈 분석 테스트
 // 1종 전 코스(25단계)를 '일부러 틀리게' 비행한 기록을 합성해서 디브리핑을 연다.
-//   - 직진(fwd): 좌우로 최대 1.7m 흔들림 → 좌우 이탈(빨강)
+//   - 삼각 우로이동(tri1): 좌우로 최대 1.7m 흔들림 → 좌우 이탈(빨강)
 //   - 삼각 ②(tri2): 상승 중 고도 +1.4m 초과 → 고도 이탈
 //   - 원주(cir1): 반경 0.8m 바깥 → 근접(노랑)
 // 사용: node replay.mjs <스크린샷 폴더>
@@ -27,16 +27,16 @@ const info = await p.evaluate(() => {
     const g = IDEAL.segs[i], u = g.Tm > 0 ? (tt - EX.stepT[i]) / (g.Tm * slow) : 1;
     const q = segPoseAt(g, u), k = Math.sin(Math.min(1, Math.max(0, u)) * Math.PI);
     let x = q.x, y = q.y, z = q.z;
-    if (STEPS[i].id === 'fwd') x += 1.7 * k;
+    if (STEPS[i].id === 'tri1') x += 1.7 * k;
     if (STEPS[i].id === 'tri2') y += 1.4 * k;
-    if (STEPS[i].id === 'hover') x += .55 * k;
-    if (STEPS[i].id === 'cir1') { const r = Math.hypot(x, z); x *= (r + .8 * k) / r; z *= (r + .8 * k) / r; }
+    if (STEPS[i].id === 'hv1') x += .55 * k;
+    if (STEPS[i].id === 'cir2') { const r = Math.hypot(x, z); x *= (r + .8 * k) / r; z *= (r + .8 * k) / r; }
     REC.s.push({ t: tt, x, y, z, yaw: q.yaw, f: 0, i, e: 0 });
   }
   STEPS.forEach((s, i) => {
-    const bad = s.id === 'fwd' || s.id === 'tri2';
+    const bad = s.id === 'tri1' || s.id === 'tri2';
     const items = [{ l: '정지 위치', ok: true, v: '0.4m' }];
-    if (s.id === 'fwd') items.push({ l: '경로 이탈', ok: false, v: '1.70m' });
+    if (s.id === 'tri1') items.push({ l: '경로 이탈', ok: false, v: '1.70m' });
     if (s.id === 'tri2') items.push({ l: '고도', ok: false, v: '±0.9m' });
     const e = IDEAL.segs[i].pts.at(-1);
     EX.results.push({ id: s.id, name: s.name, g: bad ? 'U' : 'S', items, pos: new SKY.scene.position.constructor(e.x, e.y, e.z), target: s.target, t: EX.stepT[i + 1] ?? T });

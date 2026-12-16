@@ -7,7 +7,7 @@ await p.addInitScript(()=>localStorage.setItem('skydrill.cfg', JSON.stringify({g
 await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(4000*1.6|0);
 await p.fill('#inName','테스트'); for(let i=0;i<5;i++){await p.evaluate(()=>SKY.wiz.next()); await p.waitForTimeout(300*1.6|0);} await p.evaluate(()=>{SKY.G.dtMax=.25});
 await p.waitForTimeout(2500*1.6|0);
-await p.evaluate(()=>{SKY.G.walk.pos.set(0,1.6,10);}); await p.waitForTimeout(2500*1.6|0);
+await p.evaluate(()=>{SKY.G.walk.pos.set(0,1.6,10);}); await p.waitForTimeout(2500*1.6|0); await p.evaluate(()=>SKY.skipToInspect()); await p.waitForTimeout(800);
 console.log(await p.evaluate(()=>SKY.G.phase));
 // try mark before check -> blocked
 await p.evaluate(()=>SKY.markPart('ok')); console.log('marks', await p.evaluate(()=>Object.keys(SKY.G.pre.marks).length));

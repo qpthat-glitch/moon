@@ -7,8 +7,7 @@ await p.addInitScript(()=>localStorage.setItem('skydrill.cfg', JSON.stringify({g
 await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(4000);
 await p.fill('#inName','테스트'); for(let i=0;i<5;i++){await p.evaluate(()=>SKY.wiz.next()); await p.waitForTimeout(300);}
 await p.evaluate(()=>{SKY.G.dtMax=.25}); await p.waitForTimeout(2500);
-await p.evaluate(()=>{SKY.G.walk.pos.set(0,1.6,10);}); await p.waitForTimeout(3000);
-for(const k of ['prop','motor','arm','frame','gps','skid','battery']) await p.evaluate(k=>{SKY.autoCheck(k);SKY.markPart('ok')},k);
+await p.evaluate(()=>{SKY.G.walk.pos.set(0,1.6,10);}); await p.waitForTimeout(3000); await p.evaluate(()=>SKY.skipMount());
 await p.waitForTimeout(3500);
 await p.screenshot({path:o+'/x1_off.png'});
 // click on power button via projection

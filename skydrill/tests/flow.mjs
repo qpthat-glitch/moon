@@ -9,20 +9,18 @@ await p.fill('#inName','테스트'); for(let i=0;i<5;i++){await p.click('#wizNex
 await p.waitForTimeout(3000);
 await p.evaluate(()=>{SKY.G.dtMax=.2;});
 await p.screenshot({path:process.argv[2]+'/s1.png'});
-// skip preflight
-await p.evaluate(()=>{const S=SKY; S.G.walk.pos.set(0,1.6,10);});
-await p.waitForTimeout(3000);
-for(const k of ['prop','motor','arm','frame','gps','skid','battery']) await p.evaluate(k=>{SKY.autoCheck(k);SKY.markPart('ok')},k);
+// 비행 전 절차 빠르게 통과(구호표 순서: 배터리 장착 → 조종기 ON → 기체점검 → 배터리 연결 → GPS 확인 → 조종자 위치 → 안전점검)
+const ph = () => p.evaluate(() => SKY.G.phase), until = async (f, n = 400) => { for (let i = 0; i < n && !(await f()); i++) await p.waitForTimeout(250); };
+await p.evaluate(()=>{SKY.G.dtMax=.25; SKY.G.walk.pos.set(0,1.6,10);}); await until(async () => await ph() === 'battery');
+await p.click('#btnBat'); await until(async () => await ph() === 'tx');
+await p.evaluate(()=>SKY.txPowerOn()); await until(async () => await ph() === 'inspect');
 await p.screenshot({path:process.argv[2]+'/s2.png'});
-console.log(await p.evaluate(()=>SKY.G.phase));
-await p.evaluate(()=>SKY.txPowerOn()); await p.waitForTimeout(5000); await p.click('#btnBat').catch(e=>console.log('nobat'));
-await p.waitForTimeout(6000);
-await p.click('#btnPow').catch(e=>console.log('nopow')); for(let i=0;i<60;i++){ if(await p.evaluate(()=>SKY.G.phase)==='walkP') break; await p.waitForTimeout(1000);}
-await p.waitForTimeout(6000);
-console.log(await p.evaluate(()=>SKY.G.phase));
-await p.evaluate(()=>{SKY.G.walk.pos.set(0,1.6,22.5);});
-await p.waitForTimeout(3000);
-console.log(await p.evaluate(()=>SKY.G.phase));
+for(const k of ['prop','motor','arm','frame','gps','skid','battery']) await p.evaluate(k=>{SKY.autoCheck(k);SKY.markPart('ok')},k);
+await until(() => p.evaluate(() => SKY.G.pre.ready)); await p.evaluate(() => SKY.gpsConfirmed());
+console.log(await ph());
+await p.evaluate(()=>{SKY.G.walk.pos.set(0,1.6,22.5);}); await until(async () => await ph() === 'field');
+await p.click('#btnField'); await p.waitForTimeout(1000);
+console.log(await ph());
 await p.evaluate(()=>{SKY.G.dtMax=.2});
 for (const ks of [['KeyS','KeyA','ArrowDown','ArrowRight'],['KeyS','KeyD','ArrowDown','ArrowLeft']]) { for(const k of ks) await p.keyboard.down(k); await p.waitForTimeout(9000); for(const k of ks) await p.keyboard.up(k); await p.waitForTimeout(800); console.log(ks.join('+'),'armed=',await p.evaluate(()=>SKY.F.armed)); }
 await p.evaluate(()=>{SKY.G.dtMax=.2});

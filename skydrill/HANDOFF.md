@@ -1,7 +1,7 @@
-# SKYDRILL 인수인계 문서 (v0.4 체험판)
+# SKYDRILL 인수인계 문서 (v0.5 체험판)
 
 무인멀티콥터 1종 실기 훈련용 웹 시뮬레이터. 단일 HTML + Three.js, 빌드 없음.
-기획·요구사항: 문석훈 교관(군 드론 교관). 마지막 정리: 2026-12-15.
+기획·요구사항: 문석훈 교관(군 드론 교관). 마지막 정리: 2026-12-16 (v0.5: 교관 제공 채점표·구호표 반영).
 
 ---
 
@@ -16,7 +16,7 @@
 | 미리보기 링크(야간 세션) | https://claude.ai/artifact/8dy8773kYTuAbPEBmqV48Y — 비공개, 고스트·돌발상황·날씨·설원까지 반영. 원래 링크를 쓰려면 원래 계정의 세션에서 10장 방법으로 재배포. 둘 중 하나로 통일할 것 |
 | 자동 테스트 | `skydrill/tests/*.mjs` (Playwright) |
 | 개선 분석(편의·배경·경쟁력) | `skydrill/ANALYSIS.md` — 2026-12-15 작성, 4장 실행 순서 참고 |
-| 채점 규정 검수표 | `skydrill/SCORING.md` — 교관 자료 받으면 여기 확정값을 채우고 코드 반영 |
+| 채점 규정 | `skydrill/SCORING.md` — **교관 제공 채점표(100점)·구호표를 옮겨 적은 정본** + 아직 가정인 항목 목록(6장) |
 | 이전 작업 (별개 게임) | 저장소 루트 `index.html` = FPV OPERATION 게임. **건드리지 말 것** (manifest.json, sw.js, 아이콘 포함) |
 
 ## 1. 실행
@@ -45,25 +45,24 @@ python3 -m http.server 8765
 ## 3. 교육생이 보는 진행 순서
 
 1. **설정 마법사**: 이름(로그인) → 조종기 보정(게임패드 축 매핑) → 기체(1종 대형 헥사 / 2종 중형 헥사 / 입문 쿼드) → 배경(잔디 실기장 / 군 훈련장 / 설원 / 사막, 그래픽 품질, **시간대 한낮·아침·노을, 날씨 맑음·안개·비(설원은 눈)**) → 바람(방향·풍속·돌풍)·모드(연습/모의시험)·**교관 돌발상황(없음/교관 수동/무작위 자동)**
-2. **기체로 걸어가기**: WASD 걷기, 마우스 드래그 시점. 구호 "비행 전 점검"
-3. **비행 전 점검 (부품 클릭 점검)**: 7개 부품. 각 부품의 점검 동작을 끝내야 이상무/이상 있음 판정 가능. 랜덤 결함 0~2개
-   - 프롭 6개: 클릭 → 손으로 돌린 듯 회전 후 감속(깨짐이면 떨림, 빨리 멈춤)
-   - 모터 6개: 🌡 온도(정상 22~26°C, 결함 46°C+), 고정나사 4개 순차 표시
-   - 암대 6개: 잠금 슬리브 체결 확인
-   - 메인프레임: 상판 나사 8개 순차 확인(결함 시 1개 들뜸·균열)
-   - GPS: 흔들어 유격 + 나사 4개 조임, 상판 화살표 = 기체 전방(-z)
-   - 스키드 좌/우: 휨·균열
-   - 배터리: 셀체커 배치 → 밸런스 케이블 연결 애니메이션 → 6S 셀별 4.20V, 총 25.20V, 편차(ALL/셀별 보기). 결함 시 4번 셀 3.71V 불균형 + 팩 부풂
-4. **조종기 전원 ON** (기체보다 먼저): 장비 케이스 위 조종기 SKY-TX. 가운데 아래 흰색 전원 버튼 2개 클릭 또는 [⏻ 조종기 전원 켜기] → 부팅 로고 → 안전 확인(스로틀 최하단 등) → 메인 화면
-5. **배터리 결합**: 6단계 애니메이션(들기→이동→레일 삽입→잠금 레버 딸깍→커넥터→유격 확인)
-6. **기체 전원 ON**: 후면 연결 표시등(뒤쪽 암대 위) **적색 점멸 약 15초(LINK_SEC)** → 조종기와 연결되면 **녹색 점멸**. 그동안 GPS 0→14개. 조종기 LCD에도 RX 연결 표시
-7. **조종자 위치(P)로 이동**: 조종기는 들고 감(바닥에서 사라짐)
-8. **시동**: 구호 "시동" + CSC(왼쪽 스틱 5시 ↘, 오른쪽 스틱 7시 ↙ 끝, 아래 가운데로 모아 0.5초). 키보드 S+D+↓+← 또는 Space. 음성 "시동"이 인식되면 0.7초 뒤 자동 시동도 됨
-   - 시동 전 프롭 정지·무음 → 시동 시 스풀업, 회전수 따라 모터음+프롭 바람 소리 → 시동 끄면 관성 감속
-9. **1종 코스 25단계**: 시험관 음성(TTS) 지시, 정지 순간 채점(위치·고도·기수·유지시간·경로·멈춤·구호)
-   - 연습 모드: `K` 키(또는 툴바 카메라)로 조종자 / 추적(3인칭) / 상공 시점 전환. 모의시험은 조종자 시점 고정
-   - **교관 돌발상황**: 교관 수동이면 툴바 ⚠ 패널 또는 숫자키 5~8(돌풍·GPS 상실·모터 이상·배터리 저전압). 무작위 자동이면 비행 중 2회. 걸리는 동안 코스 채점은 멈추고 대응만 채점 → 끝나면 현재 단계를 처음부터 재개
-10. **디브리핑**: 하늘 시점 궤적 리플레이 + **정답 고스트(청록 반투명 기체)** + 이탈선, **구간 분석 탭**(구간별 좌우·고도 최대 이탈 막대, 소요시간 대 고스트 기준시간, 감점 사유, 구간만 재생), 채점표 탭(돌발상황 대응 포함), 시점 4종(하늘/조종자/추적/**자동 연출**) → 기록 저장 → 교관 분석 리포트
+2. **비행준비**: 조종기·배터리 가방을 들고 기체(H)로 걸어감(WASD). 구호 "비행준비"
+   - 비행 전 절차는 교관 구호표 순서 그대로입니다. 단계마다 구호를 인식하면 ✓, 버튼으로만 넘어가면 "버튼 진행(구호 미확인)"으로 기록(100점에는 미포함, 디브리핑 '절차'에 표시). `PROC_PRE`
+3. **배터리 장착**: 프레임에 넣고 잠금 레버 체결까지(커넥터는 아직 안 꽂음). 애니메이션 ①~④
+4. **조종기 ON**: 구호 "스틱 이상 무, 토글스위치 전방상태 확인 이상 무, 조종기 전원 스위치 ON, 배터리 3.0V 이상 무, 트림 중앙확인 이상 무". 흰색 전원 버튼 2개 클릭 또는 버튼 → 부팅 LCD
+5. **기체점검 (부품 클릭 점검)**: 프롭 6 → 모터 6 → 암대 6 → 메인프레임 → GPS → 스키드. 각 부품 점검 동작을 끝내야 이상무/이상 있음 판정. 랜덤 결함 0~2개
+   - 프롭: 손으로 돌린 듯 회전 후 감속(깨짐이면 떨림) · 모터: 🌡 온도·고정나사 4개 · 암대: 잠금 슬리브 · 프레임: 나사 8개 · GPS: 유격·나사 4개, 상판 화살표 = 전방 · 스키드: 휨·균열
+6. **배터리 연결(셀체크)**: 셀체커로 6S 셀별 4.20V·총 25.20V 확인(결함 시 4번 셀 3.71V) → 좌측·우측 커넥터 연결 애니메이션(⑤⑥) → 연결과 동시에 기체 전원 ON
+7. **GPS 확인**: 후면 표시등 적색 점멸 약 15초(`LINK_SEC`) → 조종기 연결·GPS 14개 → 녹색 점멸. [GPS 확인 · LED 녹색 이상 무] 또는 구호 "GPS 확인"
+8. **조종자 위치로**: P(흰 원)까지 걸어감. 조종기는 들고 감
+9. **비행장 안전점검**(P에서): "사람 이상 무, 장애물 이상 무, 날씨 이상 무, 시정상태 이상 무, 풍향·풍속 ○○에서 ○○으로 N m/s, GPS 확인 하나 둘 셋 이상 무". 풍향 문구는 설정한 바람을 조종자 시점으로 자동 변환(`windPhrase`). 구호 또는 버튼 → 비행 시작
+10. **5개 과제 비행 (STEPS 22단계, `SCORING.md` 2장)**: 시동·이륙·이륙 후 기체점검 → 공중정지(호버링 위치, 좌측면, 우측면, 기수정렬) → 삼각(우로이동, 좌로상승 45°→10m, 좌로하강 45°, 호버링 위치로) → 원주(위치로, 좌측면 270°, H→1번→2번→3번→H 기수 진행방향, 기수정렬) → 비상착륙(2m 상승, 비상착륙장 F 대각 착륙 — 좌/우는 비행마다 무작위) → 정상접근·착륙(ATTI 전환, F에서 시동·이륙, H로, 착륙)
+    - 단계마다 시작 구호 + '정지' 구호, 정지 후 5초 유지. 채점은 **교관 채점표 100점 감점제**(과제별 항목 1회 감점). 연습 모드에서는 감점 순간 토스트로 "−2 삼각비행 · 코스이탈" 표시
+    - 시동: CSC(왼쪽 5시 ↘ + 오른쪽 7시 ↙, 0.5초) / 키보드 S+D+↓+← / Space / 음성 "시동"
+    - 연습 모드: `K`로 조종자/추적/상공 시점. 교관 돌발상황(⚠, 5~8키)은 훈련용이며 100점에 들어가지 않음
+11. **비행 후 절차** (`PROC_POST`): 배터리 분리 → 조종기 OFF → 기체점검 → 조종자 퇴장 → **비행일지 자동 작성**(일시·조종자·기체·장소·비행시간·이착륙 횟수·기상·기준고도·구호 확인 수)
+12. **디브리핑**: 상단 "합격/불합격 · N점". **채점표 탭 = 교관 채점표 그대로**(과제별 배점·감점 체크박스, 감점 항목을 누르면 그 순간으로 리플레이 이동) + 비행 전·후 절차 + 비행일지 + 단계별 기록. 구간 분석 탭·정답 고스트·시점 6종(하늘/꼬깔 정밀/조종자/자유/추적/자동 연출)·작은 화면은 그대로. 비행은 IndexedDB에 저장되어 교관이 나중에 다시보기 가능
+
+설정 마지막 단계에서 **기준고도**(2.5/3/4/5m, 기본 3m)를 고릅니다(시험관 지정값).
 
 ## 4. 구현 기능 상세
 
@@ -74,7 +73,7 @@ python3 -m http.server 8765
 | 배경 3종: 꼬깔·패드·풍향계 위치는 모두 동일(실기장 좌표), 배경만 바뀜 | 완료 |
 | 풍향계: 풍향·풍속·돌풍 반응 | 완료 |
 | 비행 물리: GPS(위치유지)/ATTI(바람에 밀림), 고도유지, 착지 충격, 추락. 놓친 결함 → 진동·쏠림·GPS 떠돎·배터리 차단 | 완료 |
-| 채점 엔진(EX) 25단계 + 구호 음성 인식(ko-KR) | 완료 (규정값은 초안) |
+| 채점 엔진(EX) 교관 채점표 100점 감점제 · 22단계 + 구호 음성 인식(ko-KR) | 완료 (v0.5, 일부 기준은 가정 — SCORING.md 6장) |
 | 디브리핑: 색상 궤적, 기준 경로, 실수 핀, 0.5~4배속, 시점 3종, 고도 그래프 | 완료 |
 | 교관 분석 리포트: 교육생별 기록, 일별 점수 그래프, 취약 항목 순위, 구간별 실패율, AI 코칭(규칙 기반), 시험 준비도, CSV | 완료 |
 | 기체: 헥사콥터 PBR(카본 직조·아노다이징·클리어코트), 분사 노즐·배선·접이식 관절, 탱크 4면에 7군단 마크, 후면 연결 표시등 | 완료 |
@@ -110,10 +109,8 @@ python3 -m http.server 8765
 
 ## 5. 남은 일 (다음 작업자)
 
-1. **규정값 검수 (가장 중요)**: `sim.html` 상단 `PTS`, `TOL`, `STEPS` (+ 돌발상황 `EMG`, 고스트 기준 속도 `IDEAL`). 실제 1종 실기 채점표·구호 대본으로 확정. **확인할 목록은 `SCORING.md`에 표로 정리해 둠.**
-   - 좌표: P(0,22.5) H(0,7.5) A(0,0) B(-7.5,0) C(0,-7.5) D(7.5,0) E(0,-40) 비상착륙장 오른쪽 FR(7.5,7.5)·왼쪽 FL(-7.5,7.5) (S 측풍 지점 = FL 위, 비상조작 단계는 현재 FR 사용)
-   - 허용오차: 위치 1m, 고도 ±0.5m, 기수 ±15°, 기준고도 3~5m, 멈춤 3초, 호버링 5초
-   - 구호 동의어(`call` 배열) 추가
+1. **채점 가정 확인 (교관 답변 대기)**: 채점표·구호표는 v0.5에서 반영 완료. 남은 것은 `SCORING.md` 6장의 가정 7가지(합격선 70점, 콘 간격 7.5m, 원주 방향, 비상 2m 상승 위치, 비상착륙장 좌/우, 스틱·안전거리 등 초안 기준, 비상착륙 후 시동 OFF)
+   - 구호 동의어는 각 `STEPS[].call`, `PROC_PRE/PROC_POST[].call` 배열에 추가
 2. 실제 송신기(USB 조이스틱 모드)로 축 방향·CSC 시동 시험. 스틱 부호가 반대면 보정 화면에서 반전.
 3. 실제 마이크로 음성 인식 시험(아티팩트 dictation / localhost 크롬 각각). 새 모터 소리 크기 확인.
 4. AI 분석 고도화: `buildCoachPrompt(name)`가 LLM용 요약 JSON을 만들어 둠. 서버(Cloudflare Workers / Supabase Edge Function)에서 Claude API 호출 → `.ai` 패널 표시. **API 키를 클라이언트에 넣지 말 것.**
@@ -128,7 +125,7 @@ python3 -m http.server 8765
 | 순위 | 항목 | 내용 |
 |---|---|---|
 | ✅1 | 비행 궤적 리플레이 + 정답 고스트 | 비행 후 내 궤적 3D 선 + 정답 코스 반투명 고스트 드론 겹치기, 구간별 이탈 거리·감점 빨간 표시, 재생/일시정지/배속. `REC` 기록 데이터 활용 |
-| ★2 (다음 착수) | 실제 채점표·구호 대본 반영 | 교관이 자료(사진) 주면 `PTS/TOL/STEPS`·구호 동의어 확정 |
+| ✅2 | 실제 채점표·구호 대본 반영 | 2026-12-16 v0.5: 100점 감점제 6과제, 22단계, 비행 전·후 절차, 비행일지. 가정 항목은 SCORING.md 6장 |
 | ✅3 | 교관 모드(돌발상황) | 비행 중 버튼으로 돌풍·GPS 이탈·모터 이상·배터리 경고 → 비상착륙 절차 대응 채점 |
 | ✅4 | 비행 물리 고도화 | 지면효과, 돌풍 난류, 배터리 전압 강하로 반응 둔화 완료. 남은 것: 모터 6개 개별 추력 |
 | ✅5 | 환경 | 시간대(아침·노을), 비·안개·눈, 설원 배경 완료. 남은 것: 구름 그림자, 야간 |
@@ -139,23 +136,25 @@ python3 -m http.server 8765
 
 ## 6. 코드 지도 (`sim.html` 섹션)
 
-0 규정(PTS/TOL/STEPS) · 1 유틸 · 2 렌더러·하늘·환경맵(updateEnv, MAT) · 2.5 잔디(lawnTex/buildGrass/updateGrass)·7군단 마크(drawEmblem)·주변(forestRidges/treeLine/chainFence/trainingCenter) · 3 배경(buildBackground: grass/military/snow/desert) · **3-B 시간대·날씨(TOD, WX, applyAtmos, makeRain/updateRain)** · 4 코스(TASSEL 수술, fieldProps, cone) · 5 기체(droneMats/makeDrone/makeBattery+셀체커 3D/layBal/spinProps)·결함(rollDefects/applyDefects/fixDefect) · 6 상태 · 7 입력(updateSticks) · 8 걷기 · 9 비행 전 점검(startPreflight/beginInspect/selectPart/markPart/finishInspect) · **9-B 부품 클릭 점검(CHK, doCheck, chkDone)·셀체커(CC, openCellChk, drawLCD)** · **9-C 조종기(makeTransmitter, drawTxLCD, txStage, txPowerOn, updateTx)·후면 표시등(updateStatusLed)·연결(updateLink, LINK_SEC)** · 배터리 결합(BAT_STAGES, updateBatAnim)·전원(powerOn) · 10 비행 물리(updatePhysics, CSC 시동, **_turb 난류 · groundEffect · batResp**) · 11 채점 엔진(EX, `EX.stepT` 구간 시작 시각) · **11-B 교관 돌발상황(EMG, EM, renderEmPanel)** · 12 비행 기록(REC, 샘플 `em` = 돌발 중) · 13 음성(speak, toggleMic, dictation, onHeard) · 14 소리(audioInit, motorSound, beep) · 15 HUD · 16 메뉴 · **17-A 정답 고스트·구간 이탈(IDEAL, buildIdeal, segPoseAt, idealAt, devFrom, segTol, analyzeDev)** · 17 디브리핑(DB, 탭 renderSegTable/renderScoreTable, playSeg, frameTop, 시점 top/pilot/chase/cine) · 17-B 교육생 분석·AI 코칭 · 18 세션·마법사(startSession) · 19 메인 루프(frame, 비행 카메라 flightCam/setFlightCam)
+0 규정(PTS/TOL/**SHEET 채점표·PASS_SCORE**/STEPS/setFSide/stepAlt) · 1 유틸 · 2 렌더러·하늘·환경맵(updateEnv, MAT) · 2.5 잔디(lawnTex/buildGrass/updateGrass)·7군단 마크(drawEmblem)·주변(forestRidges/treeLine/chainFence/trainingCenter) · 3 배경(buildBackground: grass/military/snow/desert) · **3-B 시간대·날씨(TOD, WX, applyAtmos, makeRain/updateRain)** · 4 코스(TASSEL 수술, fieldProps, cone) · 5 기체(droneMats/makeDrone/makeBattery+셀체커 3D/layBal/spinProps)·결함(rollDefects/applyDefects/fixDefect) · 6 상태 · 7 입력(updateSticks) · 8 걷기 · 9 비행 전 절차(**PROC_PRE/PROC_POST/PRE_STAGE/windPhrase**, startPreflight/arriveDrone/beginInspect/connectStage/selectPart/markPart/finishInspect, **procHit/curProc/heardProc, fieldStage, startPostflight/postStep/postDo/flightLog/showFlightLog**) · **9-B 부품 클릭 점검(CHK, doCheck, chkDone)·셀체커(CC, openCellChk, drawLCD)** · **9-C 조종기(makeTransmitter, drawTxLCD, txStage, txPowerOn, updateTx)·후면 표시등(updateStatusLed)·연결(updateLink, LINK_SEC)** · 배터리 장착/연결(BAT_STAGES, attachBattery→batteryMounted, connectBattery→batteryAttached, updateBatAnim의 mode 'mount'/'connect')·전원(powerOn → GPS 확인 gpsConfirmed) · 10 비행 물리(updatePhysics, CSC 시동, **_turb 난류 · groundEffect · batResp**) · 11 채점 엔진(EX: `dedHit` 감점 기록·`score()` 100점 합산·`heard` 시작/'정지' 구호·`gradeStop`/`gradeLand`, 원주 B·C·D 게이트, 비상 2m 상승 생략 처리, `nTO/nLD/airT` 비행일지용) · **11-B 교관 돌발상황(EMG, EM, renderEmPanel)** · 12 비행 기록(REC, 샘플 `em` = 돌발 중) · 13 음성(speak, toggleMic, dictation, onHeard) · 14 소리(audioInit, motorSound, beep) · 15 HUD · 16 메뉴 · **17-A 정답 고스트·구간 이탈(IDEAL, buildIdeal, segPoseAt, idealAt, devFrom, segTol, analyzeDev)** · 17 디브리핑(DB, 탭 renderSegTable/renderScoreTable, playSeg, frameTop, 시점 top/pilot/chase/cine) · 17-B 교육생 분석·AI 코칭 · 18 세션·마법사(startSession) · 19 메인 루프(frame, 비행 카메라 flightCam/setFlightCam)
 
-진행 단계 값 `G.phase`: setup → walkDrone → inspect → tx → battery → walkP → flight → debrief
+진행 단계 값 `G.phase`: setup → walkDrone → battery(장착) → tx → inspect(`G.pre.sub` 'insp' → 'conn' 배터리 연결) → gps → walkP → field → flight → post → debrief
 
-디버그 핸들(콘솔 `SKY`): `SKY.G.dtMax = .25`(시간 가속), `SKY.autoCheck('prop')`, `SKY.doCheck('motor', 2)`, `SKY.markPart('ok')`, `SKY.txPowerOn()`, `SKY.onHeard('시동')`, `SKY.toggleArm()`, `SKY.openDebrief()`, `SKY.openCoach('이름')`, `SKY.EM.start('motor')`(돌발상황: gust/gps/motor/battery), `SKY.physicsStep(1/60)`(물리 1스텝), `SKY.applyAtmos()`, `SKY.setFlightCam('chase')`, `SKY.playSeg(4)`(디브리핑 구간 재생), `SKY.tx()`, `SKY.drone()`, `SKY.cam()`.
+디버그 핸들(콘솔 `SKY`): `SKY.G.dtMax = .25`(시간 가속), `SKY.autoCheck('prop')`, `SKY.doCheck('motor', 2)`, `SKY.markPart('ok')`, `SKY.txPowerOn()`, `SKY.onHeard('시동')`, `SKY.toggleArm()`, `SKY.openDebrief()`, `SKY.openCoach('이름')`, `SKY.EM.start('motor')`(돌발상황: gust/gps/motor/battery), `SKY.physicsStep(1/60)`(물리 1스텝), `SKY.applyAtmos()`, `SKY.setFlightCam('chase')`, `SKY.playSeg(4)`(디브리핑 구간 재생), `SKY.skipMount()`/`SKY.skipToInspect()`(테스트용 건너뛰기), `SKY.gpsConfirmed()`, `SKY.fieldStage()`, `SKY.startPostflight()`, `SKY.tx()`, `SKY.drone()`, `SKY.cam()`.
 
 ## 7. 테스트 방법
 
 ```bash
 cd moon && python3 -m http.server 8765 &      # 서버
 cd skydrill/tests
-node flow.mjs out          # 전체 흐름: 마법사→점검→조종기→배터리→전원(15초 연결)→P→CSC 시동(바깥 조합 불가/안쪽 가능)→이륙
+node course_auto.mjs good   # ★ 오토파일럿이 22단계를 실제 물리로 비행 → 100점 확인 (SIDE=FL|FR 로 비상착륙장 지정, OUT=폴더 스크린샷)
+node course_auto.mjs sloppy # 일부러 실수(구호 누락·10m 미달·원주 B 이탈·2m 상승 생략) → 그 항목만 감점(83~86점)
+node procedure.mjs          # 구호표 순서 비행 전 절차 8단계(음성 구호 인식) + 비행 후 절차·비행일지 → 디브리핑 (OUT=폴더)
+node flow.mjs out          # 마법사→비행 전 절차(빠르게)→안전점검→CSC 시동(바깥 조합 불가/안쪽 가능)→이륙
 node inspect.mjs out       # 부품 클릭 점검 + 셀체커 스크린샷
-node power_link.mjs out    # 조종기 부팅·후면 표시등 적색→녹색
 node transmitter.mjs out   # 조종기 전원 버튼 클릭으로 켜기 + 정면/측면 스크린샷
 node coach.mjs             # 교관 분석 리포트
-node replay.mjs out        # 정답 고스트·구간 분석: 일부러 틀린 25단계 비행 기록을 합성해 디브리핑 확인
+node replay.mjs out        # 정답 고스트·구간 분석: 일부러 틀린 비행 기록을 합성해 디브리핑 확인
 node emergency.mjs out     # 돌발상황: 모터 이상→비상착륙, 돌풍, GPS 상실 → 디브리핑·분석 리포트
 node physics.mjs           # 물리: 강풍 호버링 흔들림, 지면효과 하강 속도, 배터리 상승력 (렌더와 무관한 고정 스텝)
 node atmos.mjs out         # 시간대·날씨 스크린샷
@@ -172,9 +171,9 @@ node hud.mjs out           # 계기 표시 항목·단위·글자 크게 + 상�
 
 - `skydrill.cfg`: 마지막 설정(기체·배경·바람·모드·감도·그래픽 품질·`tod` 시간대·`wx` 날씨·`emg` 돌발상황)
 - `skydrill.cal`: 조종기 보정
-- `skydrill.runs`: 비행 기록 배열(이름, 날짜, 점수, 단계별 S/U·실수 항목·`dl/da` 구간 최대 이탈, 바람, 모드, `tod/wx`, `em` 돌발상황 대응 결과…). 분석 리포트가 사용
+- `skydrill.runs`: 비행 기록 배열(이름, 날짜, 점수(100점), `cats` 과제별 점수, `fSide` 비상착륙장, 단계별 S/U·실수 항목·`dl/da` 구간 최대 이탈, 바람, 모드, `tod/wx`, `em` 돌발상황 대응 결과…). 분석 리포트가 사용
 - `skydrill.records`: 로그인 화면용 최근 기록 요약
-- **IndexedDB `skydrill` › `replays`** (localStorage 아님): 비행 리플레이. 키 = `runs[].ts`. `{ id, name, score, pass, cfg, baseAlt, stepT, pre, S:[[t,x,y,z,yaw,f,i,e,em]…], results, faults, em }`. 최근 80개 유지(`RPL_MAX`). 브라우저(기기)별 저장이라 다른 PC에서는 안 보임 → 정식 배포 때 기록 서버로 옮길 것
+- **IndexedDB `skydrill` › `replays`** (localStorage 아님): 비행 리플레이. 키 = `runs[].ts`. `{ id, name, score, pass, cfg, baseAlt, stepT, pre, log(비행일지), fSide, ded(감점표), aborted, S:[[t,x,y,z,yaw,f,i,e,em]…], results, faults, em }`. 최근 80개 유지(`RPL_MAX`). 브라우저(기기)별 저장이라 다른 PC에서는 안 보임 → 정식 배포 때 기록 서버로 옮길 것
 - `skydrill.cfg`에 계기 표시 설정 추가: `hud`(항목 배열, null=기본), `altU`(m/ft/both), `spdU`(ms/kmh/both), `hudBig`
 
 ## 9. 작업 이력 (커밋)
@@ -200,6 +199,10 @@ node hud.mjs out           # 계기 표시 항목·단위·글자 크게 + 상�
 | 72764e6 | 시간대·날씨 |
 | 441a3b7 | 비행 카메라 + 디브리핑 자동 연출 |
 | 8ab8bd8 | 설원 배경 + 강설 |
+| f13129c | 꼬깔 수술 각도 연속 변화 |
+| cc47205 | 개선 분석 문서 ANALYSIS.md |
+| 1985919 | v0.4 저장 리플레이·점검 화면·계기 표시 선택·화면 겹침 정리 |
+| (v0.5) | 교관 채점표 100점 감점제 + 구호표 22단계 코스, 비행 전 절차 재배열·비행장 안전점검, 비행 후 절차·비행일지, 오토파일럿 채점 테스트 |
 
 ## 10. 다음 세션 시작용 메모
 

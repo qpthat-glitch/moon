@@ -9,7 +9,7 @@ const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m
 await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(5000);
 await p.fill('#inName', '점검UI'); for (let i = 0; i < 5; i++) { await p.evaluate(() => SKY.wiz.next()); await p.waitForTimeout(400); }
 await p.evaluate(() => { SKY.G.dtMax = .25; }); await p.waitForTimeout(3000);
-await p.evaluate(() => { SKY.G.walk.pos.set(0, 1.6, 10); }); await p.waitForTimeout(4000);
+await p.evaluate(() => { SKY.G.walk.pos.set(0, 1.6, 10); }); await p.waitForTimeout(4000); await p.evaluate(() => SKY.skipToInspect()); await p.waitForTimeout(800);
 console.log('phase', await p.evaluate(() => SKY.G.phase));
 await p.evaluate(() => { SKY.drone().defects = {}; SKY.selectPart(0); }); await p.waitForTimeout(3500);
 await p.screenshot({ path: o + '/i1_panel_open.png' });
