@@ -14,7 +14,7 @@ await p.fill('#inName', '오토'); for (let i = 0; i < 5; i++) { await p.click('
 await p.waitForTimeout(1500);
 const SIDE = process.env.SIDE || '';
 const r = await p.evaluate(([mode, SIDE]) => {
-  const { F, stick, G, EX, STEPS, PTS } = SKY; const sloppy = mode === 'sloppy';
+  const { F, stick, G, EX, STEPS, PTS } = SKY; const sloppy = mode === 'sloppy', rules = mode === 'rules';
   speechSynthesis.speak = () => {};
   SKY.drone().defects = {}; const _r = Math.random; if (SIDE) Math.random = () => SIDE === 'FL' ? .9 : .1; G.pre.power = true; SKY.beginFlight(); G.paused = true; Math.random = _r;
   const ac = SKY.drone().ac, dt = 1 / 30, log = [];
@@ -60,7 +60,7 @@ const r = await p.evaluate(([mode, SIDE]) => {
         const yA = tP(s.fromAlt), ty = yA + (0.6 - yA) * Math.min(1, u + .15);
         const e = fly(tp.x, ty, tp.z, null, 2); if (e.d < .2) said.lat = 1;
       } else { const e = fly(tp.x, -1, tp.z, null, 1); }
-      if (F.landed && F.armed && EX.st.td) once('s', '정지');
+      if (F.landed && F.armed && EX.st.td) { once('s', '정지'); if (T - t0 > 1 && !said.off) { said.off = 1; SKY.toggleArm(); } }
     } else { // stop
       const tp = P(s.target); let ty = s.alt === 'peak' ? (sloppy ? 8.2 : 10) : s.alt === '+2' ? (sloppy ? base + .6 : base + 2) : base;
       if (sloppy && s.id === 'em1' && !said.skipem) { said.skipem = 1; }
@@ -86,10 +86,16 @@ const r = await p.evaluate(([mode, SIDE]) => {
       else e = fly(tp.x, ty, tp.z, s.head, 1.5);
       if (e.d < .35 && e.dy < .3 && e.dh < 3) once('s', '정지', skipCall && false);
     }
+    if (rules) {   // 교관 기준 검증: 이동 중 2.5초 멈춤(hv1·tri1), 러더 최대(hv2), 이착륙장보다 조종자 쪽으로(cir0 끝)
+      const u = T - t0;
+      if ((s.id === 'hv1' || s.id === 'tri1') && u > 1.6 && u < 4.4) { stick.pit = stick.rol = 0; stick.thr = 0; F.vel.x *= .5; F.vel.z *= .5; }
+      if (s.id === 'hv2' && u > 1 && u < 2.6) stick.yaw = -1;
+      if (s.id === 'cir0' && u > 1 && F.pos.z > 5 && !said.safe) { stick.pit = -.6; if (F.pos.z > 9.2) said.safe = 1; }
+    }
     SKY.physicsStep(dt); EX.update(dt); SKY.REC.tick(dt); G.t += dt; T += dt;
   }
   const SC = EX.score();
-  return { side: EX.fSide, cir: EX.cirDir, T: T.toFixed(0), crashed: F.crashed, active: EX.active, total: SC.total, pass: SC.pass,
+  return { faults: EX.faults.filter(f => !f.ded).map(f => f.text).slice(0, 6), side: EX.fSide, cir: EX.cirDir, T: T.toFixed(0), crashed: F.crashed, active: EX.active, total: SC.total, pass: SC.pass,
     cats: SC.cats.map(c => `${c.n} ${c.got}/${c.pts}${c.complete ? '' : '(미완)'} ` + c.items.filter(x => x.hit).map(x => `[−${x.p} ${x.n}: ${x.hit.v || ''}]`).join(' ')),
     res: EX.results.map(r => `${r.id}:${r.g}`).join(' '), log: log.join(' | ') };
 }, [mode, SIDE]);

@@ -467,12 +467,13 @@ const TOL = {
   peakTol: 1.0,      // 고도상승 ±1M
   angTol: 1.0,       // 상승·하강 각도 유지: 대각선 기준 위아래 1m 이내 — 초안
   emRise: 2, emRiseMin: 1.5, emRiseMax: 3.0,   // 비상: 2M 고도상승 — 인정 범위 초안
-  stopFault: 3.0,    // 기동간 정지: 이동 중 3초 이상 멈춤 — 초안
+  stopFault: 2.0,    // 기동간 정지: 이동(이동·회전·상승·하강) 중 2초 이상 멈춤 — 교관 확정
   hesitate: .5,
   pad: 1.0,          // 착륙장 이탈(m)
   hardLand: 1.6,     // 착지 충격(참고)
-  stickMax: .92, stickT: .35, hsMax: 5.0,   // 과도한 스틱조작: 스틱 92% 이상 0.35초 또는 수평 5m/s 초과 — 초안
-  safeDist: 10,      // 안전거리: 조종자와 수평 10m 미만 접근 시 — 초안
+  stickMax: .9, stickT: .35, hsMax: 5.0, yawMax: 50,   // 과도한 스틱조작(교관 기준: 급상승·급하강, 러더 과다로 휙휙 회전): 스로틀·러더 90% 이상 0.35초, 또는 회전 50°/s 초과, 또는 수평 5m/s 초과 — 수치는 초안
+  safeDist: 15,      // 안전거리: 조종자 위치~이착륙장 15m. 이착륙장보다 조종자 쪽으로 들어오면 침범(교관 확정)
+  safeIn: 1.2,       //   판정선 = 이착륙장 패드(2.4m)의 조종자 쪽 가장자리
   hold: 5,           // "정지" 구호 후 5초 대기
 };
 // 실기시험 평가 점검표(기초 비행 평가표) — 감점 항목은 과제마다 한 번만 감점(체크박스)
@@ -494,25 +495,24 @@ const STEPS = [
   { id: 'arm', cat: 'to', type: 'arm', name: '시동', say: '시동. 6개 프롭 회전 이상 무를 확인하십시오.', call: ['시동'] },
   { id: 'takeoff', cat: 'to', type: 'takeoff', name: '이륙', say: '이륙하여 기준고도에서 정지하십시오.', call: ['이륙'], stop: 1, target: 'H' },
   { id: 'check', cat: 'to', type: 'callout', name: '이륙 후 기체 점검', say: '이륙 후 기체 점검. 전, 후, 좌, 우, 좌측면, 우측면 이상 무.', call: ['기체점검', '이상무'] },
-  { id: 'hv1', cat: 'hv', type: 'stop', name: '호버링 위치로', say: '공중 정지 비행 실시. 호버링 위치로 이동하여 정지하십시오.', call: ['호버링위치', '공중정지비행'], stop: 1, target: 'A', from: 'H', head: 0, path: 'line' },
-  { id: 'hv2', cat: 'hv', type: 'stop', name: '좌측면 호버링', say: '좌측면 호버링. 기수를 좌측으로 90도 회전하고 정지하십시오.', call: ['좌측면'], stop: 1, target: 'A', head: 270, turn: 90 },
-  { id: 'hv3', cat: 'hv', type: 'stop', name: '우측면 호버링', say: '우측면 호버링. 기수를 우측으로 180도 회전하고 정지하십시오.', call: ['우측면'], stop: 1, target: 'A', head: 90, turn: -180 },
+  { id: 'hv1', cat: 'hv', type: 'stop', name: '호버링 위치로', say: '공중 정지 비행 실시. 호버링 위치로 이동하여 정지하십시오.', call: ['호버링위치', '공중정지비행'], stop: 1, target: 'A', from: 'H', head: 0, path: 'line', moving: 1 },
+  { id: 'hv2', cat: 'hv', type: 'stop', name: '좌측면 호버링', say: '좌측면 호버링. 기수를 좌측으로 90도 회전하고 정지하십시오.', call: ['좌측면'], stop: 1, target: 'A', head: 270, turn: 90, moving: 1 },
+  { id: 'hv3', cat: 'hv', type: 'stop', name: '우측면 호버링', say: '우측면 호버링. 기수를 우측으로 180도 회전하고 정지하십시오.', call: ['우측면'], stop: 1, target: 'A', head: 90, turn: -180, moving: 1 },
   { id: 'hv4', cat: 'hv', type: 'stop', name: '기수 정렬', say: '기수 정렬. 기수를 좌측으로 90도 회전하고 정지하십시오.', call: ['기수정렬'], stop: 1, target: 'A', head: 0, turn: 90 },
   { id: 'tri1', cat: 'tri', type: 'stop', name: '삼각비행 · 우로이동', say: '삼각비행 실시. 우로 이동, 3번 콘으로 이동하여 정지하십시오.', call: ['삼각비행', '우로이동'], stop: 1, target: 'D', from: 'A', head: 0, path: 'line', moving: 1 },
   { id: 'tri2', cat: 'tri', type: 'stop', name: '좌로상승', say: '좌로 상승. 45도를 유지하며 중앙 호버링 위치 10미터 상공까지 상승하여 정지하십시오.', call: ['좌로상승'], stop: 1, target: 'A', from: 'D', alt: 'peak', head: 0, path: 'line', moving: 1, ang: 'upAng' },
   { id: 'tri3', cat: 'tri', type: 'stop', name: '좌로하강', say: '좌로 하강. 45도를 유지하며 1번 콘으로 하강하여 정지하십시오.', call: ['좌로하강'], stop: 1, target: 'B', from: 'A', fromAlt: 'peak', head: 0, path: 'line', moving: 1, ang: 'dnAng' },
   { id: 'tri4', cat: 'tri', type: 'stop', name: '호버링 위치로', say: '호버링 위치로. 중앙 호버링 위치로 이동하여 정지하십시오.', call: ['호버링위치'], stop: 1, target: 'A', from: 'B', head: 0, path: 'line', moving: 1 },
   { id: 'cir0', cat: 'cir', type: 'stop', name: '원주비행 위치로', say: '원주비행 실시. 원주비행 위치로, 이착륙장 상공으로 이동하여 정지하십시오.', call: ['원주비행'], stop: 1, target: 'H', from: 'A', head: 0, path: 'line', moving: 1 },
-  { id: 'cir1', cat: 'cir', type: 'stop', name: '좌측면 호버링', say: '좌측면 호버링. 기수를 좌측으로 90도 회전하고 정지하십시오.', call: ['좌측면'], stop: 1, target: 'H', head: 270, turn: 90, skid: 's270' },
+  { id: 'cir1', cat: 'cir', type: 'stop', name: '좌측면 호버링', say: '좌측면 호버링. 기수를 좌측으로 90도 회전하고 정지하십시오.', call: ['좌측면'], stop: 1, target: 'H', head: 270, turn: 90, skid: 's270', moving: 1 },
   { id: 'cir2', cat: 'cir', type: 'stop', name: '원주비행 실시', say: '실시. 기수를 진행 방향으로 두고 1번, 2번, 3번 콘을 지나 이착륙장까지 원을 그리며 이동하여 정지하십시오.', call: ['실시'], stop: 1, target: 'H', head: 270, path: 'circle', loop: 1, moving: 1 },
   { id: 'cir3', cat: 'cir', type: 'stop', name: '기수 정렬', say: '기수 정렬. 기수를 우측으로 90도 회전하고 정지하십시오.', call: ['기수정렬'], stop: 1, target: 'H', head: 0, turn: -90 },
-  { id: 'em0', cat: 'em', type: 'stop', name: '호버링 위치로(비상 준비)', say: '중앙 호버링 위치로 이동하여 정지하십시오.', call: ['호버링위치'], opt: 1, stop: 1, target: 'A', from: 'H', head: 0, path: 'line' },
-  { id: 'em1', cat: 'em', type: 'stop', name: '2미터 고도상승', say: '비상조작 및 착륙 실시. 2미터 고도 상승하십시오.', call: ['비상조작', '고도상승', '2미터', '이미터'], target: 'A', alt: '+2', head: 0, hold: 1.5, rise: 1 },
-  { id: 'em2', cat: 'em', type: 'land', name: '비상 착륙', say: '비상! 비상착륙장으로 착륙하십시오.', call: ['비상'], stop: 1, target: 'FR', from: 'A', fromAlt: '+2', path: 'line', moving: 1 },
+  { id: 'em1', cat: 'em', type: 'stop', name: '2미터 고도상승', say: '비상조작 및 착륙 실시. 이착륙장 상공에서 2미터 고도 상승하십시오.', call: ['비상조작', '고도상승', '2미터', '이미터'], moving: 1, target: 'H', alt: '+2', head: 0, hold: 1.5, rise: 1 },
+  { id: 'em2', cat: 'em', type: 'land', name: '비상 착륙', say: '비상! 좌측 비상착륙장으로 신속하게 착륙한 뒤 시동을 끄십시오.', call: ['비상'], stop: 1, target: 'FL', from: 'H', fromAlt: '+2', path: 'line', moving: 1 },
   { id: 'na0', cat: 'na', type: 'mode', name: '자세모드 전환', say: '정상 접근 및 착륙 실시. 자세모드로 전환하십시오.', call: ['자세모드'] },
-  { id: 'na1', cat: 'na', type: 'takeoff', name: '시동 · 이륙', say: '자세모드 전환 확인 하나 둘 셋 이상 무. 시동, 이륙하여 정지하십시오.', call: ['이륙', '시동'], stop: 1, target: 'FR', atti: 1 },
-  { id: 'na2', cat: 'na', type: 'stop', name: '정상 접근 위치로', say: '정상 접근 위치로. 이착륙장 상공으로 이동하여 정지하십시오.', call: ['정상접근'], stop: 1, target: 'H', from: 'FR', head: 0, path: 'line', atti: 1 },
-  { id: 'na3', cat: 'na', type: 'land', name: '착륙', say: '착륙하십시오.', call: ['착륙'], stop: 1, target: 'H', atti: 1, final: 1 },
+  { id: 'na1', cat: 'na', type: 'takeoff', name: '시동 · 이륙', say: '자세모드 전환 확인 하나 둘 셋 이상 무. 시동, 이륙하여 정지하십시오.', call: ['이륙', '시동'], stop: 1, target: 'FL', atti: 1 },
+  { id: 'na2', cat: 'na', type: 'stop', name: '정상 접근 위치로', say: '정상 접근 위치로. 이착륙장 상공으로 이동하여 정지하십시오.', call: ['정상접근'], stop: 1, target: 'H', from: 'FL', head: 0, path: 'line', atti: 1, moving: 1 },
+  { id: 'na3', cat: 'na', type: 'land', name: '착륙', say: '착륙하십시오.', call: ['착륙'], stop: 1, target: 'H', atti: 1, final: 1, moving: 1 },
 ];
 // 원주비행 방향: 'cw' 시계(H → 1번 B → 2번 C → 3번 D → H) / 'ccw' 반시계(H → 3번 D → 2번 C → 1번 B → H). 기수 = 진행 방향
 const CIR_DIRS = {
@@ -2412,7 +2412,7 @@ const EX = {
   calls: {},      // stepId -> {ok, t} · stepId#stop -> "정지" 구호
   start() {
     this.i = 0; this.results = []; this.faults = []; this.baseAlt = cfg.baseAlt || TOL.baseDef; this.active = true; this.startT = G.t; this.calls = {}; this.stepT = []; this.ded = {}; this.aborted = false; this.nTO = 0; this.nLD = 0; this.armT = 0; this.airT = 0;
-    this.fSide = Math.random() < .5 ? 'FR' : 'FL'; setFSide(this.fSide);
+    this.fSide = 'FL'; setFSide(this.fSide);      // 비상착륙장: 좌측 고정(교관 확정)
     this.cirDir = cfg.cirDir === 'rand' ? (Math.random() < .5 ? 'cw' : 'ccw') : (cfg.cirDir || 'cw'); setCirDir(this.cirDir);
     REC.start(); EM.reset(); this.enter();
   },
@@ -2494,6 +2494,7 @@ const EX = {
     }
     if (ev === 'disarm' && s.type === 'land' && this.st.td) this.gradeLand(s, this.st);
   },
+  stopHit(s) { if (!this.dedHit(s.cat, 'stop', `이동 중 ${TOL.stopFault}초 이상 멈춤`)) this.fault(`기동간 정지 ${TOL.stopFault}초 이상 (${SHEET_BY[s.cat].n} — 채점표에 항목 없음, 기록만)`); },
   fault(text) { this.faults.push({ t: G.t - this.startT, text, pos: F.pos.clone(), step: this.cur()?.name, si: this.i }); REC.mark(2); },
   update(dt) {
     if (!this.active || F.crashed) return;
@@ -2502,15 +2503,16 @@ const EX = {
     const s = this.cur(); if (!s) return;
     const st = this.st, base = this.baseAlt ?? TOL.baseDef;
     const hs = Math.hypot(F.vel.x, F.vel.z), vs = Math.abs(F.vel.y);
-    const still = hs < .3 && vs < .3;
+    const yr = Math.abs(F.yawRate || 0), still = hs < .3 && vs < .3 && yr < rad(4);
     // ── 과제 공통 감시: 과도한 스틱조작 · 안전거리 · ATTI
     if (F.airborne) {
-      const m = Math.max(Math.abs(stick.thr), Math.abs(stick.yaw), Math.abs(stick.pit), Math.abs(stick.rol));
+      const m = Math.max(Math.abs(stick.thr), Math.abs(stick.yaw));   // 급상승·급하강(스로틀), 러더 과다
       st.stickT = m >= TOL.stickMax ? st.stickT + dt : 0;
       if (st.stickT > TOL.stickT) this.dedHit(s.cat, 'stick', `스틱 ${Math.round(m * 100)}% 이상 조작`);
       if (hs > TOL.hsMax) this.dedHit(s.cat, 'stick', `수평 속도 ${hs.toFixed(1)}m/s`);
-      const dp = Math.hypot(F.pos.x - PTS.P[0], F.pos.z - PTS.P[1]);
-      if (dp < TOL.safeDist) this.dedHit(s.cat, 'safe', `조종자와 ${dp.toFixed(1)}m`);
+      const dp = PTS.P[1] - F.pos.z, lim = TOL.safeDist - TOL.safeIn;
+      if (dp < lim) this.dedHit(s.cat, 'safe', `이착륙장보다 조종자 쪽 ${(lim - dp + TOL.safeIn).toFixed(1)}m (조종자까지 ${dp.toFixed(1)}m)`);
+      if (yr > rad(TOL.yawMax)) this.dedHit(s.cat, 'stick', `러더 과다 — 회전 ${deg(yr).toFixed(0)}°/s`);
       if (s.cat === 'na' && s.type !== 'mode' && F.mode === 'GPS') this.dedHit('na', 'atti', 'GPS 모드로 비행');
     }
     if (s.type === 'callout') {
@@ -2525,7 +2527,7 @@ const EX = {
     const dh = Math.hypot(F.pos.x - tp.x, F.pos.z - tp.z);
     // 기수 회전량(연속)
     st.turned += wrapPi(F.yaw - st.lastYaw); st.lastYaw = F.yaw;
-    if (hs > .6) st.moved = true;
+    if (hs > .6 || vs > .5 || yr > rad(10)) st.moved = true;
     // 원주비행: 진행각(시계 방향 +), B·C·D 지점 통과 기록
     if (s.loop) {
       const ang = Math.atan2(-(F.pos.z - PTS.A[1]), F.pos.x - PTS.A[0]);
@@ -2573,7 +2575,7 @@ const EX = {
     st.near = near;
     if (!near && F.airborne && st.moved && !st.holding && s.moving && !s.opt) {
       if (st.stillT > TOL.hesitate && !st._hes) { st._hes = true; st.hes++; }
-      if (st.stillT > TOL.stopFault && !st._stopF) { st._stopF = true; st.stops++; this.dedHit(s.cat, 'stop', `이동 중 ${TOL.stopFault}초 이상 멈춤`); }
+      if (st.stillT > TOL.stopFault && !st._stopF) { st._stopF = true; st.stops++; this.stopHit(s); }
       if (!still) { st._hes = false; st._stopF = false; }
     }
     if (s.type === 'takeoff' && !F.airborne) return;
@@ -2601,11 +2603,16 @@ const EX = {
       const lat = Math.hypot(F.pos.x - (a.x + ab.x * u), F.pos.z - (a.z + ab.z * u));
       if (u * L > 1.2 && (1 - u) * L > 1.2) { st.path.lat = Math.max(st.path.lat, lat); if (lat > TOL.pathLat) this.dedHit(s.cat, 'course', `코스에서 ${lat.toFixed(1)}m`); REC.flag(lat > TOL.pathLat ? 2 : lat > .7 ? 1 : 0); }
       st.stillT = still ? st.stillT + dt : 0; if (hs > .6) st.moved = true;
-      if (st.moved && st.stillT > TOL.stopFault && u > .05 && u < .9 && !st._stopF) { st._stopF = true; this.dedHit(s.cat, 'stop', `이동 중 ${TOL.stopFault}초 이상 멈춤`); }
-    } else if (F.airborne && Math.hypot(F.pos.x - tp.x, F.pos.z - tp.z) > TOL.pad && F.pos.y < 1.5 && s.cat === 'na') this.dedHit('na', 'pad', '착륙장 밖으로 하강');
+      if (st.moved && st.stillT > TOL.stopFault && u > .05 && u < .9 && !st._stopF) { st._stopF = true; st.stops = (st.stops || 0) + 1; this.stopHit(s); }
+    } else if (F.airborne && s.moving) {        // 수직 착륙 중 멈춤
+      st.stillT = still ? st.stillT + dt : 0; if (Math.abs(F.vel.y) > .4) st.moved = true;
+      if (st.moved && st.stillT > TOL.stopFault && F.pos.y > .3 && !st._stopF) { st._stopF = true; st.stops = (st.stops || 0) + 1; this.stopHit(s); }
+      if (Math.hypot(F.pos.x - tp.x, F.pos.z - tp.z) > TOL.pad && F.pos.y < 1.5 && s.cat === 'na') this.dedHit('na', 'pad', '착륙장 밖으로 하강');
+    }
     st.near = Math.hypot(F.pos.x - tp.x, F.pos.z - tp.z) < 2.5 && F.pos.y < 2;
     if (st.td && !F.armed) this.gradeLand(s, st);
-    else if (st.td && G.t - st.td.t > 12) this.gradeLand(s, st);     // 착지 후 시동을 끄지 않아도 12초 뒤 진행
+    else if (st.td && s.cat === 'em' && G.t - st.td.t > 6 && !st._offHint) { st._offHint = true; prompt('비상착륙 후 <b>시동을 끄십시오</b> ("정지" 구호 또는 스로틀 최하단 + CSC / Space)', 6000); }
+    else if (st.td && s.cat !== 'em' && G.t - st.td.t > 12) this.gradeLand(s, st);     // 착지 후 시동을 끄지 않아도 12초 뒤 진행(비상착륙은 시동 OFF 필수)
   },
   gradeLand(s, st) {
     if (st._graded) return; st._graded = true;
@@ -2643,7 +2650,7 @@ const EX = {
         items.push({ l: `${k}지점 이탈 ±1M`, ok: okP, v: g.d.toFixed(2) + 'm' }, { l: `${k}지점 스키드`, ok: okH, v: g.h == null ? '-' : g.h.toFixed(0) + '° / ' + g.want + '°' });
       }
       if (s.path === 'line') items.push({ l: s.ang ? '각도 유지(대각선 ±1m)' : '코스', ok: s.ang ? st.path.alt <= TOL.angTol : st.path.lat <= TOL.pathLat, info: !s.ang && !['tri', 'em'].includes(s.cat) ? 1 : 0, v: s.ang ? '±' + st.path.alt.toFixed(2) + 'm' : st.path.lat.toFixed(2) + 'm' });
-      if (s.moving) items.push({ l: '기동간 정지', ok: st.stops === 0, v: st.stops ? st.stops + '회' : (st.hes ? '머뭇 ' + st.hes + '회' : '없음') });
+      if (s.moving) items.push({ l: '기동간 정지', ok: st.stops === 0, info: SHEET_BY[s.cat].items.some(x => x[0] === 'stop') ? 0 : 1, v: st.stops ? st.stops + '회' : (st.hes ? '머뭇 ' + st.hes + '회' : '없음') });
       items.push({ l: '정지 5초', ok: st.holdT >= (s.hold ?? TOL.hold) - .05, info: 1, v: st.holdT.toFixed(1) + '초' });
     }
     this.callItems(s, items);
