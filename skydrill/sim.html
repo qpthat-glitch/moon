@@ -484,7 +484,7 @@ const SHEET = [
   { k: 'na', n: '정상접근 및 착륙(ATTI)', pts: 30, items: [['stick', '과도한 스틱조작', 5], ['safe', '안전거리 미준수', 5], ['alt', '기준고도 ±1M', 5], ['atti', 'ATTI 미전환', 5], ['pad', '착륙장 이탈', 5], ['call', '조작구호 미복창', 5]] },
 ];
 const SHEET_BY = Object.fromEntries(SHEET.map(c => [c.k, c]));
-const PASS_SCORE = 70;   // 합격 기준(초안) — 교관 확인 필요
+const PASS_SCORE = 70;   // 합격 기준 70점 — 교관 확정(2026-12-17)
 // 비행 단계 — "시험 간 조작 구호(5단계)" 순서 그대로. call = 행동 구호(인정 단어), stop = "정지" 구호 + 5초 대기
 // type: arm / takeoff / callout / stop(이동·회전 후 정지) / land / mode, alt: 생략=기준고도 · 'peak'=10m · '+2'=기준+2m
 // turn: 기수 회전량(도, +좌 / −우), head: 목표 스키드 방향(도, 0=전방, 90=오른쪽, 270=왼쪽)
