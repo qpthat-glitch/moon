@@ -422,6 +422,8 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
           <p class="d" id="runDesc" style="margin-top:8px"></p>
           <label class="f" for="inBase">기준고도 (시험관 지정)</label>
           <select id="inBase"><option value="2.5">2.5 m</option><option value="3" selected>3 m</option><option value="4">4 m</option><option value="5">5 m</option></select>
+          <label class="f" for="inCir">원주비행 방향</label>
+          <select id="inCir"><option value="cw">시계 방향 (1번 → 2번 → 3번)</option><option value="ccw">반시계 방향 (3번 → 2번 → 1번)</option><option value="rand">비행마다 무작위</option></select>
           <label class="f" for="inEmg">교관 돌발상황</label>
           <select id="inEmg"><option value="off">없음</option><option value="manual">교관 수동 (비행 중 ⚠ 버튼 · 숫자키 5~8)</option><option value="random">무작위 자동 (비행 중 2회)</option></select>
         </div>
@@ -512,6 +514,26 @@ const STEPS = [
   { id: 'na2', cat: 'na', type: 'stop', name: '정상 접근 위치로', say: '정상 접근 위치로. 이착륙장 상공으로 이동하여 정지하십시오.', call: ['정상접근'], stop: 1, target: 'H', from: 'FR', head: 0, path: 'line', atti: 1 },
   { id: 'na3', cat: 'na', type: 'land', name: '착륙', say: '착륙하십시오.', call: ['착륙'], stop: 1, target: 'H', atti: 1, final: 1 },
 ];
+// 원주비행 방향: 'cw' 시계(H → 1번 B → 2번 C → 3번 D → H) / 'ccw' 반시계(H → 3번 D → 2번 C → 1번 B → H). 기수 = 진행 방향
+const CIR_DIRS = {
+  cw: { n: '시계 방향', sign: 1, start: 270, gates: [['B', 0], ['C', 90], ['D', 180]],
+    cir1: { name: '좌측면 호버링', say: '좌측면 호버링. 기수를 좌측으로 90도 회전하고 정지하십시오.', call: ['좌측면'], head: 270, turn: 90 },
+    cir2: { say: '실시. 기수를 진행 방향으로 두고 1번, 2번, 3번 콘을 지나 이착륙장까지 시계 방향으로 원을 그리며 이동하여 정지하십시오.', head: 270 },
+    cir3: { say: '기수 정렬. 기수를 우측으로 90도 회전하고 정지하십시오.', turn: -90 } },
+  ccw: { n: '반시계 방향', sign: -1, start: 90, gates: [['D', 0], ['C', 270], ['B', 180]],
+    cir1: { name: '우측면 호버링', say: '우측면 호버링. 기수를 우측으로 90도 회전하고 정지하십시오.', call: ['우측면'], head: 90, turn: -90 },
+    cir2: { say: '실시. 기수를 진행 방향으로 두고 3번, 2번, 1번 콘을 지나 이착륙장까지 반시계 방향으로 원을 그리며 이동하여 정지하십시오.', head: 90 },
+    cir3: { say: '기수 정렬. 기수를 좌측으로 90도 회전하고 정지하십시오.', turn: 90 } },
+};
+const skidRange = w => `${(w + 355) % 360}~${(w + 5) % 360}°`;
+let CIR = CIR_DIRS.cw;
+function setCirDir(d) {
+  CIR = CIR_DIRS[d] || CIR_DIRS.cw;
+  for (const id of ['cir1', 'cir2', 'cir3']) Object.assign(STEPS.find(s => s.id === id), CIR[id]);
+  const it = SHEET_BY.cir.items, nm = (k, v) => { it.find(x => x[0] === k)[1] = v; };
+  nm('s270', `출발전 스키드 ${CIR.start}°`);
+  for (const [k, w] of CIR.gates) nm(k.toLowerCase() + 'Head', `${k}지점 스키드 ${skidRange(w)}`);
+}
 // 비상착륙장 좌/우 — 비행마다 무작위(시험관 지정), 리플레이에 저장
 function setFSide(k) { for (const s of STEPS) { if (s.target === 'FR' || s.target === 'FL') s.target = k; if (s.from === 'FR' || s.from === 'FL') s.from = k; } }
 const stepAlt = (s, base, key) => { const a = key === undefined ? s.alt : key; return a === 'peak' ? TOL.triPeak : a === '+2' ? base + TOL.emRise : base; };
@@ -1568,7 +1590,7 @@ function fixDefect(k) {
 /* =====================================================================
    6. 상태
    ===================================================================== */
-const cfg = { name: '', ac: 'big', bg: 'grass', windDir: 90, windSpd: 2, gust: 1, run: 'practice', emg: 'off', tod: 'day', wx: 'clear', tassel: 'silver', baseAlt: 3, hud: null, altU: 'm', spdU: 'ms', hudBig: false, stickMode: 2, keySens: .65, gfx: 'high' };
+const cfg = { name: '', ac: 'big', bg: 'grass', windDir: 90, windSpd: 2, gust: 1, run: 'practice', emg: 'off', tod: 'day', wx: 'clear', tassel: 'silver', baseAlt: 3, cirDir: 'cw', hud: null, altU: 'm', spdU: 'ms', hudBig: false, stickMode: 2, keySens: .65, gfx: 'high' };
 Object.assign(cfg, store.get('cfg', {}));
 const wind = { cur: new V3(), base: new V3(), t: 0 };
 function setWind() {
@@ -2391,6 +2413,7 @@ const EX = {
   start() {
     this.i = 0; this.results = []; this.faults = []; this.baseAlt = cfg.baseAlt || TOL.baseDef; this.active = true; this.startT = G.t; this.calls = {}; this.stepT = []; this.ded = {}; this.aborted = false; this.nTO = 0; this.nLD = 0; this.armT = 0; this.airT = 0;
     this.fSide = Math.random() < .5 ? 'FR' : 'FL'; setFSide(this.fSide);
+    this.cirDir = cfg.cirDir === 'rand' ? (Math.random() < .5 ? 'cw' : 'ccw') : (cfg.cirDir || 'cw'); setCirDir(this.cirDir);
     REC.start(); EM.reset(); this.enter();
   },
   cur() { return STEPS[this.i]; },
@@ -2506,9 +2529,9 @@ const EX = {
     // 원주비행: 진행각(시계 방향 +), B·C·D 지점 통과 기록
     if (s.loop) {
       const ang = Math.atan2(-(F.pos.z - PTS.A[1]), F.pos.x - PTS.A[0]);
-      if (st.lastAng != null) st.loopAng -= wrapPi(ang - st.lastAng);
+      if (st.lastAng != null) st.loopAng -= CIR.sign * wrapPi(ang - st.lastAng);
       st.lastAng = ang; if (st.loopAng > rad(330)) st.loopDone = true;
-      for (const [k, want] of [['B', 0], ['C', 90], ['D', 180]]) {
+      for (const [k, want] of CIR.gates) {
         const d = Math.hypot(F.pos.x - PTS[k][0], F.pos.z - PTS[k][1]), g = st.gates[k] ||= { d: 99, h: null };
         if (d < g.d && F.airborne) { g.d = d; g.h = hdg(); g.want = want; }
       }
@@ -2612,7 +2635,7 @@ const EX = {
       if (s.turn) {
         const e = hdgErr(hdg(), s.head), lim = s.skid ? TOL.skid : TOL.headHv, ok = e <= lim;
         if (!ok) this.dedHit(s.cat, s.skid || 'head', `스키드 ${hdg().toFixed(0)}° (목표 ${s.head}°)`);
-        items.push({ l: s.skid ? '출발전 스키드 270°' : '기수 전환', ok, v: `${hdg().toFixed(0)}° / ${s.head}°` });
+        items.push({ l: s.skid ? `출발전 스키드 ${s.head}°` : '기수 전환', ok, v: `${hdg().toFixed(0)}° / ${s.head}°` });
       }
       if (s.loop) for (const [k, n] of [['B', 'b'], ['C', 'c'], ['D', 'd']]) {
         const g = st.gates[k] || { d: 99, h: null, want: 0 }, okP = g.d <= TOL.gate, okH = g.h != null && hdgErr(g.h, g.want) <= TOL.skid;
@@ -3051,7 +3074,7 @@ function idealPath(s, cur, base) {
     const y = stepAlt(s, base);
     if (s.loop) {                       // A 중심 반경 7.5m, H → 1번(B) → 2번(C) → 3번(D) → H 시계 방향, 기수 = 진행 방향
       const cx = PTS.A[0], cz = PTS.A[1], a0 = Math.atan2(-(cur.z - cz), cur.x - cx), r = 7.5, N = 72;
-      for (let k = 1; k <= N; k++) { const a = a0 - k / N * Math.PI * 2; P.push({ x: cx + Math.cos(a) * r, y, z: cz - Math.sin(a) * r, yaw: cur.yaw + (a - a0) }); }
+      for (let k = 1; k <= N; k++) { const a = a0 - CIR.sign * k / N * Math.PI * 2; P.push({ x: cx + Math.cos(a) * r, y, z: cz - Math.sin(a) * r, yaw: cur.yaw + (a - a0) }); }
     } else if (s.turn) P.push({ x: cur.x, y, z: cur.z, yaw: cur.yaw + rad(s.turn) });
     else P.push({ x: tp.x, y, z: tp.z, yaw: cur.yaw });
   }
@@ -3551,7 +3574,7 @@ function saveReplay(run) {
   const r2 = x => Math.round(x * 100) / 100;
   const rec = { id: run.ts, v: 1, name: run.name, score: run.score, pass: run.pass,
     cfg: { name: cfg.name, ac: cfg.ac, bg: cfg.bg, tod: cfg.tod, wx: cfg.wx, windDir: cfg.windDir, windSpd: cfg.windSpd, gust: cfg.gust, run: cfg.run, emg: cfg.emg },
-    baseAlt: EX.baseAlt ?? null, stepT: EX.stepT || [], pre: preGrade(), log: G.flightLog || null, fSide: EX.fSide, ded: EX.ded, aborted: EX.aborted,
+    baseAlt: EX.baseAlt ?? null, stepT: EX.stepT || [], pre: preGrade(), log: G.flightLog || null, fSide: EX.fSide, cirDir: EX.cirDir, ded: EX.ded, aborted: EX.aborted,
     S: REC.s.map(p => [r2(p.t), r2(p.x), r2(p.y), r2(p.z), Math.round(p.yaw * 1000) / 1000, p.f, p.i, p.e || 0, p.em]),
     results: EX.results.map(r => ({ ...r, pos: v3j(r.pos) })), faults: EX.faults.map(f => ({ ...f, pos: v3j(f.pos) })), em: EM.results.map(r => ({ ...r, pos: v3j(r.pos) })) };
   RPL.put(JSON.parse(JSON.stringify(rec))).then(ok => { if (!ok) toast('리플레이는 이 화면을 닫기 전까지만 다시 볼 수 있습니다 (브라우저 저장소 사용 불가).', 3500); });
@@ -3565,7 +3588,7 @@ async function openReplay(id) {
   setWind(); buildBackground(cfg.bg);
   REC.s = R.S.map(a => ({ t: a[0], x: a[1], y: a[2], z: a[3], yaw: a[4], f: a[5], i: a[6], e: a[7], em: a[8] }));
   EX.results = R.results.map(r => ({ ...r, pos: j3v(r.pos) })); EX.faults = R.faults.map(f => ({ ...f, pos: j3v(f.pos) }));
-  EM.results = R.em.map(r => ({ ...r, pos: j3v(r.pos) })); EX.stepT = R.stepT; EX.baseAlt = R.baseAlt ?? undefined; EX.fSide = R.fSide || 'FR'; setFSide(EX.fSide); EX.ded = R.ded || {}; EX.aborted = !!R.aborted;
+  EM.results = R.em.map(r => ({ ...r, pos: j3v(r.pos) })); EX.stepT = R.stepT; EX.baseAlt = R.baseAlt ?? undefined; EX.fSide = R.fSide || 'FR'; setFSide(EX.fSide); EX.cirDir = R.cirDir || 'cw'; setCirDir(EX.cirDir); EX.ded = R.ded || {}; EX.aborted = !!R.aborted;
   DB.replay = R;
   ['coach', 'setup', 'menu'].forEach(k => $(k)?.classList.add('hidden')); $('dayTip').style.display = 'none';
   openDebrief(true);
@@ -3581,7 +3604,7 @@ function saveRun(pass) {
   const d = new Date();
   const run = { name: cfg.name || '교육생', ts: d.getTime(), day: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
     ac: cfg.ac, bg: cfg.bg, wind: cfg.windSpd, gust: cfg.gust, run: cfg.run, tod: cfg.tod, wx: cfg.wx, dur: Math.round(DB.T), pass,
-    score: SCx.total, cats: Object.fromEntries(SCx.cats.map(c => [c.k, c.got])), fSide: EX.fSide, sCnt: EX.results.filter(r => r.g === 'S').length, n: STEPS.length,
+    score: SCx.total, cats: Object.fromEntries(SCx.cats.map(c => [c.k, c.got])), fSide: EX.fSide, cirDir: EX.cirDir, sCnt: EX.results.filter(r => r.g === 'S').length, n: STEPS.length,
     pre: { g: pre.g, miss: pre.items.filter(i => !i.ok).map(i => i.l + ':' + i.v) }, steps, faults: EX.faults.filter(f => !f.em).length,
     em: EM.results.map(r => ({ k: r.k, g: r.g, miss: r.items.filter(i => !i.ok).map(i => i.l) })) };
   const runs = store.get('runs', []); runs.push(run); store.set('runs', runs.slice(-2000));
@@ -3819,7 +3842,7 @@ const wiz = {
     $('wizPrev').style.visibility = n ? 'visible' : 'hidden';
     $('wizNext').textContent = n === 4 ? '훈련 시작 ▶' : '다음';
     if (n === 0) { $('inName').value = cfg.name || ''; renderRecs(); setTimeout(() => $('inName').focus(), 50); }
-    if (n === 4) { drawDial(); $('windV').textContent = cfg.windSpd.toFixed(1); $('inWind').value = cfg.windSpd; $('inGust').value = cfg.gust; setSeg('segRun', cfg.run); runDesc(); $('inEmg').value = cfg.emg || 'off'; $('inBase').value = String(cfg.baseAlt ?? 3); }
+    if (n === 4) { drawDial(); $('windV').textContent = cfg.windSpd.toFixed(1); $('inWind').value = cfg.windSpd; $('inGust').value = cfg.gust; setSeg('segRun', cfg.run); runDesc(); $('inEmg').value = cfg.emg || 'off'; $('inBase').value = String(cfg.baseAlt ?? 3); $('inCir').value = cfg.cirDir || 'cw'; }
   },
   next() {
     if (this.s === 0) { const n = $('inName').value.trim(); if (!n) { $('inName').focus(); $('inName').placeholder = '이름을 입력하세요'; return; } cfg.name = n; }
@@ -3875,6 +3898,7 @@ $('inWind').oninput = e => { cfg.windSpd = +e.target.value; $('windV').textConte
 $('inGust').onchange = e => { cfg.gust = +e.target.value; };
 $('inEmg').onchange = e => { cfg.emg = e.target.value; };
 $('inBase').onchange = e => { cfg.baseAlt = +e.target.value; };
+$('inCir').onchange = e => { cfg.cirDir = e.target.value; };
 $('wCalm').onclick = () => { cfg.windSpd = 0; $('inWind').value = 0; $('windV').textContent = '0.0'; drawDial(); };
 $('wCross').onclick = () => { cfg.windDir = 90; cfg.windSpd = 4; $('inWind').value = 4; $('windV').textContent = '4.0'; drawDial(); };
 $('wHead').onclick = () => { cfg.windDir = 0; cfg.windSpd = 3; $('inWind').value = 3; $('windV').textContent = '3.0'; drawDial(); };

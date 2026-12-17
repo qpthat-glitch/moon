@@ -6,7 +6,8 @@ import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
 const mode = process.argv[2] || 'good';
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.setDefaultTimeout(300000);
-await p.addInitScript(() => localStorage.setItem('skydrill.cfg', JSON.stringify({ gfx: 'low', windSpd: 1, gust: 0, run: 'practice', baseAlt: 3, emg: 'off' })));
+const CIR = process.env.CIR || 'cw';
+await p.addInitScript((c) => localStorage.setItem('skydrill.cfg', JSON.stringify({ gfx: 'low', windSpd: 1, gust: 0, run: 'practice', baseAlt: 3, emg: 'off', cirDir: c })), CIR);
 const errs = []; p.on('pageerror', e => errs.push(e.message));
 await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(4000);
 await p.fill('#inName', '오토'); for (let i = 0; i < 5; i++) { await p.click('#wizNext'); await p.waitForTimeout(300); }
@@ -71,11 +72,11 @@ const r = await p.evaluate(([mode, SIDE]) => {
         let da = a - circA.last; da = Math.atan2(Math.sin(da), Math.cos(da)); circA.acc += da; circA.last = a;
         const R = sloppy && Math.abs(circA.acc) > .5 && Math.abs(circA.acc) < 2.0 ? 9.3 : 7.5;
         if (Math.abs(circA.acc) < Math.PI * 2 - .25) {
-          const an = a + .35 * -1 * -1 * 1;   // 화면 좌표: x 오른쪽, z 아래(조종자쪽) → H(0,7.5)에서 B(-7.5,0)로 = 각도 증가
+          const an = a + .35 * (EX.cirDir === 'ccw' ? -1 : 1);   // 화면 좌표: x 오른쪽, z 아래(조종자쪽) → H(0,7.5)에서 B(-7.5,0)로 = 각도 증가
           const tx = cx + Math.cos(an) * R, tz = cz + Math.sin(an) * R;
           const tg = Math.atan2(tz - F.pos.z, tx - F.pos.x); const want = ((Math.atan2(Math.cos(tg) * 1, -Math.sin(tg)) * 180 / Math.PI) + 360) % 360;
           e = fly(tx, ty, tz, (( Math.atan2(tx - F.pos.x, -(tz - F.pos.z)) * 180 / Math.PI) + 360) % 360, 1.8);
-        } else e = fly(tp.x, ty, tp.z, 270);
+        } else e = fly(tp.x, ty, tp.z, s.head);
       } else if (s.path === 'line' && s.from) {
         const fp = P(s.from), L = Math.hypot(tp.x - fp.x, tp.z - fp.z);
         const u = Math.min(1, Math.max(0, 1 - Math.hypot(tp.x - F.pos.x, tp.z - F.pos.z) / L));
@@ -88,7 +89,7 @@ const r = await p.evaluate(([mode, SIDE]) => {
     SKY.physicsStep(dt); EX.update(dt); SKY.REC.tick(dt); G.t += dt; T += dt;
   }
   const SC = EX.score();
-  return { side: EX.fSide, T: T.toFixed(0), crashed: F.crashed, active: EX.active, total: SC.total, pass: SC.pass,
+  return { side: EX.fSide, cir: EX.cirDir, T: T.toFixed(0), crashed: F.crashed, active: EX.active, total: SC.total, pass: SC.pass,
     cats: SC.cats.map(c => `${c.n} ${c.got}/${c.pts}${c.complete ? '' : '(미완)'} ` + c.items.filter(x => x.hit).map(x => `[−${x.p} ${x.n}: ${x.hit.v || ''}]`).join(' ')),
     res: EX.results.map(r => `${r.id}:${r.g}`).join(' '), log: log.join(' | ') };
 }, [mode, SIDE]);
