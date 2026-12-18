@@ -12,11 +12,11 @@ const errs = []; p.on('pageerror', e => errs.push(e.message));
 await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(4000);
 await p.fill('#inName', '오토'); for (let i = 0; i < 5; i++) { await p.click('#wizNext'); await p.waitForTimeout(300); }
 await p.waitForTimeout(1500);
-const SIDE = process.env.SIDE || '';
-const r = await p.evaluate(([mode, SIDE]) => {
+const SIDE = process.env.SIDE || '', START = process.env.START ?? '';
+const r = await p.evaluate(([mode, SIDE, START]) => {
   const { F, stick, G, EX, STEPS, PTS } = SKY; const sloppy = mode === 'sloppy', rules = mode === 'rules';
   speechSynthesis.speak = () => {};
-  SKY.drone().defects = {}; const _r = Math.random; if (SIDE) Math.random = () => SIDE === 'FL' ? .9 : .1; G.pre.power = true; SKY.beginFlight(); G.paused = true; Math.random = _r;
+  SKY.drone().defects = {}; const _r = Math.random; if (SIDE) Math.random = () => SIDE === 'FL' ? .9 : .1; if (START !== '') SKY.startSegPractice(+START); else { G.pre.power = true; SKY.beginFlight(); } G.paused = true; Math.random = _r;
   const ac = SKY.drone().ac, dt = 1 / 30, log = [];
   const P = k => ({ x: PTS[k][0], z: PTS[k][1] });
   const hdg = () => ((-F.yaw * 180 / Math.PI) % 360 + 360) % 360;
@@ -98,9 +98,10 @@ const r = await p.evaluate(([mode, SIDE]) => {
   return { faults: EX.faults.filter(f => !f.ded).map(f => f.text).slice(0, 6), side: EX.fSide, cir: EX.cirDir, T: T.toFixed(0), crashed: F.crashed, active: EX.active, total: SC.total, pass: SC.pass,
     cats: SC.cats.map(c => `${c.n} ${c.got}/${c.pts}${c.complete ? '' : '(미완)'} ` + c.items.filter(x => x.hit).map(x => `[−${x.p} ${x.n}: ${x.hit.v || ''}]`).join(' ')),
     res: EX.results.map(r => `${r.id}:${r.g}`).join(' '), log: log.join(' | ') };
-}, [mode, SIDE]);
+}, [mode, SIDE, START]);
 console.log(JSON.stringify(r, null, 1));
 const OUT = process.env.OUT || '.';
+if (START !== '') { await p.evaluate(() => { SKY.G.paused = false; }); await p.waitForTimeout(2500); console.log('PRAC:', (await p.evaluate(() => document.getElementById('pracBox').innerText)).replace(/\n+/g, ' | ')); await p.screenshot({ path: `${OUT}/prac_${START}.png` }); console.log('ERR', errs.join('\n') || '없음'); await b.close(); process.exit(0); }
 await p.evaluate(() => { SKY.G.paused = false; SKY.G.dtMax = .25; });
 for (let i = 0; i < 40 && await p.evaluate(() => SKY.G.phase) !== 'post'; i++) await p.waitForTimeout(250);
 console.log('phase after course:', await p.evaluate(() => SKY.G.phase));

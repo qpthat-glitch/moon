@@ -234,6 +234,11 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 .tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px} .tbl th,.tbl td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left} .tbl th{color:var(--dim);font-weight:600}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .flog { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0 } .flog th { text-align: left; color: var(--mute); font-weight: 500; padding: 3px 8px 3px 0; white-space: nowrap; width: 80px } .flog td { padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,.06) }
+#pracBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 32px));max-height:80vh;overflow:auto;padding:18px 20px;border-radius:16px;background:var(--glass2,rgba(16,22,20,.92));border:1px solid var(--line,rgba(255,255,255,.12));z-index:60;color:#fff}
+#pracBox h3{margin:0 0 2px;font-size:13px;color:var(--mute,#9aa)} #pracBox .pt{font-size:22px;font-weight:800;margin:2px 0 10px} #pracBox .pt.ok{color:var(--ok,#4ade80)} #pracBox .pt.no{color:var(--bad,#f87171)}
+#pracBox ul{list-style:none;margin:0 0 10px;padding:0;font-size:13px;line-height:1.7} #pracBox li.no{color:var(--bad,#f87171)} #pracBox li.ded{color:#ffb4a8}
+#pracBox .btns{display:flex;gap:8px;flex-wrap:wrap} #pracBox button{flex:1;min-width:110px;padding:10px 12px;border-radius:10px;border:1px solid var(--line,rgba(255,255,255,.15));background:rgba(255,255,255,.06);color:#fff;font:inherit;cursor:pointer} #pracBox button.pri{background:var(--cone,#ff8a1a);border-color:transparent;color:#111;font-weight:700}
+.sr .pracBtn{margin-left:8px;padding:2px 8px;border-radius:8px;border:1px solid rgba(255,138,26,.6);background:rgba(255,138,26,.12);color:#ffb366;font-size:11.5px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -256,6 +261,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
   <p class="cc-tip">6S 만충 기준: 셀당 <b>4.20V</b> · 총 <b>25.20V</b> · 셀 편차 0.05V 이하</p>
 </div>
 <div id="prompt" class="hidden"></div>
+<div id="pracBox" class="hidden" role="dialog" aria-label="구간 연습 결과"></div>
 
 <div id="toolbar" class="hidden">
   <button id="tbZoomOut" title="축소" aria-label="축소"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/></svg></button>
@@ -357,7 +363,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 <div id="setup" class="screen">
   <div class="wiz">
     <div class="brand">SKY<i>DRILL</i></div>
-    <div class="sub">무인멀티콥터 1종 실기 훈련 시뮬레이터 · 체험판 v0.5 · <a href="index.html" style="color:var(--cone)">홈으로</a></div>
+    <div class="sub">무인멀티콥터 1종 실기 훈련 시뮬레이터 · 체험판 v0.6 · <a href="index.html" style="color:var(--cone)">홈으로</a></div>
     <ol class="steps" id="wizSteps"><li>① 로그인</li><li>② 조종기</li><li>③ 기체</li><li>④ 배경</li><li>⑤ 바람·모드</li></ol>
 
     <section data-s="0">
@@ -424,6 +430,8 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
           <select id="inBase"><option value="2.5">2.5 m</option><option value="3" selected>3 m</option><option value="4">4 m</option><option value="5">5 m</option></select>
           <label class="f" for="inCir">원주비행 방향</label>
           <select id="inCir"><option value="cw">시계 방향 (1번 → 2번 → 3번)</option><option value="ccw">반시계 방향 (3번 → 2번 → 1번)</option><option value="rand">비행마다 무작위</option></select>
+          <label class="f" for="inSeg">시작</label>
+          <select id="inSeg"><option value="-1">전체 코스 (비행 전 절차부터)</option></select>
           <label class="f" for="inEmg">교관 돌발상황</label>
           <select id="inEmg"><option value="off">없음</option><option value="manual">교관 수동 (비행 중 ⚠ 버튼 · 숫자키 5~8)</option><option value="random">무작위 자동 (비행 중 2회)</option></select>
         </div>
@@ -479,12 +487,12 @@ const TOL = {
 // 실기시험 평가 점검표(기초 비행 평가표) — 감점 항목은 과제마다 한 번만 감점(체크박스)
 const SHEET = [
   { k: 'to', n: '이륙비행', pts: 5, items: [['stick', '과도한 스틱조작', 1], ['pad', '착륙장 이탈', 1], ['call', '조작구호 미복창', 1], ['alt', '기준고도 ±1M', 1], ['safe', '안전거리 미준수', 1]] },
-  { k: 'hv', n: '공중정지비행', pts: 5, items: [['stick', '과도한 스틱조작', 1], ['head', '기수 미전환', 1], ['call', '조작구호 미복창', 1], ['alt', '기준고도 ±1M', 1], ['safe', '안전거리 미준수', 1], ['stop', '기동간 정지', 1]] },   // 기동간 정지: 교관 지시로 추가(1점 — 확인 필요)
+  { k: 'hv', n: '공중정지비행', pts: 5, items: [['stick', '과도한 스틱조작', 1], ['head', '기수 미전환', 1], ['call', '조작구호 미복창', 1], ['alt', '기준고도 ±1M', 1], ['safe', '안전거리 미준수', 1], ['stop', '기동간 정지', 1]] },   // 기동간 정지: 교관 확정(1점)
   { k: 'tri', n: '삼각비행', pts: 20, items: [['stick', '과도한 스틱조작', 2], ['alt', '기준고도 ±1M', 2], ['course', '코스이탈', 2], ['stop', '기동간 정지', 2], ['upAng', '좌(우)상승 각도 유지', 4], ['peak', '고도상승(10M) ±1M', 2], ['dnAng', '좌(우)하강 각도 유지', 4], ['call', '조작구호 미복창', 2]] },
   { k: 'cir', n: '원주비행', pts: 30, items: [['stick', '과도한 스틱조작', 1], ['alt', '기준고도 ±1M', 2], ['stop', '기동간 정지', 2], ['safe', '안전거리 미준수', 2], ['call', '조작구호 미복창', 2], ['s270', '출발전 스키드 270°', 3],
     ['bPos', 'B지점 이탈 ±1M', 3], ['bHead', 'B지점 스키드 355~5°', 3], ['cPos', 'C지점 이탈 ±1M', 3], ['cHead', 'C지점 스키드 85~95°', 3], ['dPos', 'D지점 이탈 ±1M', 3], ['dHead', 'D지점 스키드 175~185°', 3]] },
   { k: 'em', n: '비상 착륙', pts: 10, items: [['stick', '과도한 스틱조작', 1], ['stop', '기동간 정지', 2], ['safe', '안전거리 미준수', 2], ['rise', '고도상승 2M 미실시', 2], ['course', '코스 이탈 ±1M', 1], ['call', '조작구호 미복창', 2]] },
-  { k: 'na', n: '정상접근 및 착륙(ATTI)', pts: 30, items: [['stick', '과도한 스틱조작', 5], ['safe', '안전거리 미준수', 5], ['alt', '기준고도 ±1M', 5], ['atti', 'ATTI 미전환', 5], ['pad', '착륙장 이탈', 5], ['call', '조작구호 미복창', 5], ['stop', '기동간 정지', 5]] },   // 기동간 정지: 교관 지시로 추가(5점 — 확인 필요)
+  { k: 'na', n: '정상접근 및 착륙(ATTI)', pts: 30, items: [['stick', '과도한 스틱조작', 5], ['safe', '안전거리 미준수', 5], ['alt', '기준고도 ±1M', 5], ['atti', 'ATTI 미전환', 5], ['pad', '착륙장 이탈', 5], ['call', '조작구호 미복창', 5], ['stop', '기동간 정지', 5]] },   // 기동간 정지: 교관 확정(5점)
 ];
 const SHEET_BY = Object.fromEntries(SHEET.map(c => [c.k, c]));
 const PASS_SCORE = 70;   // 합격 기준 70점 — 교관 확정(2026-12-17)
@@ -2410,8 +2418,8 @@ function placeDrone() {
 const EX = {
   i: 0, st: null, results: [], faults: [], baseAlt: null, active: false, startT: 0, ded: {}, aborted: false,
   calls: {},      // stepId -> {ok, t} · stepId#stop -> "정지" 구호
-  start() {
-    this.i = 0; this.results = []; this.faults = []; this.baseAlt = cfg.baseAlt || TOL.baseDef; this.active = true; this.startT = G.t; this.calls = {}; this.stepT = []; this.ded = {}; this.aborted = false; this.nTO = 0; this.nLD = 0; this.armT = 0; this.airT = 0;
+  start(from = 0) {
+    this.i = from; this.results = []; this.faults = []; this.baseAlt = cfg.baseAlt || TOL.baseDef; this.active = true; this.startT = G.t; this.calls = {}; this.stepT = []; this.ded = {}; this.aborted = false; this.nTO = 0; this.nLD = 0; this.armT = 0; this.airT = 0;
     this.fSide = 'FL'; setFSide(this.fSide);      // 비상착륙장: 좌측 고정(교관 확정)
     this.cirDir = cfg.cirDir === 'rand' ? (Math.random() < .5 ? 'cw' : 'ccw') : (cfg.cirDir || 'cw'); setCirDir(this.cirDir);
     REC.start(); EM.reset(); this.enter();
@@ -2424,7 +2432,7 @@ const EX = {
       hes: 0, stops: 0, loopAng: 0, lastAng: null, loopDone: !s.loop, callT: null, actT: null, moved: false, stickT: 0,
       yaw0: F.yaw, lastYaw: F.yaw, turned: 0, gates: {}, y0: F.pos.y, peakY: F.pos.y, td: null, near: false };
     const say = s.target === 'FR' || s.target === 'FL' ? s.say.replace('비상착륙장', s.target === 'FR' ? '오른쪽 비상착륙장' : '왼쪽 비상착륙장') : s.say;
-    setTop(`${this.i + 1} / ${STEPS.length} · ${SHEET_BY[s.cat].n} · ${s.name}`, say);
+    setTop(`${PRAC.on ? '구간 연습 · ' : ''}${this.i + 1} / ${STEPS.length} · ${SHEET_BY[s.cat].n} · ${s.name}`, say);
     speak(say);
     renderCalls();
     updateTargetMarker();
@@ -2664,10 +2672,12 @@ const EX = {
     REC.mark(g === 'S' ? 3 : 4);
     toast(`<span class="g ${g}">${g === 'S' ? '감점 없음' : '감점'}</span><b>${s.name}</b><ul>${items.map(i => `<li class="${i.ok ? 'ok' : i.info ? '' : 'no'}">${i.ok ? '✓' : i.info ? '·' : '✗'} ${i.l} ${i.v}</li>`).join('')}</ul>`, 3600);
     beep(g === 'S' ? 1320 : 300, 0, .12);
+    if (PRAC.on) return pracDone(this.results[this.results.length - 1]);
     this.i++; this.enter();
   },
   finish() {
     if (!this.active) return; this.active = false;
+    if (PRAC.on) { if (targetMarker) targetMarker.visible = false; return pracDone(this.results[this.results.length - 1]); }
     if (targetMarker) targetMarker.visible = false;
     setTimeout(() => (!this.aborted && typeof startPostflight === 'function') ? startPostflight() : openDebrief(), 1600);
   },
@@ -3271,7 +3281,7 @@ function segRow(g) {
   const r = EX.results[g.i], grade = r ? r.g : 'N', tol = segTol(g);
   const miss = r ? r.items.filter(x => !x.ok) : [];
   const flt = EX.faults.filter(f => f.si === g.i);
-  const head = `<div class="h"><span><small class="num">${String(g.i + 1).padStart(2, '0')}</small> ${g.s.name}</span><span class="g ${grade}">${grade === 'N' ? '중단' : grade}</span></div>`;
+  const head = `<div class="h"><span><small class="num">${String(g.i + 1).padStart(2, '0')}</small> ${g.s.name}<button class="pracBtn" data-prac="${g.i}" title="이 구간부터 바로 연습">▶ 연습</button></span><span class="g ${grade}">${grade === 'N' ? '중단' : grade}</span></div>`;
   let body = '';
   if (!SEG_STATIC[g.s.type] && g.n) {
     const bar = (lbl, v, t, txt) => { const k = v / t, lv = k > 1 ? 'b' : k > .7 ? 'w' : 'o';
@@ -3323,6 +3333,7 @@ function renderDbTable() {
   if (DB.tab === 'seg') {
     $('dbTable').innerHTML = tabs + renderSegTable();
     $('dbTable').querySelectorAll('.sr[data-seg]').forEach(el => el.onclick = () => playSeg(+el.dataset.seg));
+    $('dbTable').querySelectorAll('.pracBtn').forEach(b => b.onclick = e => { e.stopPropagation(); PRAC.fresh = true; startSegPractice(+b.dataset.prac); });
     $('dbTable').querySelectorAll('.sr.em').forEach(el => el.onclick = () => { clearSeg(); seekDb(+el.dataset.t - 1); DB.play = true; $('dbPlay').textContent = '❚❚ 정지'; });
   } else renderScoreTable(tabs);
   $('dbTable').querySelectorAll('.dbTabs button').forEach(b => b.onclick = () => { DB.tab = b.dataset.tab; DB.curSeg = -2; renderDbTable(); });
@@ -3734,6 +3745,57 @@ $('cCsv').onclick = () => {
 /* =====================================================================
    18. 세션 시작 / 설정 마법사
    ===================================================================== */
+/* ── 구간 연습: 원하는 단계부터 바로 비행(비행 전 절차 생략) → 그 단계만 채점 → [다시] [다음 구간]
+   시작 자세 = 정답 경로(idealPath)로 앞 단계를 이어 붙인 끝점. 기록(runs·리플레이)은 저장하지 않음 */
+const PRAC = { on: false, i: 0 };
+function segStartPose(i) {
+  const base = cfg.baseAlt || TOL.baseDef; let cur = { x: PTS.H[0], y: 0, z: PTS.H[1], yaw: 0 };
+  for (let k = 0; k < i; k++) { const P = idealPath(STEPS[k], cur, base); cur = { ...P[P.length - 1] }; }
+  return cur;
+}
+function startSegPractice(i) {
+  i = clamp(i | 0, 0, STEPS.length - 1);
+  $('pracBox').classList.add('hidden'); if (!$('debrief').classList.contains('hidden')) closeDebrief(); $('setup').classList.add('hidden');
+  speechSynthesis?.cancel?.();
+  PRAC.on = true; PRAC.i = i;
+  if (!drone || PRAC.fresh !== false) { startSession(); PRAC.fresh = false; }
+  // 기체 준비 완료 상태: 배터리 장착·연결, 전원, 조종기 연결
+  G.pre = { marks: {}, calls: {}, called: true, battery: true, mounted: true, power: true, linked: true, ready: true, start: G.t, order: [] };
+  drone.defects = {}; drone.parts.slot.attach(battery.g); battery.g.position.set(0, 0, 0); battery.g.rotation.set(0, 0, 0);
+  const B = drone.parts.bay; B.latch.rotation.z = 0; B.lead.position.copy(B.leadOn); layCable(B); setLeds(true); F.sats = 14;
+  if (tx) { tx.on = true; tx.root.visible = false; }
+  setFSide('FL'); setCirDir(cfg.cirDir === 'rand' ? (Math.random() < .5 ? 'cw' : 'ccw') : (cfg.cirDir || 'cw'));
+  resetFlight(); EX.active = false; EX.results = []; EX.faults = [];
+  const s = STEPS[i], p = segStartPose(i);
+  F.pos.set(p.x, Math.max(0, p.y), p.z); F.yaw = p.yaw;
+  const onGround = s.type === 'arm' || s.type === 'mode' || s.type === 'takeoff';
+  if (!onGround) { F.landed = false; F.airborne = true; F.armed = true; F.pos.y = Math.max(p.y, .5); if (drone) drone.rpm = 1; }
+  if (s.type === 'takeoff' && !s.atti) F.armed = true;                 // 이륙 연습: 시동 걸린 상태
+  if (s.cat === 'na' && s.type !== 'mode') F.mode = 'ATTI';            // 정상접근: 자세모드
+  placeDrone();
+  const emg = cfg.emg; if (emg === 'random') cfg.emg = 'manual';        // 연습 중에는 무작위 돌발상황 끔
+  beginFlight(); cfg.emg = emg;
+  toast(`<b>구간 연습</b> · ${String(i + 1).padStart(2, '0')}. ${s.name}<br><small>이 단계만 채점합니다. 기록은 저장하지 않습니다.</small>`, 2600);
+}
+function pracDone(r) {
+  const i = PRAC.i, s = STEPS[i], ded = Object.entries(EX.ded).flatMap(([c, D]) => Object.entries(D).filter(([, d]) => d.si === i).map(([k, d]) => { const it = SHEET_BY[c].items.find(x => x[0] === k); return { n: it[1], p: it[2], v: d.v }; }));
+  const lost = ded.reduce((a, d) => a + d.p, 0), ok = r && r.g === 'S' && !lost;
+  EX.active = false; if (targetMarker) targetMarker.visible = false;
+  const crashed = F.crashed || r?.items?.some(x => x.l === '추락');
+  $('pracBox').innerHTML = `<h3>구간 연습 결과 · ${String(i + 1).padStart(2, '0')} / ${STEPS.length}</h3>
+    <div class="pt ${ok ? 'ok' : 'no'}">${s.name} — ${crashed ? '추락' : ok ? '감점 없음' : `감점 −${lost}점`}</div>
+    <ul>${(r?.items || []).map(x => `<li class="${x.ok || x.info ? '' : 'no'}">${x.ok ? '✓' : x.info ? '·' : '✗'} ${x.l} <small>${x.v}</small></li>`).join('')}
+    ${ded.map(d => `<li class="ded">−${d.p} ${d.n}${d.v ? ` <small>${d.v}</small>` : ''}</li>`).join('')}</ul>
+    <div class="btns"><button class="pri" id="pracAgain">↻ 이 구간 다시</button>${i + 1 < STEPS.length ? '<button id="pracNext">다음 구간 ▶</button>' : ''}<button id="pracPick">구간 고르기</button><button id="pracExit">처음 화면</button></div>`;
+  $('pracBox').classList.remove('hidden');
+  $('pracAgain').onclick = () => startSegPractice(i);
+  if ($('pracNext')) $('pracNext').onclick = () => startSegPractice(i + 1);
+  $('pracPick').onclick = () => { const h = STEPS.map((x, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>${String(k + 1).padStart(2, '0')}. ${SHEET_BY[x.cat].n} · ${x.name}</option>`).join('');
+    $('pracBox').querySelector('.btns').innerHTML = `<select id="pracSel" style="flex:2;padding:8px;border-radius:8px">${h}</select><button class="pri" id="pracGo">연습 시작</button>`;
+    $('pracGo').onclick = () => startSegPractice(+$('pracSel').value); };
+  $('pracExit').onclick = () => { PRAC.on = false; PRAC.fresh = true; $('pracBox').classList.add('hidden'); goSetup(); };
+  speak(crashed ? '추락했습니다.' : ok ? '감점 없음.' : `감점 ${lost}점.`);
+}
 function startSession() {
   audioInit();
   if (drone) scene.remove(drone.g); if (battery) scene.remove(battery.g);
@@ -3750,7 +3812,7 @@ function startSession() {
   $('btnOk').onclick = () => markPart('ok'); $('btnBad').onclick = () => markPart('bad');
   $('preDesc').textContent = '부품을 눌러 확대한 뒤 드래그로 돌려보며 이상 여부를 확인하세요. 휠 또는 툴바로 확대/축소합니다.';
   drone.g.visible = true;
-  startPreflight();
+  if (!PRAC.on) startPreflight();
 }
 // 절차 구호 기록: manual=1 이면 버튼으로만 진행(구호 미확인)
 function procHit(k, manual) { const C = G.pre.calls ||= {}; if (C[k]) return; C[k] = { t: G.t, manual: !!manual }; G.pre.called ||= k === 'prep'; renderCalls(); }
@@ -3833,9 +3895,10 @@ function beginFlight() {
     '스로틀 <kbd>W</kbd>/<kbd>S</kbd> · 러더 <kbd>A</kbd>/<kbd>D</kbd> · 엘리베이터 <kbd>↑</kbd>/<kbd>↓</kbd> · 에일러론 <kbd>←</kbd>/<kbd>→</kbd> · 시동 <kbd>Space</kbd> 또는 CSC(<kbd>S</kbd>+<kbd>D</kbd>+<kbd>↓</kbd>+<kbd>←</kbd>) · <kbd>G</kbd> 모드 · <kbd>V</kbd> 마이크', 9000);
   // 놓친 배터리 결함 → 비행 중 전원 차단 (연습 모드)
   if (drone.defects.battery && !drone.defects.battery.fixed && cfg.run === 'practice') F.cutT = G.t + 70;
-  EX.start();
+  EX.start(PRAC.on ? PRAC.i : 0);
 }
 function goSetup() {
+  PRAC.on = false; $('pracBox')?.classList.add('hidden');
   G.phase = 'setup'; hideHUD(); $('setup').classList.remove('hidden'); wiz.go(0);
   speechSynthesis?.cancel?.(); if (MIC.on) toggleMic();
 }
@@ -3849,13 +3912,13 @@ const wiz = {
     $('wizPrev').style.visibility = n ? 'visible' : 'hidden';
     $('wizNext').textContent = n === 4 ? '훈련 시작 ▶' : '다음';
     if (n === 0) { $('inName').value = cfg.name || ''; renderRecs(); setTimeout(() => $('inName').focus(), 50); }
-    if (n === 4) { drawDial(); $('windV').textContent = cfg.windSpd.toFixed(1); $('inWind').value = cfg.windSpd; $('inGust').value = cfg.gust; setSeg('segRun', cfg.run); runDesc(); $('inEmg').value = cfg.emg || 'off'; $('inBase').value = String(cfg.baseAlt ?? 3); $('inCir').value = cfg.cirDir || 'cw'; }
+    if (n === 4) { drawDial(); $('windV').textContent = cfg.windSpd.toFixed(1); $('inWind').value = cfg.windSpd; $('inGust').value = cfg.gust; setSeg('segRun', cfg.run); runDesc(); $('inEmg').value = cfg.emg || 'off'; $('inBase').value = String(cfg.baseAlt ?? 3); $('inCir').value = cfg.cirDir || 'cw'; $('inSeg').innerHTML = '<option value="-1">전체 코스 (비행 전 절차부터)</option>' + STEPS.map((x, k) => `<option value="${k}">구간 연습 · ${String(k + 1).padStart(2, '0')}. ${SHEET_BY[x.cat].n} · ${x.name}</option>`).join(''); }
   },
   next() {
     if (this.s === 0) { const n = $('inName').value.trim(); if (!n) { $('inName').focus(); $('inName').placeholder = '이름을 입력하세요'; return; } cfg.name = n; }
     store.set('cfg', cfg);
     if (this.s < 4) return this.go(this.s + 1);
-    $('setup').classList.add('hidden'); startSession();
+    $('setup').classList.add('hidden'); const ps = +($('inSeg')?.value || -1); if (ps >= 0) { PRAC.fresh = true; startSegPractice(ps); } else { PRAC.on = false; PRAC.fresh = true; startSession(); }
   },
 };
 $('wizNext').onclick = () => wiz.next(); $('wizPrev').onclick = () => wiz.go(Math.max(0, wiz.s - 1));
@@ -4010,6 +4073,7 @@ wiz.go(0);
 frame();
 window.SKY = { cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
   // 테스트용: 배터리 장착(애니메이션 생략) / 조종기 ON 까지 건너뛰고 기체점검으로
+  startSegPractice, PRAC, segStartPose,
   skipMount: () => { if (G.phase === 'battery') { batAnim = null; batteryMounted(); } },
   skipToInspect: () => { if (G.phase === 'battery') { batAnim = null; batteryMounted(); } if (G.phase === 'tx') { tx.on = true; tx.t = 0; tx.anim = null; beginInspect(); } } };
 </script>
