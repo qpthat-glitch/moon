@@ -84,6 +84,9 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 #preBtns .fq{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0;flex:1 1 100%} #preBtns .fq button{padding:6px 10px;flex:0 0 auto} #preBtns .fq button.on{background:var(--cone);color:#1b1206;border-color:var(--cone)}
 #partList li.fdone{border-color:rgba(67,209,122,.6);color:var(--ok)} #partList li.fbad{border-color:rgba(255,90,90,.6);color:#ff8a8a}
 #prompt{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:5;padding:9px 16px;border-radius:10px;background:var(--glass);border:1px solid var(--line);font-size:14px;max-width:92vw;text-align:center}
+body:has(#flowBox:not(.hidden)) #prompt{left:calc(240px + (100vw - 660px) / 2);max-width:calc(100vw - 690px)}
+@media (max-width:900px){body:has(#flowBox:not(.hidden)) #prompt{display:none}}
+#callList li.skip{color:var(--dim);opacity:.75}
 #prompt kbd{font-family:var(--mono);background:rgba(255,255,255,.12);border-radius:5px;padding:1px 6px;font-size:12px}
 
 /* ---------- 교관 돌발상황 ---------- */
@@ -572,7 +575,7 @@ const STEPS = [
   { id: 'hv1', cat: 'hv', type: 'stop', name: '호버링 위치로', say: '공중 정지 비행 실시. 호버링 위치로 이동하여 정지하십시오.', call: ['호버링위치', '공중정지비행'], stop: 1, target: 'A', from: 'H', head: 0, path: 'line', moving: 1 },
   { id: 'hv2', cat: 'hv', type: 'stop', name: '좌측면 호버링', say: '좌측면 호버링. 기수를 좌측으로 90도 회전하고 정지하십시오.', call: ['좌측면'], stop: 1, target: 'A', head: 270, turn: 90, moving: 1 },
   { id: 'hv3', cat: 'hv', type: 'stop', name: '우측면 호버링', say: '우측면 호버링. 기수를 우측으로 180도 회전하고 정지하십시오.', call: ['우측면'], stop: 1, target: 'A', head: 90, turn: -180, moving: 1 },
-  { id: 'hv4', cat: 'hv', type: 'stop', name: '기수 정렬', say: '기수 정렬. 기수를 좌측으로 90도 회전하고 정지하십시오.', call: ['기수정렬'], stop: 1, target: 'A', head: 0, turn: 90 },
+  { id: 'hv4', cat: 'hv', type: 'stop', name: '기수 정렬', say: '기수 정렬. 기수를 좌측으로 90도 회전하고 정지하십시오.', call: ['기수정렬'], stop: 1, target: 'A', head: 0, turn: 90, moving: 1 },
   { id: 'tri1', cat: 'tri', type: 'stop', name: '삼각비행 · 우로이동', say: '삼각비행 실시. 우로 이동, 3번 콘으로 이동하여 정지하십시오.', call: ['삼각비행', '우로이동'], stop: 1, target: 'D', from: 'A', head: 0, path: 'line', moving: 1 },
   { id: 'tri2', cat: 'tri', type: 'stop', name: '좌로상승', say: '좌로 상승. 45도를 유지하며 중앙 호버링 위치 10미터 상공까지 상승하여 정지하십시오.', call: ['좌로상승'], stop: 1, target: 'A', from: 'D', alt: 'peak', head: 0, path: 'line', moving: 1, ang: 'upAng' },
   { id: 'tri3', cat: 'tri', type: 'stop', name: '좌로하강', say: '좌로 하강. 45도를 유지하며 1번 콘으로 하강하여 정지하십시오.', call: ['좌로하강'], stop: 1, target: 'B', from: 'A', fromAlt: 'peak', head: 0, path: 'line', moving: 1, ang: 'dnAng' },
@@ -580,7 +583,7 @@ const STEPS = [
   { id: 'cir0', cat: 'cir', type: 'stop', name: '원주비행 위치로', say: '원주비행 실시. 원주비행 위치로, 이착륙장 상공으로 이동하여 정지하십시오.', call: ['원주비행'], stop: 1, target: 'H', from: 'A', head: 0, path: 'line', moving: 1 },
   { id: 'cir1', cat: 'cir', type: 'stop', name: '좌측면 호버링', say: '좌측면 호버링. 기수를 좌측으로 90도 회전하고 정지하십시오.', call: ['좌측면'], stop: 1, target: 'H', head: 270, turn: 90, skid: 's270', moving: 1 },
   { id: 'cir2', cat: 'cir', type: 'stop', name: '원주비행 실시', say: '실시. 기수를 진행 방향으로 두고 1번, 2번, 3번 콘을 지나 이착륙장까지 원을 그리며 이동하여 정지하십시오.', call: ['실시'], stop: 1, target: 'H', head: 270, path: 'circle', loop: 1, moving: 1 },
-  { id: 'cir3', cat: 'cir', type: 'stop', name: '기수 정렬', say: '기수 정렬. 기수를 우측으로 90도 회전하고 정지하십시오.', call: ['기수정렬'], stop: 1, target: 'H', head: 0, turn: -90 },
+  { id: 'cir3', cat: 'cir', type: 'stop', name: '기수 정렬', say: '기수 정렬. 기수를 우측으로 90도 회전하고 정지하십시오.', call: ['기수정렬'], stop: 1, target: 'H', head: 0, turn: -90, moving: 1 },
   { id: 'em1', cat: 'em', type: 'stop', name: '2미터 고도상승', say: '비상조작 및 착륙 실시. 이착륙장 상공에서 2미터 고도 상승하십시오.', call: ['비상조작', '고도상승', '2미터', '이미터'], moving: 1, target: 'H', alt: '+2', head: 0, hold: 1.5, rise: 1 },
   { id: 'em2', cat: 'em', type: 'land', name: '비상 착륙', say: '비상! 좌측 비상착륙장으로 신속하게 착륙한 뒤 시동을 끄십시오.', call: ['비상'], stop: 1, target: 'FL', from: 'H', fromAlt: '+2', path: 'line', moving: 1 },
   { id: 'na0', cat: 'na', type: 'mode', name: '자세모드 전환', say: '정상 접근 및 착륙 실시. 자세모드로 전환하십시오.', call: ['자세모드'] },
@@ -877,7 +880,7 @@ function treeLine(g, kind) {
     const hgt = 7 + Math.random() * 9, w = hgt * (.3 + Math.random() * .12);
     q.setFromAxisAngle(new V3(0, 1, 0), Math.random() * 6);
     p.set(x, 0, z); sc.set(1, hgt * .35, 1); m4.compose(p, q, sc); trunks.setMatrixAt(nt++, m4);
-    const conifer = kind === 'military' ? Math.random() < .7 : kind === 'snow' ? Math.random() < .85 : Math.random() < .4;
+    const conifer = kind === 'military' ? Math.random() < .7 : kind === 'snow' ? true : Math.random() < .4;
     const v = .75 + Math.random() * .4;
     if (conifer) { p.set(x, hgt * .1, z); sc.set(w * 1.5, hgt * .95, w * 1.5); m4.compose(p, q, sc); cones.setMatrixAt(nk, m4); if (kind === 'snow') { const w2 = .3 + Math.random() * .35; col.setRGB(lerp(.13 * v, .92, w2), lerp(.22 * v, .94, w2), lerp(.14 * v, .97, w2), THREE.SRGBColorSpace); } else col.setRGB(.13 * v, .24 * v, .12 * v, THREE.SRGBColorSpace); cones.setColorAt(nk++, col); }
     else { p.set(x, hgt * .22, z); sc.set(w * 1.5, hgt * .85, w * 1.5); m4.compose(p, q, sc); crowns.setMatrixAt(nc, m4); if (kind === 'snow') col.setRGB(.5 * v, .48 * v, .46 * v, THREE.SRGBColorSpace); else col.setRGB(.2 * v, .34 * v, .14 * v, THREE.SRGBColorSpace); crowns.setColorAt(nc++, col); }
@@ -1322,7 +1325,7 @@ function buildCourse() {
     g.strokeStyle = border; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10);
     g.fillStyle = fg; g.font = 'bold 120px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 6);
   });
-  const H = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshLambertMaterial({ map: padTex('H', '#eeeeea', 'rgba(0,0,0,.12)', '#d8d8d2') }));
+  const H = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshLambertMaterial({ map: padTex('H', '#eeeeea', 'rgba(20,24,26,.55)', '#7d8285') }));
   H.rotation.x = -Math.PI / 2; H.position.set(PTS.H[0], .012, PTS.H[1]); H.receiveShadow = true; course.add(H);
   const F = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshLambertMaterial({ map: padTex('F', '#6b6e6e', 'rgba(255,255,255,.18)', '#474a4a') }));
   F.rotation.x = -Math.PI / 2; F.position.set(PTS.FR[0], .012, PTS.FR[1]); F.receiveShadow = true; course.add(F);
@@ -1434,7 +1437,7 @@ function windSpdR() { return Math.round(cfg.windSpd); }
 function windPhrase() {
   const d = ((cfg.windDir % 360) + 360) % 360, spd = cfg.windSpd.toFixed(cfg.windSpd % 1 ? 1 : 0);
   const from = d >= 45 && d < 135 ? '우측에서 좌측으로' : d >= 135 && d < 225 ? '후방에서 전방으로' : d >= 225 && d < 315 ? '좌측에서 우측으로' : '전방에서 후방으로';
-  return cfg.windSpd < .3 ? '무풍' : `${from} ${spd}m/s`;
+  return cfg.windSpd < .5 ? '무풍' : `${from} ${spd}m/s`;
 }
 let drone = null, battery = null;
 let propBlurC = null;
@@ -2590,7 +2593,7 @@ const EX = {
   start(from = 0) {
     this.i = from; this.results = []; this.faults = []; this.baseAlt = cfg.baseAlt || TOL.baseDef; this.askBase = cfg.baseAsk !== false && from <= 1; this._baseSet = false; this.active = true; this.startT = G.t; this.calls = {}; this.stepT = []; this.ded = {}; this.aborted = false; this.nTO = 0; this.nLD = 0; this.armT = 0; this.airT = 0;
     this.fSide = 'FL'; setFSide(this.fSide);      // 비상착륙장: 좌측 고정(교관 확정)
-    this.cirDir = cfg.cirDir === 'rand' ? (Math.random() < .5 ? 'cw' : 'ccw') : (cfg.cirDir || 'cw'); setCirDir(this.cirDir);
+    this.cirDir = PRAC.on && PRAC.cirDir ? PRAC.cirDir : cfg.cirDir === 'rand' ? (Math.random() < .5 ? 'cw' : 'ccw') : (cfg.cirDir || 'cw'); setCirDir(this.cirDir);
     REC.start(); EM.reset(); this.enter();
   },
   cur() { return STEPS[this.i]; },
@@ -2697,7 +2700,7 @@ const EX = {
       if (G.t - st.t0 > 45) { this.dedHit(s.cat, 'call', '"이륙 후 기체 점검" 미복창'); this.grade({ items: [{ l: '구호 "이륙 후 기체 점검"', ok: false, v: '45초 내 미확인' }] }); }
       return;
     }
-    if (s.type === 'mode') { if (F.mode === 'ATTI' && G.t - st.t0 > 1 && !this.calls[s.id] && G.t - st.t0 > 8) this.onEvent('mode'); return; }
+    if (s.type === 'mode') { if (F.mode === 'ATTI' && G.t - st.t0 > 1 && (this.calls[s.id] || G.t - st.t0 > 8)) this.onEvent('mode'); return; }
     if (s.type === 'land') return this.updLand(s, st, dt, base, hs, still);
     if (s.type !== 'stop' && s.type !== 'takeoff') return;
     if (s.type === 'takeoff' && F.mode === 'GPS' && s.atti && F.airborne) this.dedHit('na', 'atti', 'GPS 모드로 이륙');
@@ -2711,6 +2714,7 @@ const EX = {
       const ang = Math.atan2(-(F.pos.z - PTS.A[1]), F.pos.x - PTS.A[0]);
       if (st.lastAng != null) st.loopAng -= CIR.sign * wrapPi(ang - st.lastAng);
       st.lastAng = ang; if (st.loopAng > rad(330)) st.loopDone = true;
+      if (st.loopAng < -rad(45) && !st.wrongDir) { st.wrongDir = true; toast(`원주비행 방향이 반대입니다 — ${CIR.sign > 0 ? '시계' : '반시계'} 방향으로 비행하십시오.`, 4000); speak('방향 반대'); }
       for (const [k, want] of CIR.gates) {
         const d = Math.hypot(F.pos.x - PTS[k][0], F.pos.z - PTS[k][1]), g = st.gates[k] ||= { d: 99, h: null };
         if (d < g.d && F.airborne) { g.d = d; g.h = hdg(); g.want = want; }
@@ -2742,7 +2746,7 @@ const EX = {
       } else REC.flag(0);
     } else REC.flag(0);
     // 정지·회전 중 고도 유지 (기준고도 과제)
-    if (F.airborne && s.type === 'stop' && !s.alt && !s.ang && (st.holding || !s.path) && Math.abs(F.pos.y - base) > TOL.alt && dh < 2.5) this.dedHit(s.cat, 'alt', `기준고도 ${F.pos.y > base ? '+' : '−'}${Math.abs(F.pos.y - base).toFixed(1)}m`);
+    if (F.airborne && s.type === 'stop' && !s.alt && (!s.ang || st.holding) && (st.holding || !s.path) && Math.abs(F.pos.y - base) > TOL.alt && dh < 2.5) this.dedHit(s.cat, 'alt', `기준고도 ${F.pos.y > base ? '+' : '−'}${Math.abs(F.pos.y - base).toFixed(1)}m`);
     if (s.type === 'takeoff' && F.airborne && !st.holding && dh > TOL.pad && !s.atti) this.dedHit('to', 'pad', `이륙 중 ${dh.toFixed(1)}m 벗어남`);
     st.peakY = Math.max(st.peakY, F.pos.y);
     // 기동간 정지
@@ -2771,7 +2775,7 @@ const EX = {
       else st.holding = false;
     }
     // 비상 2M 상승을 건너뛰고 비상착륙장으로 출발(또는 하강) → '고도상승 2M 미실시'로 채점하고 비상 착륙 단계로 넘어감
-    if (s.rise && !st.holding && F.airborne && (dh > 1.5 || F.pos.y < st.y0 - .6)) return this.gradeStop(s, st);
+    if (s.rise && !st.holding && F.airborne && (dh > Math.max(1.5, (st.dh0 ??= dh) + 1.2) || F.pos.y < st.y0 - .6)) return this.gradeStop(s, st);
     // 회전 과제를 20초 안에 하지 않음 → 기수 미전환
     if (s.turn && !turnOK && G.t - st.t0 > 20 && !st._tt) { st._tt = true; this.dedHit(s.cat, s.skid ? s.skid : 'head', '기수 회전 안 함'); }
   },
@@ -3056,7 +3060,7 @@ function onHeard(text) {
   const n = norm(text);
   if (G.phase === 'post') { heardPost(n); return; }
   if (PRE_STAGE[G.phase]) {
-    if (G.phase === 'field' && heardField(n)) { procHit('field'); return; }
+    if (G.phase === 'field' && heardField(n)) return;
     heardProc(n, text);
     if (G.phase === 'inspect') { if (n.includes('이상있') || n.includes('이상발견') || n.includes('불량')) markPart('bad'); else if (n.includes('이상무') || n.includes('이상없')) markPart('ok'); }
     return;
@@ -3174,6 +3178,7 @@ function manualCall() {
 function renderCalls() {
   const L = [];
   const procRows = (list, calls, cur, past) => list.forEach((p, i) => { const c = calls?.[p.k], ci = list.findIndex(x => x.k === cur);
+    if (!c && list === PROC_PRE && G.pre?.skipped && p.k !== 'field') return L.push({ t: p.n + ' <small>(건너뜀)</small>', st: 'skip', mk: '⤼' });
     L.push({ t: p.n, st: c ? (c.manual ? 'fail' : 'done') : i === ci ? 'cur' : (past || (ci >= 0 && i < ci)) ? 'fail' : '', mk: c ? (c.manual ? '–' : '✓') : null }); });
   if (G.phase === 'post') { procRows(PROC_POST, G.post?.calls, PROC_POST[G.post?.i]?.k); $('callList').innerHTML = L.map(l => `<li class="${l.st}"><span class="m">${l.mk || (l.st === 'cur' ? '▶' : '·')}</span>${l.t}</li>`).join(''); return; }
   if (G.pre && PRE_STAGE[G.phase]) procRows(PROC_PRE, G.pre.calls, curProc());
@@ -3254,7 +3259,7 @@ const HUD_ITEMS = [
   { k: 'home', n: '이착륙장(H)까지', v: () => fmtAlt(Math.hypot(F.pos.x - PTS.H[0], F.pos.z - PTS.H[1])) },
   { k: 'pilot', n: '조종자까지', v: () => fmtAlt(Math.hypot(F.pos.x - PTS.P[0], F.pos.z - PTS.P[1])) },
   { k: 'wind', n: '바람', v: () => { const w = wind.cur, ws = Math.hypot(w.x, w.z), wd = ((deg(Math.atan2(-w.x, w.z)) % 360) + 360) % 360, rel = rad(wd) + Math.PI;
-      return `<i class="wa" style="transform:rotate(${(deg(rel)).toFixed(0)}deg)">↑</i>${fmtSpd(ws)} · ${wd.toFixed(0)}°에서`; } },
+      return `<i class="wa" style="transform:rotate(${(deg(rel)).toFixed(0)}deg)">↑</i>${ws < .5 ? '무풍' : WDIR8[Math.round((((cfg.fieldHdg || 0) + wd) % 360) / 45) % 8]} ${fmtSpd(ws)}`; } },
 ];
 const HUD_DEF = ['mode', 'arm', 'alt', 'base', 'hs', 'head', 'bat', 'sats', 'wind'];
 const hudOn = () => cfg.hud || HUD_DEF;
@@ -3908,7 +3913,7 @@ function saveRun(pass) {
     score: SCx.total, cats: Object.fromEntries(SCx.cats.map(c => [c.k, c.got])), fSide: EX.fSide, cirDir: EX.cirDir, sCnt: EX.results.filter(r => r.g === 'S').length, n: STEPS.length,
     pre: { g: pre.g, miss: pre.items.filter(i => !i.ok).map(i => i.l + ':' + i.v) }, steps, faults: EX.faults.filter(f => !f.em).length,
     em: EM.results.map(r => ({ k: r.k, g: r.g, miss: r.items.filter(i => !i.ok).map(i => i.l) })) };
-  const runs = store.get('runs', []); runs.push(run); store.set('runs', runs.slice(-2000));
+  const runs = store.get('runs', []); runs.push(run); store.set('runs', runs.slice(-400));
   return run;
 }
 function analyze(name) {
@@ -4047,7 +4052,7 @@ function startSegPractice(i) {
   drone.defects = {}; drone.parts.slot.attach(battery.g); battery.g.position.set(0, 0, 0); battery.g.rotation.set(0, 0, 0);
   const B = drone.parts.bay; B.latch.rotation.z = 0; B.lead.position.copy(B.leadOn); layCable(B); setLeds(true); F.sats = 14;
   if (tx) { tx.on = true; tx.root.visible = false; }
-  setFSide('FL'); setCirDir(cfg.cirDir === 'rand' ? (Math.random() < .5 ? 'cw' : 'ccw') : (cfg.cirDir || 'cw'));
+  PRAC.cirDir = cfg.cirDir === 'rand' ? (Math.random() < .5 ? 'cw' : 'ccw') : (cfg.cirDir || 'cw'); setFSide('FL'); setCirDir(PRAC.cirDir);
   resetFlight(); EX.active = false; EX.results = []; EX.faults = [];
   const s = STEPS[i], p = segStartPose(i);
   F.pos.set(p.x, Math.max(0, p.y), p.z); F.yaw = p.yaw;
@@ -4221,17 +4226,17 @@ function renderField() {
 // 음성 구호로 안전점검 항목 처리
 function heardField(n) {
   const F_ = G.pre?.field; if (!F_) return false; const T = fieldTruth(), it = FIELD_ITEMS[F_.i];
-  if (!it) { if (n.includes('이상무')) { $('btnField')?.click(); return true; } return false; }
+  if (!it) { if (n.includes('이상무')) { procHit('field'); $('btnField')?.click(); return true; } return false; }
   if (it.k === 'front' && (n.includes('정면') || n.includes('비행장'))) { fieldSay('front', '이상 무', true); return true; }
   if (it.k === 'ppl' && (n.includes('인원') || n.includes('사람'))) { fieldSay('ppl', '이상 무', true); return true; }
   if (it.k === 'obs' && n.includes('장애물')) { fieldSay('obs', '이상 무', true); return true; }
   if (it.k === 'wind') { const w = [...WDIR8, '무풍'].sort((a, b) => b.length - a.length).find(x => n.includes(x)); if (!w) return false;
     const m = n.match(/(\d+(?:\.\d+)?)/), num = { 영: 0, 일: 1, 이: 2, 삼: 3, 사: 4, 오: 5, 육: 6, 칠: 7, 팔: 8, 한: 1, 두: 2, 세: 3, 네: 4 };
-    let sp = m ? Math.round(+m[1]) : null; if (sp == null) for (const [k, v] of Object.entries(num)) if (n.includes(k + '미터')) sp = v;
+    let sp = m ? +m[1] : null; if (sp != null && sp > 12) sp = sp / 10; if (sp != null) sp = Math.round(sp); if (sp == null) for (const [k, v] of Object.entries(num)) if (n.includes(k + '미터')) sp = v;
     if (w !== '무풍' && sp == null) return false;
     fieldSay('wind', `${w}${w === '무풍' ? '' : ' ' + sp + 'm/s'}`, w === T.wind && (w === '무풍' || Math.abs(sp - T.spd) <= 1)); return true; }
   if (it.k === 'vis' && n.includes('시정')) { const v = n.includes('불량') ? '불량' : '이상 무'; fieldSay('vis', v, v === T.vis); return true; }
-  if (it.k === 'wx' && n.includes('날씨')) { const v = ['맑음', '흐림', '비', '눈'].find(x => n.includes(x)) || (n.includes('이상무') ? '맑음' : null); if (!v) return false; fieldSay('wx', v, v === T.wx); return true; }
+  if (it.k === 'wx' && n.includes('날씨')) { const nn = n.replace(/비행장|비행/g, ''); const v = ['맑음', '흐림', '비', '눈'].find(x => nn.includes(x)) || (nn.includes('이상무') ? '맑음' : null); if (!v) return false; fieldSay('wx', v, v === T.wx); return true; }
   return false;
 }
 
@@ -4460,7 +4465,8 @@ function frame() {
           const zy = hh * (cfg.gaze === 'fixed' ? .92 : .42), zp = vh * (cfg.gaze === 'fixed' ? .9 : .4);
           const dy = wrapPi(ty - G.walk.yaw), dpch = tp - G.walk.pitch, k = 1 - Math.exp(-2.5 * dt);
           if (Math.abs(dy) > zy) G.walk.yaw += (dy - Math.sign(dy) * zy) * k;
-          if (Math.abs(dpch) > zp) G.walk.pitch += (dpch - Math.sign(dpch) * zp) * k;
+          const zpU = cfg.gaze === 'fixed' ? zp : vh * .22;   // 위쪽(상단 안내 띠) 여유는 좁게
+          if (dpch > zpU) G.walk.pitch += (dpch - zpU) * k; else if (dpch < -zp) G.walk.pitch += (dpch + zp) * k;
           G.walk.pitch = clamp(G.walk.pitch, -.5, 1.2);
         }
       }
