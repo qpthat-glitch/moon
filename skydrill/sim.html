@@ -118,7 +118,9 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 #ccLcd{width:100%;border-radius:8px;border:3px solid #123a6a;display:block;background:#6d7d8a}
 #cellChk .cc-btns{display:flex;gap:6px;margin:8px 0}
 #cellChk .cc-btns button{flex:1;background:#1a5aa8;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:9px;padding:6px 0;font-weight:700;font-size:13px;line-height:1.2} #cellChk .cc-btns small{display:block;font-size:10px;font-weight:400;opacity:.8}
-#ccConn{width:100%} #cellChk .cc-tip{font-size:11px;opacity:.85;margin-top:6px}
+#ccConn{width:100%} #ccJudge{margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(6,30,60,.55);font-size:12.5px;line-height:1.5}
+#ccJudge table{width:100%;border-collapse:collapse;margin:4px 0;font-family:var(--mono);font-size:13px;text-align:center} #ccJudge td{border:1px solid rgba(255,255,255,.25);padding:2px 0}
+#ccJudge ul{margin:4px 0 4px 16px} #ccJudge .w{color:#ffd27a} #ccJudge .cj-q{margin-top:4px;color:#ffe7b0} #cellChk .cc-tip{font-size:11px;opacity:.85;margin-top:6px}
 
 /* ---------- 화면(메뉴/마법사/디브리핑) ---------- */
 .screen{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:16px;background:rgba(6,10,12,.72);backdrop-filter:blur(4px);overflow:auto}
@@ -149,6 +151,7 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 #stickPv canvas{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px}
 #calMsg{font-size:15px;margin-top:10px;min-height:44px;line-height:1.5}
 #calMsg b{color:var(--cone)}
+#swBox{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.25);max-width:560px;font-size:14px} #swState{font-size:13px;color:var(--dim);margin-left:6px}
 #axMap{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.25);max-width:560px}
 #axMap .axh{font-weight:700;margin-bottom:6px} #axMap .axh span{font-weight:400;font-size:12px;color:var(--dim);display:block}
 .axr{display:grid;grid-template-columns:92px 86px 70px 1fr 58px;gap:8px;align-items:center;margin:4px 0;font-size:14px}
@@ -279,7 +282,8 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
   <canvas id="ccLcd" width="512" height="300"></canvas>
   <div class="cc-btns"><button data-cc="all">ALL<small>전체</small></button><button data-cc="prev">◀<small>이전 셀</small></button><button data-cc="next">CELL ▶<small>다음 셀</small></button></div>
   <button id="ccConn" class="pri">🔌 밸런스 케이블 연결</button>
-  <p class="cc-tip">6S 만충 기준: 셀당 <b>4.20V</b> · 총 <b>25.20V</b> · 셀 편차 0.05V 이하</p>
+  <p class="cc-tip" id="ccTip">밸런스 플러그(흰색 7핀)의 <b>검정선(−)</b>을 체커의 <b>'−' 표시</b> 쪽에 맞춰 꽂습니다.</p>
+  <div id="ccJudge" class="hidden"></div>
 </div>
 <div id="prompt" class="hidden"></div>
 <div id="pracBox" class="hidden" role="dialog" aria-label="구간 연습 결과"></div>
@@ -358,7 +362,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
         <div><label class="f" for="mFov">기본 시야각</label><select id="mFov"><option value="55">55° (넓게)</option><option value="47">47°</option><option value="40">40° (조금 확대)</option><option value="34">34° (확대)</option></select></div></div>
       <button id="mRestart">처음부터 다시 (비행 전 점검부터)</button>
       <button id="mHome">설정 화면으로</button>
-      <p class="d" style="margin-top:6px">조작: 이동 WASD · 시점 드래그 · 시동 Space · 비행모드 G · 마이크 V · 구호 수동확인 C · 추적 T · 카메라 K · 돌발상황 5~8(교관 수동)</p>
+      <p class="d" style="margin-top:6px">조작: 이동 WASD · 시점 드래그 · 시동 Space · 비행모드(GPS↔자세모드) G 또는 조종기 스위치(설정 ②에서 지정) · 마이크 V · 구호 수동확인 C · 추적 T · 카메라 K · 돌발상황 5~8(교관 수동)</p>
     </div>
   </div>
 </div>
@@ -409,6 +413,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
         <div class="seg" id="segKey"><button data-v=".45">키 감도 낮음</button><button data-v=".65" class="on">보통</button><button data-v=".9">높음</button></div>
       </div>
       <div id="calMsg"></div>
+      <div id="swBox" class="hidden"><b>자세모드(ATTI) 전환 스위치</b> <span id="swState" class="num">미지정 — 키보드 G 키로 전환</span><br><button id="btnSw" style="margin-top:6px">스위치 지정하기</button> <button id="btnSwClr" style="margin-top:6px">지정 해제</button></div>
       <div id="axMap" class="hidden"><div class="axh">축 직접 지정 <span>스틱을 움직여 막대가 따라 움직이는지, 방향(+/−)이 맞는지 확인하세요. 반대면 '반전'.</span></div><div id="axRows"></div><div id="axRaw" class="num"></div><button id="axCenter" style="margin-top:6px">손 뗀 상태로 중립 다시 잡기</button> <button id="axReset" style="margin-top:6px">기본 배치로 되돌리기</button></div>
       <div id="stickPv"><canvas id="stL" width="120" height="120"></canvas><canvas id="stR" width="120" height="120"></canvas></div>
       <p class="d" style="margin-top:10px">키보드 조작(모드 2): 스로틀 <b>W/S</b> · 러더 <b>A/D</b> · 엘리베이터 <b>↑/↓</b> · 에일러론 <b>←/→</b>. 키보드로 비행할 때는 <b>Tab</b>으로 비행 ↔ 걷기를 전환합니다.</p>
@@ -1558,7 +1563,11 @@ function makeBattery(ac) {
   const balPlug = new THREE.Mesh(new THREE.BoxGeometry(s * .022, s * .016, s * .07), balM);
   const balRest = new V3(-s * .27, s * .05, s * .08); balPlug.position.copy(balRest); g.add(balPlug);
   const balBase = new V3(-s * .21, s * .17, s * .08);
-  const balCable = new THREE.Mesh(new THREE.CylinderGeometry(s * .006, s * .006, 1, 6), new THREE.MeshStandardMaterial({ color: 0x8a2020, roughness: .7 })); g.add(balCable);
+  const balCable = new THREE.Mesh(new THREE.CylinderGeometry(s * .006, s * .006, 1, 6), new THREE.MeshStandardMaterial({ color: 0x8a2020, roughness: .7 })); balCable.visible = false; g.add(balCable);
+  // 밸런스 리드 7가닥(검정 = − 공통, 빨강 6 = 1~6셀) — 곡선으로 늘어지게(layBal에서 다시 그림)
+  const wireM = [0x151515, 0xb3261e, 0xb3261e, 0xb3261e, 0xb3261e, 0xb3261e, 0xb3261e].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .55 }));
+  const wires = wireM.map(m => { const w = new THREE.Mesh(new THREE.BufferGeometry(), m); w.castShadow = true; g.add(w); return w; });
+  const negMark = new THREE.Mesh(new THREE.BoxGeometry(s * .024, s * .004, s * .012), new THREE.MeshBasicMaterial({ color: 0x111111 })); negMark.position.set(0, s * .009, -s * .03); balPlug.add(negMark);
   // 셀 전압 체커 (참고용 디자인, 배터리 옆 바닥에 놓임)
   const chk = new THREE.Group(); chk.position.set(-s * .62, 0, s * .12); chk.rotation.y = .25; chk.visible = false; g.add(chk);
   const cw = s * .3, ch = s * .19;
@@ -1569,8 +1578,11 @@ function makeBattery(ac) {
   const lcd = new THREE.Mesh(new THREE.PlaneGeometry(cw * .78, ch * .62), new THREE.MeshBasicMaterial({ map: lcdT })); lcd.rotation.x = -Math.PI / 2; lcd.position.set(-cw * .04, s * .053, -ch * .1); chk.add(lcd);
   for (let i = 0; i < 3; i++) { const bt = new THREE.Mesh(new THREE.BoxGeometry(cw * .2, s * .01, ch * .12), new THREE.MeshStandardMaterial({ color: 0x1d5fae })); bt.position.set((i - 1) * cw * .26, s * .055, ch * .36); chk.add(bt); }
   const sock = new THREE.Mesh(new THREE.BoxGeometry(s * .03, s * .025, s * .09), new THREE.MeshStandardMaterial({ color: 0xffffff })); sock.position.set(cw * .5 + s * .012, s * .03, -ch * .05); chk.add(sock);
+  // 소켓 옆 극성 표시: '−' 쪽(검정선)
+  const pol = new THREE.Mesh(new THREE.PlaneGeometry(s * .06, s * .1), new THREE.MeshBasicMaterial({ map: canvasTex(64, 128, (c, w, h) => { c.fillStyle = '#1f62b4'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = 'bold 40px sans-serif'; c.textAlign = 'center'; c.fillText('−', w / 2, 34); c.font = 'bold 18px sans-serif'; c.fillText('BAL', w / 2, 70); c.font = 'bold 34px sans-serif'; c.fillText('+', w / 2, 118); }), transparent: true }));
+  pol.rotation.x = -Math.PI / 2; pol.position.set(cw * .38, s * .054, -ch * .05); chk.add(pol);
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  const bal = { plug: balPlug, rest: balRest, base: balBase, cable: balCable, chk, sock, lcdC, lcdT };
+  const bal = { plug: balPlug, rest: balRest, base: balBase, cable: balCable, wires, chk, sock, lcdC, lcdT, s };
   const bt = { g, body: b, bal }; layBal(bt, 0); return bt;
 }
 function layBal(bt, k) {   // k: 0=거치, 1=체커 소켓에 삽입
@@ -1579,7 +1591,15 @@ function layBal(bt, k) {   // k: 0=거치, 1=체커 소켓에 삽입
   if (k > 0) p.y += Math.sin(Math.PI * k) * drone.ac.body * .12;
   B.plug.rotation.y = B.chk.rotation.y * k;
   const a = B.base, d = new V3().subVectors(p, a), L = d.length();
-  B.cable.position.copy(a).addScaledVector(d, .5); B.cable.scale.set(1, L, 1); B.cable.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize());
+  B.cable.position.copy(a).addScaledVector(d, .5); B.cable.scale.set(1, L, 1); B.cable.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.clone().normalize());
+  if (B.wires) {   // 7가닥 리본: 배터리 쪽에서 나와 아래로 처졌다가 플러그로 들어감
+    const s = B.s, side = new V3(-d.z, 0, d.x); if (side.lengthSq() < 1e-8) side.set(1, 0, 0); side.normalize();
+    const sag = Math.max(s * .04, L * .35), m1 = a.clone().lerp(p, .33), m2 = a.clone().lerp(p, .7); m1.y -= sag * .8; m2.y -= sag * .55;
+    m1.y = Math.max(m1.y, s * .01); m2.y = Math.max(m2.y, s * .01);
+    B.wires.forEach((w, i) => { const o = side.clone().multiplyScalar((i - 3) * s * .0045);
+      const c = new THREE.CatmullRomCurve3([a.clone().add(o), m1.clone().add(o), m2.clone().add(o), p.clone().add(o.clone().multiplyScalar(.7))]);
+      w.geometry.dispose(); w.geometry = new THREE.TubeGeometry(c, 24, s * .0022, 5, false); });
+  }
 }
 function setLeds(on) { for (const l of drone.leds) l.m.material.color.set(on ? l.on : 0x111111); }
 function spinProps(rate, dt) {
@@ -1686,6 +1706,7 @@ function updateSticks(dt) {
   const p = readPad();
   const src = p || kb;
   const dz = v => Math.abs(v) < .08 ? 0 : (v - Math.sign(v) * .08) / .92;   // 중립 오차(특히 끝값이 작은 축을 보정으로 키웠을 때) 흘림 방지
+  updateModeSwitch();
   stick.thr = dz(src.thr); stick.yaw = dz(src.yaw); stick.pit = dz(src.pit); stick.rol = dz(src.rol);
 }
 // 마우스 드래그로 시점 / 점검 궤도
@@ -1839,6 +1860,9 @@ function markPart(v) {
   G.pre.marks[k] = { v, t: G.t }; G.pre.order.push(k);
   if (k === 'battery') closeCellChk();
   const has = !!drone.defects[k];
+  if (k === 'battery' && cfg.run === 'practice') { const cv = cellVolts(), df = Math.max(...cv) - Math.min(...cv), lo = Math.min(...cv);
+    const why = `셀 편차 ${df.toFixed(2)}V${lo <= CELL_RULE.low ? ` · 최저 ${lo.toFixed(2)}V(과방전)` : ''}`;
+    if (v === 'ok' && has) setTimeout(() => toast(`⚠ <b>배터리 판정 오류</b> — ${why}. 편차 ${CELL_RULE.badDiff.toFixed(2)}V 이상 또는 ${CELL_RULE.low.toFixed(2)}V 이하 셀이 있으면 사용 금지입니다.`, 5000), 300); }
   if (v === 'bad' && has) { fixDefect(k); toast(`<b>${PARTS[I.cat].n}</b> 결함 발견 → 교체 완료`); beep(880); }
   else if (v === 'bad' && !has) toast(`${PARTS[I.cat].n}: 이상 없음으로 확인됨 (오판 기록)`);
   else beep(660);
@@ -1976,23 +2000,44 @@ let _dt0 = 1 / 60; function dt0() { return _dt0; }
 
 /* ---------- 셀 전압 체커 ---------- */
 const CC = { open: false, conn: 0, t: 0, view: 'all', cell: 0, seen: new Set(), allT: 0, done: false };
+// 셀 점검 기준 — 교관 확인 필요(SCORING.md): 만충 4.20V/셀, 셀 간 편차 0.05V 이하 정상 · 0.1V 이상 사용 금지, 3.70V 이하 셀은 과방전(사용 금지)
+const CELL_RULE = { full: 4.20, okDiff: .05, badDiff: .10, low: 3.70 };
 function cellVolts() {
-  const v = [4.20, 4.20, 4.20, 4.20, 4.20, 4.20];
-  if (isDef('battery')) { v[3] = 3.71; v[4] = 4.12; }
-  return v;
+  const key = isDef('battery') ? 'bad' : 'ok'; battery.cv ??= {};
+  if (!battery.cv[key]) {
+    const r = () => Math.random(), v = Array.from({ length: 6 }, () => +(4.20 - r() * .02).toFixed(2));
+    if (key === 'bad') { const i = 1 + Math.floor(r() * 4), kind = r() < .5 ? 0 : 1;
+      if (kind === 0) { v[i] = 3.71; v[i + 1] = +(4.10 + r() * .03).toFixed(2); }      // 한 셀 크게 낮음(과방전)
+      else v[i] = +(4.20 - .12 - r() * .05).toFixed(2); }                              // 편차 0.12~0.17V(눈으로 놓치기 쉬움)
+    battery.cv[key] = v;
+  }
+  return battery.cv[key];
 }
 function pctOf(v) { return Math.round(clamp(Math.pow((v - 3.3) / .9, 1.25), 0, 1) * 100); }
 function openCellChk() {
   if (CC.open) return; Object.assign(CC, { open: true, conn: 0, t: 0, view: 'all', cell: 0, seen: new Set(), allT: 0, done: false, connecting: false });
   battery.bal.chk.visible = true; layBal(battery, 0);
-  $('cellChk').classList.remove('hidden'); $('ccConn').disabled = false; $('ccConn').textContent = '🔌 밸런스 케이블 연결';
+  $('cellChk').classList.remove('hidden'); $('ccConn').disabled = false; $('ccConn').textContent = '🔌 밸런스 케이블 연결'; $('ccJudge').classList.add('hidden');
+  $('ccTip').innerHTML = '밸런스 플러그(흰색 7핀)의 <b>검정선(−)</b>을 체커의 <b>\'−\' 표시</b> 쪽에 맞춰 꽂습니다.';
   const f = partFocus('battery'), cp = new V3(); battery.bal.chk.updateMatrixWorld(true); battery.bal.chk.getWorldPosition(cp);
   G.insp.focus.copy(f.p).lerp(cp, .6); G.insp.dist = f.d * 1.05; G.insp.pitch = .95;
   $('preHint').innerHTML = '배터리 옆에 셀체커를 놓았습니다. <b>밸런스 케이블 연결</b>을 누르세요.';
   drawLCD();
 }
-function closeCellChk() { CC.open = false; $('cellChk').classList.add('hidden'); if (battery) { battery.bal.chk.visible = false; layBal(battery, 0); } }
-function ccConnect() { if (CC.conn > 0 || CC.connecting) return; CC.connecting = true; CC.t = 0; $('ccConn').disabled = true; $('ccConn').textContent = '연결 중…'; beep(500, 0, .03); }
+// 셀 점검 판정 창: 측정값 표 + 기준 → 교육생이 판정(이상무 / 이상 있음)
+function renderCellJudge() {
+  const el = $('ccJudge'); if (!CC.done) { el.classList.add('hidden'); return; }
+  const v = cellVolts(), hi = Math.max(...v), lo = Math.min(...v), R = CELL_RULE;
+  el.innerHTML = `<b>셀 점검 판정</b><table>${v.map((x, i) => `<td><small>${i + 1}S</small><br>${x.toFixed(2)}</td>`).join('')}</table>
+    <div class="cj-sum">최고 ${hi.toFixed(2)}V · 최저 ${lo.toFixed(2)}V · <b>편차 ${(hi - lo).toFixed(2)}V</b> · 총 ${v.reduce((a, b) => a + b, 0).toFixed(2)}V</div>
+    <ul><li>만충: 셀당 <b>${R.full.toFixed(2)}V</b> (6S 총 ${(R.full * 6).toFixed(2)}V)</li><li>셀 간 편차 <b>${R.okDiff.toFixed(2)}V 이하</b> 정상 · <b class="w">${R.badDiff.toFixed(2)}V 이상이면 사용 금지</b></li><li><b class="w">${R.low.toFixed(2)}V 이하</b> 셀이 있으면 과방전 — 사용 금지</li></ul>
+    <div class="cj-q">기준과 비교해 아래 <b>이상무 / 이상 있음</b>으로 판정하세요.</div>`;
+  el.classList.remove('hidden');
+}
+function closeCellChk() { $('ccJudge')?.classList.add('hidden'); CC.open = false; $('cellChk').classList.add('hidden'); if (battery) { battery.bal.chk.visible = false; layBal(battery, 0); } }
+function ccConnect() { if (CC.conn > 0 || CC.connecting) return; CC.connecting = true; CC.t = 0;
+  { const sp = new V3(); battery.bal.sock.getWorldPosition(sp); CC.viewBak = { f: G.insp.focus.clone(), d: G.insp.dist, p: G.insp.pitch }; G.insp.focus.copy(sp); G.insp.dist = drone.ac.body * .55; G.insp.pitch = .7;
+    $('ccTip').innerHTML = '🔌 <b>검정선(−)</b>이 체커의 <b>−</b> 쪽으로 가도록 플러그를 맞춰 끝까지 꽂는 중…'; } $('ccConn').disabled = true; $('ccConn').textContent = '연결 중…'; beep(500, 0, .03); }
 function ccBtn(b) {
   if (CC.conn < 1 || CC.t < 1.2) return; beep(1400, 0, .03);
   if (b === 'all') CC.view = 'all';
@@ -2001,12 +2046,14 @@ function ccBtn(b) {
 }
 function updateCellChk(dt) {
   CC.t += dt;
-  if (CC.connecting && CC.conn < 1) { CC.conn = Math.min(1, CC.conn + dt / 1.1); layBal(battery, ease(CC.conn)); if (CC.conn >= 1) { CC.connecting = false; CC.t = 0; beep(1500, 0, .03); beep(900, .05, .05); $('ccConn').textContent = '✔ 연결됨'; } }
+  if (CC.connecting && CC.conn < 1) { CC.conn = Math.min(1, CC.conn + dt / 1.1); layBal(battery, ease(CC.conn)); if (CC.conn >= 1) { CC.connecting = false; CC.t = 0; beep(1500, 0, .03); beep(900, .05, .05); $('ccConn').textContent = '✔ 연결됨'; $('ccTip').innerHTML = '연결 완료 — <b>ALL</b>로 전체, <b>CELL ▶</b>로 1~6셀을 하나씩 확인하세요.';
+    if (CC.viewBak) setTimeout(() => { if (CC.open && CC.viewBak) { G.insp.focus.copy(CC.viewBak.f); G.insp.dist = CC.viewBak.d; G.insp.pitch = CC.viewBak.p; } }, 1400); } }
   if (CC.conn >= 1 && CC.view === 'all' && CC.t > 1.2) CC.allT += dt;
   if (!CC.done && CC.conn >= 1 && (CC.allT > 1.5 || CC.seen.size >= 6)) {
     CC.done = true; const v = cellVolts(), tot = v.reduce((a, b) => a + b, 0), lo = Math.min(...v), hi = Math.max(...v), bad = hi - lo > .1;
-    const msg = bad ? `셀 전압 불균형: 최저 ${lo.toFixed(2)}V (편차 ${(hi - lo).toFixed(2)}V) · 총 ${tot.toFixed(2)}V · 팩 부풂` : `셀 1~6 각 ${lo.toFixed(2)}V · 총 ${tot.toFixed(2)}V (만충) · 편차 ${(hi - lo).toFixed(2)}V`;
-    chkMark('battery', 0, msg, bad);
+    // 정답을 알려주지 않음: 측정값만 기록 → 교육생이 기준과 비교해 이상무/이상 있음을 판정
+    const msg = `측정: ${v.map((x, i) => `${i + 1}S ${x.toFixed(2)}`).join(' · ')}<br>총 ${tot.toFixed(2)}V · 최고 ${hi.toFixed(2)} · 최저 ${lo.toFixed(2)} · <b>편차 ${(hi - lo).toFixed(2)}V</b>`;
+    chkMark('battery', 0, msg, false); renderCellJudge();
   }
   drawLCD();
 }
@@ -2957,7 +3004,7 @@ function flowState(s, st) {
   const tAlt = s.type === 'takeoff' ? (EX._baseSet || !EX.askBase || s.id !== 'takeoff' ? EX.baseAlt : null) : EX.tAlt(s);
   const live = ex ? '' : tp ? `목표까지 ${dh.toFixed(1)}m · 고도 ${F.pos.y.toFixed(1)}m${tAlt != null ? ' / ' + (+tAlt).toFixed(1) + 'm' : ''}${s.head != null ? ` · 기수 ${Math.round(hdg())}° / ${s.head}°` : ''}` : '';
   if (s.type === 'arm') { R.push(callRow, { t: 'CSC 시동 (왼쪽 5시 + 오른쪽 7시, 0.5초)', ok: F.armed }); return R; }
-  if (s.type === 'mode') { R.push(callRow, { t: '자세모드(ATTI) 전환', sub: '조종기 스위치 또는 G 키', ok: F.mode === 'ATTI', btn: F.mode === 'ATTI' ? null : ['ATTI 전환', 'mode'] }); return R; }
+  if (s.type === 'mode') { R.push(callRow, { t: '자세모드(ATTI) 전환', sub: cal?.modeSw && pad && cal.id === pad.id ? '조종기 자세모드 스위치를 ATTI로' : '조종기 스위치 미지정 — 키보드 G 키 또는 오른쪽 버튼 (설정 ② 조종기에서 스위치 지정)', ok: F.mode === 'ATTI', btn: F.mode === 'ATTI' ? null : ['ATTI 전환', 'mode'] }); return R; }
   if (s.type === 'callout') return null;   // 체크 창 별도
   const isTO = s.type === 'takeoff';
   R.push(callRow);
@@ -2983,7 +3030,7 @@ function renderFlow() {
   const key = EX.i + '|' + s.id;
   if (FLOW.key !== key) { FLOW.key = key; FLOW.chk = {}; FLOW.askHide = false; }
   if (FLOW.askHide && !(Math.hypot(F.vel.x, F.vel.z) < .3 && Math.abs(F.vel.y) < .3)) FLOW.askHide = false;
-  const head = `<button class="fold" data-a="fold">${FLOW.min ? '펼치기' : '접기'}</button><div class="fh"><b>${SHEET_BY[s.cat].n} · ${s.name}</b><span>${EX.i + 1} / ${STEPS.length}</span></div>`;
+  const head = (PRAC.on && PRAC.back != null ? `<button data-a="back" style="width:100%;margin-bottom:8px">← 채점표로 돌아가기 (연습 그만두기)</button>` : '') + `<button class="fold" data-a="fold"${PRAC.on && PRAC.back != null ? ' style="top:52px"' : ''}>${FLOW.min ? '펼치기' : '접기'}</button><div class="fh"><b>${SHEET_BY[s.cat].n} · ${s.name}</b><span>${EX.i + 1} / ${STEPS.length}</span></div>`;
   let html = head;
   if (s.type === 'callout') {
     const all = CHK_ITEMS.every(k => FLOW.chk[k]);
@@ -3018,6 +3065,7 @@ function flowCheckDone() {
 }
 $('flowBox').addEventListener('click', e => {
   const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a;
+  if (a === 'back') return pracBackToSheet();
   if (a === 'fold') FLOW.min = !FLOW.min; else if (a === 'chk') FLOW.chk[b.dataset.k] = 1; else if (a === 'chkDone') flowCheckDone();
   else if (a === 'call') flowCall(); else if (a === 'stop') flowStop(); else if (a === 'mode') toggleMode(); else if (a === 'baseOk') flowBase(true); else if (a === 'baseNo') flowBase(false);
   b.blur(); renderFlow();
@@ -3470,7 +3518,7 @@ function renderDbTable() {
   if (DB.tab === 'seg') {
     $('dbTable').innerHTML = tabs + renderSegTable();
     $('dbTable').querySelectorAll('.sr[data-seg]').forEach(el => el.onclick = () => playSeg(+el.dataset.seg));
-    $('dbTable').querySelectorAll('.pracBtn').forEach(b => b.onclick = e => { e.stopPropagation(); PRAC.fresh = true; startSegPractice(+b.dataset.prac); });
+    $('dbTable').querySelectorAll('.pracBtn').forEach(b => b.onclick = e => { e.stopPropagation(); PRAC.back = DB.replay?.id ?? DB.lastRunId ?? null; PRAC.fresh = true; startSegPractice(+b.dataset.prac); });
     $('dbTable').querySelectorAll('.sr.em').forEach(el => el.onclick = () => { clearSeg(); seekDb(+el.dataset.t - 1); DB.play = true; $('dbPlay').textContent = '❚❚ 정지'; });
   } else renderScoreTable(tabs);
   $('dbTable').querySelectorAll('.dbTabs button').forEach(b => b.onclick = () => { DB.tab = b.dataset.tab; DB.curSeg = -2; renderDbTable(); });
@@ -3727,6 +3775,7 @@ const v3j = v => v ? { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2
 function saveReplay(run) {
   if (!run || REC.s.length < 2) return;
   const r2 = x => Math.round(x * 100) / 100;
+  DB.lastRunId = run.ts;
   const rec = { id: run.ts, v: 1, name: run.name, score: run.score, pass: run.pass,
     cfg: { name: cfg.name, ac: cfg.ac, bg: cfg.bg, tod: cfg.tod, wx: cfg.wx, windDir: cfg.windDir, windSpd: cfg.windSpd, gust: cfg.gust, run: cfg.run, emg: cfg.emg },
     baseAlt: EX.baseAlt ?? null, stepT: EX.stepT || [], pre: preGrade(), log: G.flightLog || null, fSide: EX.fSide, cirDir: EX.cirDir, ded: EX.ded, aborted: EX.aborted,
@@ -3914,6 +3963,12 @@ function startSegPractice(i) {
   beginFlight(); cfg.emg = emg;
   toast(`<b>구간 연습</b> · ${String(i + 1).padStart(2, '0')}. ${s.name}<br><small>이 단계만 채점합니다. 기록은 저장하지 않습니다.</small>`, 2600);
 }
+// 디브리핑에서 ▶ 연습을 잘못 눌렀을 때: 연습을 그만두고 그 비행의 채점표(저장된 비행)로 돌아감
+function pracBackToSheet() {
+  const id = PRAC.back; if (id == null) return;
+  PRAC.on = false; PRAC.fresh = true; EX.active = false; $('pracBox').classList.add('hidden'); $('flowBox').classList.add('hidden'); speechSynthesis?.cancel?.();
+  openReplay(id);      // 보던 탭(DB.tab)은 그대로 유지
+}
 function pracDone(r) {
   const i = PRAC.i, s = STEPS[i], ded = Object.entries(EX.ded).flatMap(([c, D]) => Object.entries(D).filter(([, d]) => d.si === i).map(([k, d]) => { const it = SHEET_BY[c].items.find(x => x[0] === k); return { n: it[1], p: it[2], v: d.v }; }));
   const lost = ded.reduce((a, d) => a + d.p, 0), ok = r && r.g === 'S' && !lost;
@@ -3923,13 +3978,14 @@ function pracDone(r) {
     <div class="pt ${ok ? 'ok' : 'no'}">${s.name} — ${crashed ? '추락' : ok ? '감점 없음' : `감점 −${lost}점`}</div>
     <ul>${(r?.items || []).map(x => `<li class="${x.ok || x.info ? '' : 'no'}">${x.ok ? '✓' : x.info ? '·' : '✗'} ${x.l} <small>${x.v}</small></li>`).join('')}
     ${ded.map(d => `<li class="ded">−${d.p} ${d.n}${d.v ? ` <small>${d.v}</small>` : ''}</li>`).join('')}</ul>
-    <div class="btns"><button class="pri" id="pracAgain">↻ 이 구간 다시</button>${i + 1 < STEPS.length ? '<button id="pracNext">다음 구간 ▶</button>' : ''}<button id="pracPick">구간 고르기</button><button id="pracExit">처음 화면</button></div>`;
+    <div class="btns"><button class="pri" id="pracAgain">↻ 이 구간 다시</button>${i + 1 < STEPS.length ? '<button id="pracNext">다음 구간 ▶</button>' : ''}<button id="pracPick">구간 고르기</button>${PRAC.back ? '<button id="pracBack">← 채점표로</button>' : ''}<button id="pracExit">처음 화면</button></div>`;
   $('pracBox').classList.remove('hidden');
   $('pracAgain').onclick = () => startSegPractice(i);
   if ($('pracNext')) $('pracNext').onclick = () => startSegPractice(i + 1);
   $('pracPick').onclick = () => { const h = STEPS.map((x, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>${String(k + 1).padStart(2, '0')}. ${SHEET_BY[x.cat].n} · ${x.name}</option>`).join('');
     $('pracBox').querySelector('.btns').innerHTML = `<select id="pracSel" style="flex:2;padding:8px;border-radius:8px">${h}</select><button class="pri" id="pracGo">연습 시작</button>`;
     $('pracGo').onclick = () => startSegPractice(+$('pracSel').value); };
+  if ($('pracBack')) $('pracBack').onclick = pracBackToSheet;
   $('pracExit').onclick = () => { PRAC.on = false; PRAC.fresh = true; $('pracBox').classList.add('hidden'); goSetup(); };
   speak(crashed ? '추락했습니다.' : ok ? '감점 없음.' : `감점 ${lost}점.`);
 }
@@ -4131,7 +4187,7 @@ $('btnCal').onclick = () => {
   }
   CAL.step++;
   if (CAL.step < CAL_STEPS.length) $('calMsg').innerHTML = CAL_STEPS[CAL.step].t;
-  else { cal = { id: p.id, ...CAL.map }; store.set('cal', cal); CAL.step = -1; $('btnCal').textContent = '다시 보정'; $('calMsg').innerHTML = '✓ 보정 완료. 아래 스틱 표시로 확인하세요.'; }
+  else { cal = { id: p.id, ...CAL.map, modeSw: cal?.id === p.id ? cal.modeSw : undefined }; store.set('cal', cal); CAL.step = -1; $('btnCal').textContent = '다시 보정'; $('calMsg').innerHTML = '✓ 보정 완료. 아래 스틱 표시로 확인하세요.'; }
 };
 const AX_CH = [['thr', '스로틀', '올림 +'], ['yaw', '러더', '오른쪽 +'], ['pit', '엘리베이터', '앞(밀기) +'], ['rol', '에일러론', '오른쪽 +']];
 let axBuilt = '';
@@ -4149,8 +4205,31 @@ $('axCenter').onclick = () => { const pp = navigator.getGamepads ? [...navigator
   const mm = JSON.parse(JSON.stringify(padMap(pp))); delete mm.def; for (const [k] of AX_CH) mm[k].c = pp.axes[mm[k].i] ?? 0;
   cal = { ...mm, id: pp.id }; store.set('cal', cal); axBuilt = ''; $('calMsg').innerHTML = '✓ 중립을 다시 잡았습니다. 손을 뗀 상태에서 네 줄이 0.00인지 확인하세요.'; };
 $('axReset').onclick = () => { cal = null; store.set('cal', null); axBuilt = ''; $('calMsg').innerHTML = '기본 배치로 되돌렸습니다.'; };
+/* 자세모드(ATTI) 전환 스위치: 조종기 스위치(축 또는 버튼)를 GPS 위치 → ATTI 위치로 바꿔 지정. 위치(레벨)로 모드를 정하고, 바뀌는 순간에만 전환 */
+const SW = { step: -1, g: null, last: null };
+const padSnap = p => ({ ax: [...p.axes], bt: p.buttons.map(b => b.value) });
+function swPos(p) { const m = cal && p && cal.id === p.id ? cal.modeSw : null; if (!m) return null;
+  const v = m.t === 'ax' ? p.axes[m.i] : p.buttons[m.i]?.value; if (v == null) return null; return Math.abs(v - m.a) < Math.abs(v - m.g) ? 'ATTI' : 'GPS'; }
+$('btnSw').onclick = () => { const pp = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean)[0] : null; if (!pp) return;
+  if (SW.step < 0) { SW.step = 0; $('btnSw').textContent = '확인'; $('calMsg').innerHTML = '자세모드 스위치를 <b>GPS 위치</b>에 두고 <b>[확인]</b>을 누르세요.'; return; }
+  if (SW.step === 0) { SW.g = padSnap(pp); SW.step = 1; $('calMsg').innerHTML = '이제 스위치를 <b>ATTI(자세모드) 위치</b>로 바꾸고 <b>[확인]</b>을 누르세요.'; return; }
+  const a = padSnap(pp), used = new Set(AX_CH.map(([k]) => padMap(pp)[k].i)); let best = null;
+  a.ax.forEach((v, i) => { const d = Math.abs(v - SW.g.ax[i]); if (!used.has(i) && d > .3 && (!best || d > best.d)) best = { t: 'ax', i, g: SW.g.ax[i], a: v, d }; });
+  a.bt.forEach((v, i) => { const d = Math.abs(v - SW.g.bt[i]); if (d > .3 && (!best || d > best.d)) best = { t: 'btn', i, g: SW.g.bt[i], a: v, d }; });
+  SW.step = -1; $('btnSw').textContent = '스위치 다시 지정';
+  if (!best) { $('calMsg').innerHTML = '스위치 변화가 감지되지 않았습니다. 스틱이 아닌 <b>스위치</b>를 바꿨는지 확인하고 다시 해 주세요.'; return; }
+  delete best.d; const mm = JSON.parse(JSON.stringify(padMap(pp))); delete mm.def; cal = { ...mm, id: pp.id, modeSw: best }; store.set('cal', cal); axBuilt = '';
+  $('calMsg').innerHTML = `✓ 자세모드 스위치 지정 완료 — ${best.t === 'ax' ? '축 ' + best.i : '버튼 ' + best.i}. 비행 중 이 스위치로 GPS ↔ ATTI가 바뀝니다.`; };
+$('btnSwClr').onclick = () => { if (cal?.modeSw) { delete cal.modeSw; store.set('cal', cal); } $('btnSw').textContent = '스위치 지정하기'; SW.step = -1; $('calMsg').innerHTML = '자세모드 스위치 지정을 해제했습니다. 키보드 G 키로 전환합니다.'; };
+function updateModeSwitch() {
+  if (!pad) return; const pos = swPos(pad); if (!pos) { SW.last = null; return; }
+  if (pos !== SW.last) { const was = SW.last; SW.last = pos;
+    if (was != null && G.phase === 'flight' && F.mode !== pos) toggleMode(); }
+}
 function drawSticks() {
   if (G.phase !== 'setup' || wiz.s !== 1) return;
+  { const pp = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean)[0] : null; $('swBox').classList.toggle('hidden', !pp);
+    if (pp) $('swState').textContent = cal?.id === pp.id && cal.modeSw ? `${cal.modeSw.t === 'ax' ? '축 ' + cal.modeSw.i : '버튼 ' + cal.modeSw.i} · 지금 위치: ${swPos(pp)}` : '미지정 — 키보드 G 키로 전환'; }
   { const pp = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean)[0] : null;
     $('axMap').classList.toggle('hidden', !pp);
     if (pp) { buildAxRows(pp); const v = readPad();
