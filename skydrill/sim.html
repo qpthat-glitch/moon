@@ -149,6 +149,13 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 #stickPv canvas{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px}
 #calMsg{font-size:15px;margin-top:10px;min-height:44px;line-height:1.5}
 #calMsg b{color:var(--cone)}
+#axMap{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.25);max-width:560px}
+#axMap .axh{font-weight:700;margin-bottom:6px} #axMap .axh span{font-weight:400;font-size:12px;color:var(--dim);display:block}
+.axr{display:grid;grid-template-columns:92px 86px 70px 1fr 58px;gap:8px;align-items:center;margin:4px 0;font-size:14px}
+.axr select{padding:4px 6px} .axr label{font-size:13px;white-space:nowrap}
+.axbar{position:relative;height:12px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden}
+.axbar i{position:absolute;top:0;bottom:0;left:50%;background:var(--cone)} .axbar:after{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.4)}
+.axv{font-family:var(--mono);font-size:12px;text-align:right} #axRaw{font-size:12px;color:var(--dim);margin-top:6px;word-break:break-all}
 #windDial{background:rgba(0,0,0,.3);border-radius:50%;cursor:pointer;display:block;max-width:100%}
 .wv{font-family:var(--mono);font-size:15px}
 input[type=range]{width:100%;accent-color:var(--cone)}
@@ -385,6 +392,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
         <div class="seg" id="segKey"><button data-v=".45">키 감도 낮음</button><button data-v=".65" class="on">보통</button><button data-v=".9">높음</button></div>
       </div>
       <div id="calMsg"></div>
+      <div id="axMap" class="hidden"><div class="axh">축 직접 지정 <span>스틱을 움직여 막대가 따라 움직이는지, 방향(+/−)이 맞는지 확인하세요. 반대면 '반전'.</span></div><div id="axRows"></div><div id="axRaw" class="num"></div><button id="axReset" style="margin-top:6px">기본 배치로 되돌리기</button></div>
       <div id="stickPv"><canvas id="stL" width="120" height="120"></canvas><canvas id="stR" width="120" height="120"></canvas></div>
       <p class="d" style="margin-top:10px">키보드 조작(모드 2): 스로틀 <b>W/S</b> · 러더 <b>A/D</b> · 엘리베이터 <b>↑/↓</b> · 에일러론 <b>←/→</b>. 키보드로 비행할 때는 <b>Tab</b>으로 비행 ↔ 걷기를 전환합니다.</p>
     </section>
@@ -1635,14 +1643,20 @@ function readPad() {
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
   pad = pads[0] || null;
   if (!pad) return null;
-  const ax = pad.axes;
-  if (!cal || cal.id !== pad.id) {
-    // 기본(모드 2 게임패드): 왼쪽 X=러더, Y=스로틀, 오른쪽 X=에일러론, Y=엘리베이터
-    return { thr: -(ax[1] || 0), yaw: ax[0] || 0, rol: ax[2] || 0, pit: -(ax[3] || 0) };
-  }
-  const f = c => { if (!c) return 0; const v = ((ax[c.i] ?? 0) - c.c) * c.s / (c.r || 1); return clamp(v, -1, 1); };
-  return { thr: f(cal.thr), yaw: f(cal.yaw), pit: f(cal.pit), rol: f(cal.rol) };
+  const ax = pad.axes, m = padMap(pad);
+  const f = c => { if (!c) return 0; const v = ((ax[c.i] ?? 0) - (c.c || 0)) * c.s / (c.r || 1); return clamp(v, -1, 1); };
+  return { thr: f(m.thr), yaw: f(m.yaw), pit: f(m.pit), rol: f(m.rol) };
 }
+// 축 배치: 보정값이 있으면 그것, 없으면 기본값
+//  - RC 송신기(USB 조이스틱, 축 5개 이상): 스로틀 1 · 러더 0 · 엘리베이터 4 · 에일러론 3  ← 교관 조종기 확인값(2026-12-19)
+//  - 일반 게임패드(standard, 축 4개): 스로틀 1 · 러더 0 · 엘리베이터 3 · 에일러론 2
+function defMap(p) {
+  const rc = p && p.mapping !== 'standard' && p.axes.length >= 5;
+  const a = (i, s) => ({ i, s, c: 0, r: 1 });
+  return rc ? { thr: a(1, -1), yaw: a(0, 1), pit: a(4, -1), rol: a(3, 1), def: 'rc' }
+            : { thr: a(1, -1), yaw: a(0, 1), pit: a(3, -1), rol: a(2, 1), def: 'pad' };
+}
+function padMap(p) { return cal && p && cal.id === p.id ? cal : defMap(p); }
 function updateSticks(dt) {
   const ks = cfg.keySens, kb = stick.kb;
   const kbOn = !pad && kbFly;
@@ -3996,11 +4010,29 @@ $('btnCal').onclick = () => {
   if (CAL.step < CAL_STEPS.length) $('calMsg').innerHTML = CAL_STEPS[CAL.step].t;
   else { cal = { id: p.id, ...CAL.map }; store.set('cal', cal); CAL.step = -1; $('btnCal').textContent = '다시 보정'; $('calMsg').innerHTML = '✓ 보정 완료. 아래 스틱 표시로 확인하세요.'; }
 };
+const AX_CH = [['thr', '스로틀', '올림 +'], ['yaw', '러더', '오른쪽 +'], ['pit', '엘리베이터', '앞(밀기) +'], ['rol', '에일러론', '오른쪽 +']];
+let axBuilt = '';
+function buildAxRows(p) {
+  const key = p.id + '|' + p.axes.length + '|' + JSON.stringify(padMap(p));
+  if (axBuilt === key) return; axBuilt = key;
+  const m = padMap(p), n = p.axes.length;
+  $('axRows').innerHTML = AX_CH.map(([k, nm, dir]) => `<div class="axr"><b>${nm}</b><select data-k="${k}">${Array.from({ length: n }, (_, i) => `<option value="${i}"${m[k].i === i ? ' selected' : ''}>축 ${i}</option>`).join('')}</select>` +
+    `<label><input type="checkbox" data-r="${k}"${m[k].s < 0 ? ' checked' : ''}> 반전</label><div class="axbar" title="${dir}"><i id="axb_${k}"></i></div><span class="axv" id="axv_${k}">0</span></div>`).join('');
+  const edit = fn => { const pp = [...navigator.getGamepads()].filter(Boolean)[0]; if (!pp) return; const mm = JSON.parse(JSON.stringify(padMap(pp))); delete mm.def; fn(mm, pp); cal = { ...mm, id: pp.id }; store.set('cal', cal); axBuilt = ''; };
+  $('axRows').querySelectorAll('select').forEach(el => el.onchange = () => edit((mm, pp) => { const k = el.dataset.k, i = +el.value; mm[k] = { i, s: mm[k].s, c: 0, r: 1 }; }));
+  $('axRows').querySelectorAll('input[data-r]').forEach(el => el.onchange = () => edit(mm => { const k = el.dataset.r; mm[k].s = el.checked ? -1 : 1; }));
+}
+$('axReset').onclick = () => { cal = null; store.set('cal', null); axBuilt = ''; $('calMsg').innerHTML = '기본 배치로 되돌렸습니다.'; };
 function drawSticks() {
   if (G.phase !== 'setup' || wiz.s !== 1) return;
+  { const pp = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean)[0] : null;
+    $('axMap').classList.toggle('hidden', !pp);
+    if (pp) { buildAxRows(pp); const v = readPad();
+      for (const [k] of AX_CH) { const x = v[k], b = $('axb_' + k); if (b) { b.style.left = (x < 0 ? 50 + x * 50 : 50) + '%'; b.style.width = Math.abs(x) * 50 + '%'; $('axv_' + k).textContent = (x >= 0 ? '+' : '') + x.toFixed(2); } }
+      $('axRaw').textContent = '원래 축 값: ' + [...pp.axes].map((a, i) => `${i}:${a.toFixed(2)}`).join('  '); } }
   const p = readPad(); const st = p || stick.kb;
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
-  $('padStatus').textContent = pads[0] ? `연결됨: ${pads[0].id.slice(0, 48)}${cal && cal.id === pads[0].id ? ' · 보정 저장됨' : ' · 기본 배치'}` : '조종기 없음 — 키보드 모드';
+  $('padStatus').textContent = pads[0] ? `연결됨: ${pads[0].id.slice(0, 48)}${cal && cal.id === pads[0].id ? ' · 보정 저장됨' : defMap(pads[0]).def === 'rc' ? ' · 기본 배치(RC 송신기: 스로틀 1·러더 0·엘리베이터 4·에일러론 3)' : ' · 기본 배치(게임패드)'}` : '조종기 없음 — 키보드 모드';
   const dr = (id, x, y, lab) => { const g = $(id).getContext('2d'); g.clearRect(0, 0, 120, 120); g.strokeStyle = 'rgba(255,255,255,.2)'; g.strokeRect(10, 10, 100, 100);
     g.beginPath(); g.moveTo(60, 10); g.lineTo(60, 110); g.moveTo(10, 60); g.lineTo(110, 60); g.stroke();
     g.fillStyle = '#ff9a1f'; g.beginPath(); g.arc(60 + x * 50, 60 - y * 50, 7, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '10px sans-serif'; g.fillText(lab, 12, 22); };
