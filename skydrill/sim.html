@@ -2514,12 +2514,12 @@ const EX = {
     const s = this.cur(); if (!s) return;
     if (ev === 'crash') { this.results.push({ id: s.id, name: s.name, g: 'U', items: [{ l: '추락', ok: false, v: d.why }], pos: F.pos.clone(), t: G.t - this.startT }); this.fault('추락: ' + d.why); this.aborted = true; return this.finish(); }
     if (s.type === 'arm' && ev === 'arm') {
-      const ok = !!this.calls[s.id]; if (!ok) this.dedHit('to', 'call', '"시동" 미복창');
-      this.grade({ items: [{ l: '구호 "시동"', ok, v: ok ? (this.calls[s.id].manual ? '버튼' : '확인') : '누락' }] });
+      const c = this.calls[s.id], ok = !!c && !callNG(c); if (!ok) this.dedHit('to', 'call', callNG(c) ? '"시동" 음성 구호 없음(버튼)' : '"시동" 미복창');
+      this.grade({ items: [{ l: '구호 "시동"', ok, v: ok ? (c.manual ? '버튼' : '확인') : callNG(c) ? '버튼(시험 불인정)' : '누락' }] });
     }
     if (s.type === 'mode' && ev === 'mode' && F.mode === 'ATTI') {
-      const ok = !!this.calls[s.id]; if (!ok) this.dedHit('na', 'call', '"자세모드 전환" 미복창');
-      this.grade({ items: [{ l: '구호 "자세모드 전환"', ok, v: ok ? (this.calls[s.id].manual ? '버튼' : '확인') : '누락' }, { l: '모드', ok: true, v: 'ATTI' }] });
+      const c = this.calls[s.id], ok = !!c && !callNG(c); if (!ok) this.dedHit('na', 'call', callNG(c) ? '"자세모드 전환" 음성 구호 없음(버튼)' : '"자세모드 전환" 미복창');
+      this.grade({ items: [{ l: '구호 "자세모드 전환"', ok, v: ok ? (c.manual ? '버튼' : '확인') : callNG(c) ? '버튼(시험 불인정)' : '누락' }, { l: '모드', ok: true, v: 'ATTI' }] });
     }
     if (s.type === 'mode' && ev === 'liftoff') {      // 자세모드 전환 없이 이륙
       this.dedHit('na', 'atti', '전환 없이 이륙'); this.grade({ items: [{ l: 'ATTI 전환', ok: false, v: '미전환' }] });
@@ -2664,8 +2664,10 @@ const EX = {
     this.grade({ items, pos: F.pos.clone() });
   },
   callItems(s, items) {
-    if (s.call && !s.opt) { const ok = !!this.calls[s.id] && !(s.type === 'takeoff' && this.st.lateCall && !s.atti); items.push({ l: `구호 "${s.call[0]}"`, ok, v: ok ? (this.calls[s.id]?.manual ? '버튼' : '확인') : (this.calls[s.id] ? '조작 후 구호' : '누락') }); if (!ok) this.dedHit(s.cat, 'call', `"${s.call[0]}" ${this.calls[s.id] ? '조작 후' : '미복창'}`); }
-    if (s.stop && !s.opt) { const ok = !!this.calls[s.id + '#stop']; items.push({ l: '구호 "정지"', ok, v: ok ? (this.calls[s.id + '#stop'].manual ? '버튼' : '확인') : '누락' }); if (!ok) this.dedHit(s.cat, 'call', '"정지" 미복창'); }
+    if (s.call && !s.opt) { const c = this.calls[s.id], btnNo = callNG(c), late = s.type === 'takeoff' && this.st.lateCall && !s.atti, ok = !!c && !btnNo && !late;
+      items.push({ l: `구호 "${s.call[0]}"`, ok, v: ok ? (c.manual ? '버튼' : '확인') : btnNo ? '버튼(시험 불인정)' : c ? '조작 후 구호' : '누락' });
+      if (!ok) this.dedHit(s.cat, 'call', `"${s.call[0]}" ${btnNo ? '음성 구호 없음(버튼)' : c ? '조작 후' : '미복창'}`); }
+    if (s.stop && !s.opt) { const c = this.calls[s.id + '#stop'], btnNo = callNG(c), ok = !!c && !btnNo; items.push({ l: '구호 "정지"', ok, v: ok ? (c.manual ? '버튼' : '확인') : btnNo ? '버튼(시험 불인정)' : '누락' }); if (!ok) this.dedHit(s.cat, 'call', btnNo ? '"정지" 음성 구호 없음(버튼)' : '"정지" 미복창'); }
   },
   gradeStop(s, st) {
     const items = [], base = this.baseAlt ?? TOL.baseDef;
@@ -2928,6 +2930,9 @@ function onHeard(text) {
 const CALL_TXT = { arm: '시동', takeoff: '이륙', check: '이륙 후 기체 점검', hv1: '공중정지비행 실시, 호버링 위치로', hv2: '좌측면 호버링', hv3: '우측면 호버링', hv4: '기수 정렬',
   tri1: '삼각비행 실시, 우로 이동', tri2: '좌로 상승', tri3: '좌로 하강', tri4: '호버링 위치로', cir0: '원주비행 실시, 원주비행 위치로', cir2: '실시', em1: '비상조작, 2미터 고도상승', em2: '비상!',
   na0: '자세모드 전환', na1: '시동, 이륙', na2: '정상접근 위치로', na3: '착륙' };
+// 구호 인정 규칙(교관 결정 2026-12-19): 연습 모드 = 버튼도 구호로 인정 / 모의시험 = 음성 구호만 인정(버튼·C키는 감점)
+const isExam = () => cfg.run === 'exam';
+const callNG = c => !!c && !!c.manual && isExam();
 const CHK_ITEMS = ['전', '후', '좌', '우', '좌측면', '우측면'];
 const FLOW = { key: '', chk: {}, askHide: false, min: false };
 function flowCall() { const s = EX.cur(); if (!s?.call || EX.calls[s.id]) return; EX.heard(s.call[0]); if (EX.calls[s.id]) EX.calls[s.id].manual = true; }
@@ -2941,15 +2946,16 @@ function flowBase(ok) {
   if (!ok) { FLOW.askHide = true; prompt('고도를 조정한 뒤 다시 멈추십시오 (3~5m).', 2500); return; }
   const y = Math.round(clamp(F.pos.y, TOL.baseMin, TOL.baseMax) * 10) / 10;
   EX.baseAlt = y; EX._baseSet = true; beep(1200, 0, .06); toast(`기준고도 <b>${y.toFixed(1)}m</b> 확정`, 1600);
-  EX.calls['takeoff#stop'] ||= { ok: true, t: G.t, manual: true };
+  if (!isExam()) EX.calls['takeoff#stop'] ||= { ok: true, t: G.t, manual: true };
 }
 function flowState(s, st) {
   // 반환: 행 목록 [{t, sub, ok, cur, btn}]
   const R = [], called = !!EX.calls[s.id], stopped = !!EX.calls[s.id + '#stop'];
-  const callRow = { t: `구호 "${CALL_TXT[s.id] || s.name}"`, ok: called, btn: called ? null : ['구호', 'call'] };
+  const ex = isExam(), mic = ex ? '<small>🎤 음성 구호로 하십시오 (모의시험: 버튼 불인정)</small>' : '';
+  const callRow = { t: `구호 "${CALL_TXT[s.id] || s.name}"${mic}`, ok: called, btn: called || ex ? null : ['구호', 'call'] };
   const tp = s.target ? pt(s.target) : null, dh = tp ? Math.hypot(F.pos.x - tp.x, F.pos.z - tp.z) : 0;
   const tAlt = s.type === 'takeoff' ? (EX._baseSet || !EX.askBase || s.id !== 'takeoff' ? EX.baseAlt : null) : EX.tAlt(s);
-  const live = tp ? `목표까지 ${dh.toFixed(1)}m · 고도 ${F.pos.y.toFixed(1)}m${tAlt != null ? ' / ' + (+tAlt).toFixed(1) + 'm' : ''}${s.head != null ? ` · 기수 ${Math.round(hdg())}° / ${s.head}°` : ''}` : '';
+  const live = ex ? '' : tp ? `목표까지 ${dh.toFixed(1)}m · 고도 ${F.pos.y.toFixed(1)}m${tAlt != null ? ' / ' + (+tAlt).toFixed(1) + 'm' : ''}${s.head != null ? ` · 기수 ${Math.round(hdg())}° / ${s.head}°` : ''}` : '';
   if (s.type === 'arm') { R.push(callRow, { t: 'CSC 시동 (왼쪽 5시 + 오른쪽 7시, 0.5초)', ok: F.armed }); return R; }
   if (s.type === 'mode') { R.push(callRow, { t: '자세모드(ATTI) 전환', sub: '조종기 스위치 또는 G 키', ok: F.mode === 'ATTI', btn: F.mode === 'ATTI' ? null : ['ATTI 전환', 'mode'] }); return R; }
   if (s.type === 'callout') return null;   // 체크 창 별도
@@ -2958,14 +2964,14 @@ function flowState(s, st) {
   if (isTO && s.atti && !F.armed) R.push({ t: 'CSC 시동', ok: F.armed });
   if (s.type === 'land') {
     R.push({ t: s.cat === 'em' ? '비상착륙장으로 신속하게 착륙' : '착륙장에 착륙', sub: live, ok: !!st.td });
-    R.push({ t: '구호 "정지"', ok: stopped, btn: stopped || !st.td ? null : ['정지', 'stop'] });
+    R.push({ t: '구호 "정지"' + (ex ? mic : ''), ok: stopped, btn: stopped || !st.td || ex ? null : ['정지', 'stop'] });
     R.push({ t: '시동 OFF (CSC 또는 스로틀 최하단 2초)', ok: !!st.td && !F.armed });
     return R;
   }
   const act = isTO ? (s.id === 'takeoff' && EX.askBase && !EX._baseSet ? '이륙 → 3~5m에서 정지(기준고도 확인 창)' : `이륙 → 기준고도 ${(+EX.baseAlt).toFixed(1)}m에서 정지`)
     : s.rise ? '2m 상승' : s.turn ? `기수 ${s.turn > 0 ? '좌측' : '우측'}으로 ${Math.abs(s.turn)}° 회전` : s.loop ? '원을 그리며 이착륙장까지 이동' : '목표 위치로 이동';
   R.push({ t: act, sub: live, ok: st.near || st.holding });
-  if (s.stop) R.push({ t: '구호 "정지"', ok: stopped, btn: stopped ? null : (isTO && s.id === 'takeoff' && EX.askBase && !EX._baseSet) ? null : ['정지', 'stop'] });
+  if (s.stop) R.push({ t: '구호 "정지"' + (ex ? mic : ''), ok: stopped, btn: stopped || ex ? null : (isTO && s.id === 'takeoff' && EX.askBase && !EX._baseSet) ? null : ['정지', 'stop'] });
   R.push({ t: `${s.hold ?? TOL.hold}초 유지`, pips: 1 });
   return R;
 }
@@ -2981,7 +2987,8 @@ function renderFlow() {
   let html = head;
   if (s.type === 'callout') {
     const all = CHK_ITEMS.every(k => FLOW.chk[k]);
-    html += `<div class="fdesc" style="font-size:13px;color:var(--dim)">기체를 보면서 각 방향을 확인하고 누르세요. 다 확인하면 "이상 무".</div>
+    if (isExam()) html += `<div class="fr cur"><span class="n">🎤</span><span class="t">구호 "이륙 후 기체 점검. 전, 후, 좌, 우, 좌측면, 우측면 이상 무"<small>모의시험: 음성 구호만 인정 (45초 안)</small></span></div>`;
+    else html += `<div class="fdesc" style="font-size:13px;color:var(--dim)">기체를 보면서 각 방향을 확인하고 누르세요. 다 확인하면 "이상 무".</div>
       <div class="chk">${CHK_ITEMS.map(k => `<button class="${FLOW.chk[k] ? 'on' : ''}" data-a="chk" data-k="${k}">${FLOW.chk[k] ? '✓ ' : ''}${k}</button>`).join('')}</div>
       <div class="fr ${all ? 'cur' : 'wait'}"><span class="n">✓</span><span class="t">이륙 후 기체 점검 이상 무</span><button class="pri" ${all ? '' : 'disabled'} data-a="chkDone">이상 무</button></div>`;
   } else {
@@ -3006,6 +3013,7 @@ function renderFlow() {
 function flowCheckDone() {
   const s = EX.cur(); if (!s || s.type !== 'callout') return;
   EX.calls[s.id] = { ok: true, t: G.t, manual: true };
+  if (isExam()) { EX.dedHit(s.cat, 'call', '"이륙 후 기체 점검" 음성 구호 없음(버튼)'); return EX.grade({ items: [{ l: '구호 "이륙 후 기체 점검"', ok: false, v: '버튼(시험 불인정)' }] }); }
   EX.grade({ items: [{ l: '이륙 후 기체 점검 (전·후·좌·우·좌측면·우측면)', ok: true, v: '이상 무 (버튼)' }] });
 }
 $('flowBox').addEventListener('click', e => {
@@ -3020,7 +3028,7 @@ function manualCall() {
   if (PRE_STAGE[G.phase]) { const k = curProc(); if (k && !G.pre.calls?.[k]) { procHit(k, 1); toast('구호 수동 확인: ' + PROC_PRE.find(p => p.k === k).n, 1500); if (k === 'gps' && G.pre.ready) gpsConfirmed(); } return; }
   if (G.phase === 'flight' && EM.cur) { EM.heard(EM.cur.d.call[0]); return; }
   const s = EX.cur(); if (G.phase !== 'flight' || !s?.call) return;
-  if (!EX.calls[s.id]) EX.heard(s.call[0]); else if (s.stop && (EX.st.near || EX.st.holding || EX.st.td)) EX.heard('정지');
+  if (!EX.calls[s.id]) { if (s.type === 'callout') return flowCheckDone(); flowCall(); } else if (s.stop) flowStop();
 }
 function renderCalls() {
   const L = [];
