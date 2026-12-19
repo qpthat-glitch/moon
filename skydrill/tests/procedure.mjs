@@ -4,7 +4,7 @@ import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
 const OUT = process.env.OUT || '.';
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.setDefaultTimeout(300000);
-await p.addInitScript(() => localStorage.setItem('skydrill.cfg', JSON.stringify({ gfx: 'low', windSpd: 2, windDir: 270, gust: 0, run: 'practice', baseAlt: 3, baseAsk: false })));
+await p.addInitScript(() => localStorage.setItem('skydrill.cfg', JSON.stringify({ rules: false, gfx: 'low', windSpd: 2, windDir: 270, gust: 0, run: 'practice', baseAlt: 3, baseAsk: false })));
 const errs = []; p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
 await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(4000);
 await p.fill('#inName', '절차'); for (let i = 0; i < 5; i++) { await p.click('#wizNext'); await p.waitForTimeout(300); }
@@ -43,8 +43,11 @@ await p.evaluate(() => { SKY.G.walk.pos.set(SKY.PTS.P[0], 1.6, SKY.PTS.P[1]); })
 for (let i = 0; i < 40 && await ph() === 'walkP'; i++) await p.waitForTimeout(250);
 log.push('at P ' + await ph()); await p.waitForTimeout(800); await shot('6_field');
 const field = await p.evaluate(() => document.querySelector('#partList').innerText);
-await say('사람 이상무 장애물 이상무 날씨 이상무 시정상태 이상무 풍향 풍속 좌측에서 우측으로 2미터');
-await say('GPS 확인 하나 둘 셋 이상무'); await p.waitForTimeout(500);
+const yawP = await p.evaluate(() => +SKY.G.walk.yaw.toFixed(2)); log.push('yaw at P ' + yawP);
+// 비행장 안전점검(풍향: windDir 270 = 좌측(서쪽)에서 불어옴, 전방=북 → 서풍)
+for (const t of ['비행장 정면', '인원 이상무', '장애물 이상무', '풍향 풍속 서풍 2미터', '시정 상태 이상무', '날씨 맑음']) { await say(t); await p.waitForTimeout(250); }
+log.push('field ans ' + await p.evaluate(() => Object.entries(SKY.G.pre.field.ans).map(([k, v]) => k + ':' + v.v + (v.ok ? '' : '✗')).join(',')));
+await say('비행장 안전점검 이상무'); await p.waitForTimeout(500);
 log.push('flight? ' + await ph());
 const pre = await p.evaluate(() => SKY.G.pre.calls && Object.entries(SKY.G.pre.calls).map(([k, v]) => k + (v.manual ? '(btn)' : '')).join(','));
 // 비행은 생략: 바로 비행 후 절차

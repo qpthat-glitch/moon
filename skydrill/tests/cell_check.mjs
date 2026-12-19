@@ -4,7 +4,7 @@ import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
 const o = process.env.OUT || '.';
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.setDefaultTimeout(180000);
-await p.addInitScript(() => localStorage.setItem('skydrill.cfg', JSON.stringify({ gfx: 'low', run: 'practice' })));
+await p.addInitScript(() => localStorage.setItem('skydrill.cfg', JSON.stringify({ rules: false, gfx: 'low', run: 'practice' })));
 const errs = []; p.on('pageerror', e => errs.push(e.message));
 await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(5000);
 await p.fill('#inName', '셀'); for (let i = 0; i < 5; i++) { await p.evaluate(() => SKY.wiz.next()); await p.waitForTimeout(400); } await p.evaluate(() => { SKY.G.dtMax = .25; });

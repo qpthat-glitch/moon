@@ -67,6 +67,22 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 #toast .S{color:var(--ok)} #toast .U{color:var(--bad)}
 #toast ul{list-style:none;margin-top:4px;display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;font-size:13px}
 #toast li.no{color:var(--bad)} #toast li.ok{color:var(--dim)}
+#skipPre,#goP{position:fixed;left:14px;bottom:150px;z-index:7;padding:8px 14px;border-radius:10px;font-weight:700;background:rgba(14,20,19,.86);border:1px solid var(--line)}
+#goP{bottom:196px;background:var(--cone);color:#1b1206;border-color:var(--cone)}
+#rules{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(4,8,8,.72);backdrop-filter:blur(4px);padding:16px}
+#rules.hidden{display:none}
+#rules .rbox{width:min(1000px,100%);max-height:96vh;overflow:auto;border-radius:20px;background:linear-gradient(180deg,#132022,#0d1617);border:1px solid rgba(255,154,31,.45);box-shadow:0 20px 60px rgba(0,0,0,.5);padding:20px 26px}
+#rules .rhead{text-align:center;margin-bottom:12px} #rules .rbadge{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--cone);color:#1b1206;font-weight:800;font-size:13px;letter-spacing:.08em}
+#rules h2{font-size:clamp(26px,4vw,38px);margin:10px 0 6px;letter-spacing:.02em} #rules .rhead p{color:var(--dim);font-size:14px}
+#rules .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px} @media (max-width:760px){#rules .rgrid{grid-template-columns:1fr}}
+#rules section{padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+#rules h3{font-size:19px;margin-bottom:8px;display:flex;align-items:center;gap:8px} #rules h3 i{font-style:normal;font-size:24px}
+#rules ul{margin-left:18px;font-size:16px;line-height:1.55} #rules li b{color:#ffc27a}
+#rules .rfoot{margin:10px 0 8px;font-size:13.5px;color:var(--dim);text-align:center}
+#rules .rchk{display:flex;justify-content:center;gap:8px;font-size:16px;margin-bottom:12px;cursor:pointer} #rules .rchk input{width:20px;height:20px}
+#rules #rulesOk{display:block;margin:0 auto;padding:12px 34px;font-size:17px;font-weight:800;border-radius:12px}
+#preBtns .fq{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0;flex:1 1 100%} #preBtns .fq button{padding:6px 10px;flex:0 0 auto} #preBtns .fq button.on{background:var(--cone);color:#1b1206;border-color:var(--cone)}
+#partList li.fdone{border-color:rgba(67,209,122,.6);color:var(--ok)} #partList li.fbad{border-color:rgba(255,90,90,.6);color:#ff8a8a}
 #prompt{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:5;padding:9px 16px;border-radius:10px;background:var(--glass);border:1px solid var(--line);font-size:14px;max-width:92vw;text-align:center}
 #prompt kbd{font-family:var(--mono);background:rgba(255,255,255,.12);border-radius:5px;padding:1px 6px;font-size:12px}
 
@@ -104,7 +120,7 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 #partList li{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:9px;border:1px solid var(--line);cursor:pointer;font-size:14px}
 #partList li.cur{border-color:var(--cone);background:rgba(255,154,31,.1)}
 #partList li .st{font-size:12px;color:var(--dim)} #partList li .st.ok{color:var(--ok)} #partList li .st.bad{color:var(--bad)}
-#preBtns{display:flex;gap:8px;margin-top:8px} #preBtns button{flex:1}
+#preBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px} #preBtns button{flex:1}
 #preHint{font-size:12px;color:var(--dim);margin-top:8px}
 #preBtns button[disabled]{opacity:.35;cursor:not-allowed}
 #chkBox{font-size:12px;margin:2px 0 4px} #chkBox .pg{display:flex;justify-content:space-between;color:var(--dim)} #chkBox .pg b{color:var(--ink)}
@@ -286,6 +302,22 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
   <div id="ccJudge" class="hidden"></div>
 </div>
 <div id="prompt" class="hidden"></div>
+<button id="skipPre" class="hidden" title="비행 전 점검을 건너뛰고 조종자 위치로">⏭ 점검 건너뛰기</button>
+<button id="goP" class="hidden">🧍 조종자 위치로 바로 이동</button>
+<div id="rules" class="hidden" role="dialog" aria-modal="true" aria-labelledby="rulesT">
+  <div class="rbox">
+    <div class="rhead"><span class="rbadge">비행 전 필독</span><h2 id="rulesT">드론 조종자 준수사항</h2><p>모든 드론(무게·용도와 관계없이) 조종자에게 적용됩니다 · 항공안전법 제129조, 같은 법 시행규칙 제310조</p></div>
+    <div class="rgrid">
+      <section><h3><i>🌙</i>비행 금지 시간</h3><ul><li><b>야간 비행 금지</b> — 일몰 후부터 일출 전까지 (특별비행승인을 받은 경우 제외)</li></ul></section>
+      <section><h3><i>⛔</i>비행 금지 장소</h3><ul><li><b>관제권</b>(비행장 반경 9.3km 이내) · <b>비행금지구역</b>(휴전선 인근, 서울 도심 일부 등)은 승인 없이 비행 금지</li><li><b>150m 이상 고도</b> 비행 금지</li><li><b>사람이 많이 모인 곳</b>의 상공 비행 금지 (스포츠 경기장, 각종 행사장 등 인구 밀집 지역)</li></ul></section>
+      <section><h3><i>🚫</i>비행 중 금지 행위</h3><ul><li>비행 중 <b>낙하물 투하</b> 금지</li><li><b>음주</b>(주류)·마약류·환각물질 영향 아래 조종 금지</li><li>조종자가 <b>육안으로 직접 볼 수 없는</b> 곳(가시권 밖) 비행 금지 (특별비행승인 제외)</li></ul></section>
+      <section><h3><i>✈️</i>안전 유의사항</h3><ul><li>다른 <b>항공기를 육안으로 확인</b>하고 충돌하지 않게 피할 것 — 동력 비행장치는 다른 항공기·비행장치에 <b>진로를 양보</b></li><li>비행 전 <b>기체 점검</b>, 비행승인 조건 준수</li><li>사고가 나면 조종자(또는 소유자)는 <b>지방항공청에 지체 없이 보고</b></li></ul></section>
+    </div>
+    <p class="rfoot">위반 시 <b>300만 원 이하 과태료</b>. 문구는 교육용 요약입니다 — 최신 내용은 국가법령정보센터·한국교통안전공단(TS) 드론원스톱에서 확인하십시오.</p>
+    <label class="rchk"><input type="checkbox" id="rulesChk"> 위 준수사항을 모두 읽고 이해했습니다.</label>
+    <button id="rulesOk" class="pri" disabled>확인 — 비행 준비 시작</button>
+  </div>
+</div>
 <div id="pracBox" class="hidden" role="dialog" aria-label="구간 연습 결과"></div>
 <div id="flowBox" class="hidden" aria-live="polite"></div>
 
@@ -451,6 +483,8 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
           <input type="range" id="inWind" min="0" max="10" step=".5" value="2">
           <label class="f" for="inGust">돌풍</label>
           <select id="inGust"><option value="0">없음</option><option value="1" selected>약</option><option value="2">강</option></select>
+          <label class="f" for="inFHdg" style="margin-top:8px">비행장 전방 방위 (풍향을 "서풍"처럼 말할 때 기준)</label>
+          <select id="inFHdg"><option value="0">북쪽</option><option value="45">북동쪽</option><option value="90">동쪽</option><option value="135">남동쪽</option><option value="180">남쪽</option><option value="225">남서쪽</option><option value="270">서쪽</option><option value="315">북서쪽</option></select>
           <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
             <button id="wCalm">무풍</button><button id="wCross">측풍 착륙 연습</button><button id="wHead">정풍</button>
           </div>
@@ -1394,6 +1428,9 @@ const PROC_POST = [
 const INSP_PH = new Set(['inspect', 'battery', 'tx', 'gps', 'post']);
 const PRE_STAGE = { walkDrone: 'prep', battery: 'mount', tx: 'txon', inspect: 'insp', connect: 'conn', gps: 'gps', walkP: 'walk', field: 'field' };
 // 풍향 구호: 조종자 시점(전방 = 코스 쪽) 기준 "좌측에서 우측으로 Nm/s"
+const WDIR8 = ['북풍', '북동풍', '동풍', '남동풍', '남풍', '남서풍', '서풍', '북서풍'];
+function windCompass() { const b = (((cfg.fieldHdg || 0) + cfg.windDir) % 360 + 360) % 360; return cfg.windSpd < .5 ? '무풍' : WDIR8[Math.round(b / 45) % 8]; }
+function windSpdR() { return Math.round(cfg.windSpd); }
 function windPhrase() {
   const d = ((cfg.windDir % 360) + 360) % 360, spd = cfg.windSpd.toFixed(cfg.windSpd % 1 ? 1 : 0);
   const from = d >= 45 && d < 135 ? '우측에서 좌측으로' : d >= 135 && d < 225 ? '후방에서 전방으로' : d >= 225 && d < 315 ? '좌측에서 우측으로' : '전방에서 후방으로';
@@ -1824,6 +1861,7 @@ function updateWalk(dt) {
     if (drone) { const dx = w.pos.x - F.pos.x, dz = w.pos.z - F.pos.z, d = Math.hypot(dx, dz), m = drone.ac.armLen + .6;
       if (d < m && F.pos.y < 2) { w.pos.x = F.pos.x + dx / d * m; w.pos.z = F.pos.z + dz / d * m; } }
   } else w.walking = false;
+  if (w.turnTo != null && !w.walking) { w.yaw += wrapPi(w.turnTo - w.yaw) * (1 - Math.exp(-3.5 * dt)); if (Math.abs(wrapPi(w.turnTo - w.yaw)) < .01) w.turnTo = null; }
   const bob = w.walking ? Math.sin(G.t * 9) * .025 : 0;
   camera.position.set(w.pos.x, (w.pos.y || eyeH()) + bob, w.pos.z);      // 눈높이 설정 반영(전에는 1.6m 고정이었음)
 }
@@ -1832,12 +1870,31 @@ function updateWalk(dt) {
    9. 비행 전 점검 · 배터리 · 전원
    ===================================================================== */
 const ray = new THREE.Raycaster(), _m = new THREE.Vector2();
+// 비행 전 점검 건너뛰기: 기체 준비 완료 상태(결함 없음)로 만들고 조종자 위치 → 비행장 안전점검
+function skipPreflight() {
+  if (!G.pre || !PRE_STAGE[G.phase] || G.phase === 'field') return;
+  if (CC.open) closeCellChk(); batAnim = null;
+  Object.assign(G.pre, { battery: true, mounted: true, power: true, linked: true, ready: true, skipped: true });
+  drone.defects = {}; drone.parts.slot.attach(battery.g); battery.g.position.set(0, 0, 0); battery.g.rotation.set(0, 0, 0);
+  const B = drone.parts.bay; B.latch.rotation.z = 0; B.lead.position.copy(B.leadOn); layCable(B); setLeds(true); F.sats = 14;
+  if (tx) { tx.on = true; tx.root.visible = false; }
+  showHUD('walk'); $('pre').classList.add('hidden'); toast('비행 전 점검을 건너뛰었습니다 (기록: 점검 생략).', 2200);
+  fieldStage();
+}
+$('skipPre').onclick = skipPreflight;
+$('goP').onclick = () => { if (G.phase === 'walkP') fieldStage(); };
+function showRules(then) {
+  $('rulesChk').checked = false; $('rulesOk').disabled = true; $('rules').classList.remove('hidden');
+  $('rulesChk').onchange = () => { $('rulesOk').disabled = !$('rulesChk').checked; };
+  $('rulesOk').onclick = () => { $('rules').classList.add('hidden'); if (G.pre) G.pre.rulesRead = G.t; then?.(); };
+}
 function startPreflight() {
   G.phase = 'walkDrone';
   G.pre = { marks: {}, called: false, calledAt: null, battery: false, mounted: false, power: false, start: G.t, order: [], calls: {} }; G.post = null; G.flightLog = null;
   drone.defects = {}; applyDefects(rollDefects());
   showHUD('pre');
-  setTop('비행준비', '조종기와 배터리 가방을 들고 기체(H)로 걸어가십시오. (구호: "비행준비")');
+  setTop('비행준비', '조종기와 배터리 가방을 들고 기체(H)로 걸어가십시오. (구호: "비행준비")'); $('skipPre').classList.remove('hidden'); $('goP').classList.add('hidden');
+  if (cfg.rules !== false) showRules();
   prompt('<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · 마우스 드래그 시점 · <kbd>Shift</kbd> 빠르게 — 기체(H) 앞까지 이동');
   renderCalls();
 }
@@ -2372,8 +2429,8 @@ function readyToWalkP() {
   G.walk.pos.set(camera.position.x, eyeH(), camera.position.z);
   const dir = new V3().subVectors(pt('P'), G.walk.pos); G.walk.yaw = Math.atan2(dir.x, dir.z); G.walk.pitch = -.05;
   renderCalls(); setTop('조종자 위치로', '조종기와 가방을 들고 조종자 위치(P, 흰 원)로 걸어가 기체를 바라보십시오.');
-  prompt('<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>로 조종자 위치(흰 원)까지 이동');
-  showHUD('walk');
+  prompt('<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>로 조종자 위치(보호 펜스 안 흰 원)까지 이동 — 펜스 <b>뒤쪽</b>으로 돌아 들어갑니다. 또는 왼쪽 <b>[조종자 위치로 바로 이동]</b>');
+  showHUD('walk'); $('goP').classList.remove('hidden'); $('skipPre').classList.add('hidden');
 }
 function inspZoom(k) { G.insp.dist = clamp(G.insp.dist * k, .14, 5); }
 function inspPan(dx, dy) {          // Shift·오른쪽 드래그 / 버튼: 보는 중심을 화면 방향으로 이동
@@ -2999,8 +3056,8 @@ function onHeard(text) {
   const n = norm(text);
   if (G.phase === 'post') { heardPost(n); return; }
   if (PRE_STAGE[G.phase]) {
+    if (G.phase === 'field' && heardField(n)) { procHit('field'); return; }
     heardProc(n, text);
-    if (G.phase === 'field' && ['이상무', '하나둘셋'].some(c => n.includes(c)) && G.pre.calls.field) { $('btnField')?.click(); return; }
     if (G.phase === 'inspect') { if (n.includes('이상있') || n.includes('이상발견') || n.includes('불량')) markPart('bad'); else if (n.includes('이상무') || n.includes('이상없')) markPart('ok'); }
     return;
   }
@@ -3180,7 +3237,7 @@ function showHUD(kind) {
   $('pre').classList.toggle('hidden', kind !== 'inspect');
   renderEmPanel();
 }
-function hideHUD() { ['toolbar', 'flowBox', 'callBox', 'heard', 'info', 'hudCfg', 'pre', 'topbar', 'prompt', 'emAlert', 'emPanel'].forEach(i => $(i).classList.add('hidden')); }
+function hideHUD() { ['skipPre', 'goP', 'toolbar', 'flowBox', 'callBox', 'heard', 'info', 'hudCfg', 'pre', 'topbar', 'prompt', 'emAlert', 'emPanel'].forEach(i => $(i).classList.add('hidden')); }
 // 계기 표시(텔레메트리): 항목을 골라 켜고 끄기, 고도 m/ft · 속도 m/s/km/h 단위 선택 — 설정은 저장됨
 const HUD_ITEMS = [
   { k: 'mode', n: '비행 모드', v: () => F.mode },
@@ -3490,11 +3547,14 @@ function preGrade() {
   const P = G.pre, items = [];
   if (P?.calls) PROC_PRE.forEach(x => { const c = P.calls[x.k]; items.push({ l: '구호 "' + x.n + '"', ok: !!c && !c.manual, v: c ? (c.manual ? '버튼 진행(구호 미확인)' : '확인') : '누락' }); });
   else items.push({ l: '구호 "비행 전 점검"', ok: !!P?.called, v: P?.called ? (P.manual ? '수동 확인' : '확인') : '누락' });
-  for (const p of PARTS) {
+  if (!P?.skipped) for (const p of PARTS) {
     const m = P?.marks[p.k], has = !!drone.defects[p.k];
     const ok = m && ((has && m.v === 'bad') || (!has));
     items.push({ l: p.n, ok, v: !m ? '미점검' : has ? (m.v === 'bad' ? '결함 발견' : '결함 놓침') : (m.v === 'bad' ? '오판(정상 부품)' : '이상무') });
   }
+  if (P?.skipped) items.unshift({ l: '비행 전 점검', ok: false, info: 1, v: '건너뜀(점검 생략)' });
+  if (P?.field?.ans) { const T = fieldTruth(); FIELD_ITEMS.forEach(x => { const a = P.field.ans[x.k], tv = x.k === 'wind' ? T.wind + (T.wind === '무풍' ? '' : ' ' + T.spd + 'm/s') : x.k === 'vis' ? T.vis : T.wx;
+    items.push({ l: '안전점검 · ' + x.n, ok: !!a?.ok, v: a ? a.v + (a.ok || x.k === 'front' || x.k === 'ppl' || x.k === 'obs' ? '' : ' (실제: ' + tv + ')') : '미실시' }); }); }
   if (G.post) PROC_POST.forEach(x => { const c = G.post.calls[x.k]; items.push({ l: '비행 후 "' + x.n + '"', ok: !!c && !c.manual, v: c ? (c.manual ? '버튼 진행(구호 미확인)' : '확인') : '미실시' }); });
   return { g: items.every(i => i.ok) ? 'S' : 'U', items };
 }
@@ -4093,7 +4153,7 @@ function flightLog() {
   const d = new Date(), at = EX.airT || 0, mm = Math.floor(at / 60), ss = Math.round(at % 60);
   return { date: `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
     name: cfg.name || '교육생', ac: AIRCRAFT[cfg.ac].name, place: BGS[cfg.bg]?.name || cfg.bg, air: `${mm}분 ${String(ss).padStart(2, '0')}초`, airS: Math.round(at),
-    arm: Math.round(EX.armT || 0), to: EX.nTO || 0, ld: EX.nLD || 0, wind: windPhrase(), base: EX.baseAlt, score: EX.score().total,
+    arm: Math.round(EX.armT || 0), to: EX.nTO || 0, ld: EX.nLD || 0, wind: (windCompass() === '무풍' ? '무풍' : windCompass() + ' ' + windSpdR() + 'm/s') + ' (' + windPhrase() + ')', base: EX.baseAlt, score: EX.score().total,
     pre: PROC_PRE.filter(x => G.pre.calls?.[x.k] && !G.pre.calls[x.k].manual).length + '/' + PROC_PRE.length,
     post: PROC_POST.filter(x => G.post?.calls?.[x.k] && !G.post.calls[x.k].manual).length + '/' + PROC_POST.length };
 }
@@ -4107,7 +4167,75 @@ function showFlightLog() {
   $('preBtns').innerHTML = '<button class="pri" id="btnLog">디브리핑 보기 ▶</button>'; $('btnLog').onclick = () => { $('pre').querySelector('h3').textContent = '비행 전 점검'; openDebrief(); };
   setTop('비행일지 작성', `비행시간 ${L.air} · 이륙 ${L.to}회 · 착륙 ${L.ld}회 · ${L.place}`);
 }
+// 실제 답(교육생 판정과 비교)
+function fieldTruth() {
+  const vis = cfg.wx === 'fog' ? '불량' : '이상 무', wx = cfg.wx === 'rain' ? (cfg.bg === 'snow' ? '눈' : '비') : cfg.wx === 'fog' ? '흐림' : '맑음';
+  return { wind: windCompass(), spd: windSpdR(), vis, wx };
+}
+const PRE_BTNS0 = '<button class="okb" id="btnOk">이상무</button><button class="badb" id="btnBad">이상 있음</button>';
+const FIELD_ITEMS = [
+  { k: 'front', n: '비행장 정면 확인' }, { k: 'ppl', n: '인원 이상 무' }, { k: 'obs', n: '장애물 이상 무' },
+  { k: 'wind', n: '풍향 · 풍속' }, { k: 'vis', n: '시정 상태' }, { k: 'wx', n: '날씨' }];
 function fieldStage() {
+  G.phase = 'field'; G.pre.sub = 'field'; renderCalls();
+  G.walk.pos.copy(pt('P', eyeH())); G.walk.turnTo = 0; G.walk.pitch = -.04;   // 보호 펜스 안에서 비행장 정면(코스 쪽)을 바라봄
+  $('goP').classList.add('hidden'); $('skipPre').classList.add('hidden'); hideHUD(); showHUD('walk'); $('prompt').classList.add('hidden');
+  G.pre.field = { i: 0, ans: {}, wSel: null, sSel: null };
+  PROC_PRE.find(p => p.k === 'field').say = '비행장 정면, 인원 장애물 이상 무, 풍향 풍속, 시정 상태 이상 무, 날씨 이상 무';
+  $('pre').classList.remove('hidden'); $('pre').querySelector('h3').textContent = '비행장 안전점검';
+  setTop('비행장 안전점검', '비행장 정면을 바라보고 인원·장애물, 풍향계를 보고 풍향·풍속, 시정, 날씨를 차례로 구호하십시오.');
+  speak('비행장 안전점검 실시');
+  renderField();
+}
+function fieldSay(k, v, ok) { const F_ = G.pre.field; F_.ans[k] = { v, ok, t: G.t }; while (F_.ans[FIELD_ITEMS[F_.i]?.k]) F_.i++; beep(1320, 0, .05); renderField(); }
+function renderField() {
+  const F_ = G.pre.field, T = fieldTruth(), ex = cfg.run === 'exam'; if (!F_) return;
+  $('partList').innerHTML = FIELD_ITEMS.map((it, i) => { const a = F_.ans[it.k];
+    return `<li class="${a ? (a.ok || ex ? 'fdone' : 'fbad') : i === F_.i ? 'cur' : ''}">${i + 1}. ${it.n}<span class="st ${a && (a.ok || ex) ? 'ok' : ''}">${a ? a.v : ''}</span></li>`; }).join('');
+  const it = FIELD_ITEMS[F_.i]; let html = '', desc = '';
+  if (!it) {
+    const wrong = FIELD_ITEMS.filter(x => !F_.ans[x.k]?.ok);
+    desc = wrong.length && !ex ? `<b>다시 확인할 것:</b> ${wrong.map(x => x.n).join(', ')} — 실제: ${T.wind}${T.wind === '무풍' ? '' : ' ' + T.spd + 'm/s'} · 시정 ${T.vis} · 날씨 ${T.wx}` : '모든 항목 확인 — "<b>비행장 안전점검 이상 무</b>" 구호 후 시동 준비.';
+    html = '<button class="pri" id="btnField">비행장 안전점검 이상 무 → 시동 준비</button>';
+  } else if (it.k === 'front') { desc = '보호 펜스 안에서 <b>비행장 정면</b>을 바라봅니다. (구호: "비행장 정면")'; html = '<button class="pri" data-f="front">비행장 정면 확인</button>'; }
+  else if (it.k === 'ppl' || it.k === 'obs') { desc = it.k === 'ppl' ? '비행장 안과 주변에 <b>사람</b>이 없는지 둘러봅니다.' : '비행 경로에 <b>장애물</b>이 없는지 확인합니다.'; html = `<button class="pri" data-f="${it.k}">${it.n}</button>`; }
+  else if (it.k === 'wind') {
+    desc = '비행장 밖 멀리 있는 <b>풍향계</b>를 보고, 바람이 <b>불어오는</b> 방위와 풍속을 고르세요. (예: "풍향 풍속, 서풍 2m/s")' + (cfg.fieldHdg ? '' : '<br><small>비행장 전방 = 북쪽 기준 (설정에서 변경)</small>');
+    html = `<div class="fq">${[...WDIR8, '무풍'].map(w => `<button data-w="${w}" class="${F_.wSel === w ? 'on' : ''}">${w}</button>`).join('')}</div>
+      <div class="fq">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(v => `<button data-s="${v}" class="${F_.sSel === v ? 'on' : ''}">${v}${v === 8 ? '+' : ''}m/s</button>`).join('')}</div>
+      <button class="pri" data-f="wind" ${F_.wSel && (F_.sSel != null || F_.wSel === '무풍') ? '' : 'disabled'}>구호: 풍향 풍속 ${F_.wSel || '○○풍'} ${F_.wSel === '무풍' ? '' : (F_.sSel ?? '○') + 'm/s'}</button>`;
+  } else if (it.k === 'vis') { desc = '멀리까지 잘 보이는지(<b>시정</b>) 확인합니다.'; html = '<div class="fq"><button data-v="이상 무">시정 상태 이상 무</button><button data-v="불량">시정 불량</button></div>'; }
+  else if (it.k === 'wx') { desc = '하늘과 <b>날씨</b>를 확인합니다.'; html = `<div class="fq">${['맑음', '흐림', '비', '눈'].map(w => `<button data-x="${w}">날씨 ${w}</button>`).join('')}</div>`; }
+  $('preDesc').innerHTML = desc; $('chkBox').innerHTML = ''; $('preBtns').innerHTML = html;
+  $('preHint').innerHTML = ex ? '모의시험: 판정 결과는 디브리핑에서 확인합니다. 음성(V)으로 구호하거나 버튼을 누르세요.' : '음성(V)으로 구호하거나 버튼을 누르세요. 틀리면 빨간색으로 표시됩니다.';
+  const B = $('preBtns');
+  B.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const k = b.dataset.f;
+    if (k === 'wind') { const ok = F_.wSel === T.wind && (T.wind === '무풍' || Math.abs(F_.sSel - T.spd) <= 1); fieldSay('wind', `${F_.wSel}${F_.wSel === '무풍' ? '' : ' ' + F_.sSel + 'm/s'}`, ok); }
+    else fieldSay(k, '이상 무', true); });
+  B.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { F_.wSel = b.dataset.w; renderField(); });
+  B.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { F_.sSel = +b.dataset.s; renderField(); });
+  B.querySelectorAll('[data-v]').forEach(b => b.onclick = () => fieldSay('vis', b.dataset.v, b.dataset.v === T.vis));
+  B.querySelectorAll('[data-x]').forEach(b => b.onclick = () => fieldSay('wx', b.dataset.x, b.dataset.x === T.wx));
+  if ($('btnField')) $('btnField').onclick = () => { procHit('field', G.pre.calls.field ? 0 : 1); G.walk.turnTo = null; $('pre').classList.add('hidden'); $('pre').querySelector('h3').textContent = '비행 전 점검'; $('preBtns').innerHTML = PRE_BTNS0; beginFlight(); };
+}
+// 음성 구호로 안전점검 항목 처리
+function heardField(n) {
+  const F_ = G.pre?.field; if (!F_) return false; const T = fieldTruth(), it = FIELD_ITEMS[F_.i];
+  if (!it) { if (n.includes('이상무')) { $('btnField')?.click(); return true; } return false; }
+  if (it.k === 'front' && (n.includes('정면') || n.includes('비행장'))) { fieldSay('front', '이상 무', true); return true; }
+  if (it.k === 'ppl' && (n.includes('인원') || n.includes('사람'))) { fieldSay('ppl', '이상 무', true); return true; }
+  if (it.k === 'obs' && n.includes('장애물')) { fieldSay('obs', '이상 무', true); return true; }
+  if (it.k === 'wind') { const w = [...WDIR8, '무풍'].sort((a, b) => b.length - a.length).find(x => n.includes(x)); if (!w) return false;
+    const m = n.match(/(\d+(?:\.\d+)?)/), num = { 영: 0, 일: 1, 이: 2, 삼: 3, 사: 4, 오: 5, 육: 6, 칠: 7, 팔: 8, 한: 1, 두: 2, 세: 3, 네: 4 };
+    let sp = m ? Math.round(+m[1]) : null; if (sp == null) for (const [k, v] of Object.entries(num)) if (n.includes(k + '미터')) sp = v;
+    if (w !== '무풍' && sp == null) return false;
+    fieldSay('wind', `${w}${w === '무풍' ? '' : ' ' + sp + 'm/s'}`, w === T.wind && (w === '무풍' || Math.abs(sp - T.spd) <= 1)); return true; }
+  if (it.k === 'vis' && n.includes('시정')) { const v = n.includes('불량') ? '불량' : '이상 무'; fieldSay('vis', v, v === T.vis); return true; }
+  if (it.k === 'wx' && n.includes('날씨')) { const v = ['맑음', '흐림', '비', '눈'].find(x => n.includes(x)) || (n.includes('이상무') ? '맑음' : null); if (!v) return false; fieldSay('wx', v, v === T.wx); return true; }
+  return false;
+}
+
+function fieldStageOld() {
   G.phase = 'field'; G.pre.sub = 'field'; renderCalls();
   const w = windPhrase(), items = ['사람 이상 무', '장애물 이상 무', '날씨 이상 무', '시정상태 이상 무', `풍향·풍속 ${w}`, 'GPS 확인 하나 둘 셋 이상 무'];
   PROC_PRE.find(p => p.k === 'field').say = items.join(', ');
@@ -4142,7 +4270,7 @@ const wiz = {
     $('wizPrev').style.visibility = n ? 'visible' : 'hidden';
     $('wizNext').textContent = n === 4 ? '훈련 시작 ▶' : '다음';
     if (n === 0) { $('inName').value = cfg.name || ''; renderRecs(); setTimeout(() => $('inName').focus(), 50); }
-    if (n === 4) { drawDial(); $('windV').textContent = cfg.windSpd.toFixed(1); $('inWind').value = cfg.windSpd; $('inGust').value = cfg.gust; setSeg('segRun', cfg.run); runDesc(); $('inEmg').value = cfg.emg || 'off'; $('inBase').value = cfg.baseAsk === false ? String(cfg.baseAlt ?? 3) : 'ask'; $('inCir').value = cfg.cirDir || 'cw'; $('inSeg').innerHTML = '<option value="-1">전체 코스 (비행 전 절차부터)</option>' + STEPS.map((x, k) => `<option value="${k}">구간 연습 · ${String(k + 1).padStart(2, '0')}. ${SHEET_BY[x.cat].n} · ${x.name}</option>`).join(''); }
+    if (n === 4) { drawDial(); $('windV').textContent = cfg.windSpd.toFixed(1); $('inWind').value = cfg.windSpd; $('inGust').value = cfg.gust; $('inFHdg').value = String(cfg.fieldHdg || 0); setSeg('segRun', cfg.run); runDesc(); $('inEmg').value = cfg.emg || 'off'; $('inBase').value = cfg.baseAsk === false ? String(cfg.baseAlt ?? 3) : 'ask'; $('inCir').value = cfg.cirDir || 'cw'; $('inSeg').innerHTML = '<option value="-1">전체 코스 (비행 전 절차부터)</option>' + STEPS.map((x, k) => `<option value="${k}">구간 연습 · ${String(k + 1).padStart(2, '0')}. ${SHEET_BY[x.cat].n} · ${x.name}</option>`).join(''); }
   },
   next() {
     if (this.s === 0) { const n = $('inName').value.trim(); if (!n) { $('inName').focus(); $('inName').placeholder = '이름을 입력하세요'; return; } cfg.name = n; }
@@ -4196,6 +4324,7 @@ $('windDial').onclick = e => { const r = e.target.getBoundingClientRect(), x = e
   cfg.windDir = (Math.round(((deg(Math.atan2(x, -y)) + 360) % 360) / 15) * 15) % 360; drawDial(); };
 $('inWind').oninput = e => { cfg.windSpd = +e.target.value; $('windV').textContent = cfg.windSpd.toFixed(1); drawDial(); };
 $('inGust').onchange = e => { cfg.gust = +e.target.value; };
+$('inFHdg').onchange = e => { cfg.fieldHdg = +e.target.value; };
 $('inEmg').onchange = e => { cfg.emg = e.target.value; };
 $('inBase').onchange = e => { if (e.target.value === 'ask') cfg.baseAsk = true; else { cfg.baseAsk = false; cfg.baseAlt = +e.target.value; } };
 $('inCir').onchange = e => { cfg.cirDir = e.target.value; };
@@ -4355,7 +4484,7 @@ buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { fenceCollide, FLOW, renderFlow, flowCall, flowStop, flowBase, flowCheckDone, cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
+window.SKY = { startPreflight, fieldTruth, heardField, skipPreflight, showRules, windCompass, fenceCollide, FLOW, renderFlow, flowCall, flowStop, flowBase, flowCheckDone, cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
   // 테스트용: 배터리 장착(애니메이션 생략) / 조종기 ON 까지 건너뛰고 기체점검으로
   startSegPractice, PRAC, segStartPose,
   skipMount: () => { if (G.phase === 'battery') { batAnim = null; batteryMounted(); } },

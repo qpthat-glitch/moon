@@ -6,7 +6,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 const errs = [];
 for (const [w, h] of [[1280, 720], [960, 540]]) {
   const p = await b.newPage({ viewport: { width: w, height: h } }); p.setDefaultTimeout(180000);
-  await p.addInitScript(() => localStorage.setItem('skydrill.cfg', JSON.stringify({ gfx: 'low' })));
+  await p.addInitScript(() => localStorage.setItem('skydrill.cfg', JSON.stringify({ rules: false, gfx: 'low' })));
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(5000);
   await p.fill('#inName', '계기'); for (let i = 0; i < 5; i++) { await p.evaluate(() => SKY.wiz.next()); await p.waitForTimeout(400); }

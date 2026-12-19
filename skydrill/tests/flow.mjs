@@ -2,7 +2,7 @@ import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
 const b = await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p = await b.newPage({viewport:{width:640,height:360}});
 p.setDefaultTimeout(180000);
-await p.addInitScript(()=>localStorage.setItem('skydrill.cfg', JSON.stringify({gfx:'low'}))); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+await p.addInitScript(()=>localStorage.setItem('skydrill.cfg', JSON.stringify({rules:false,gfx:'low'}))); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
 await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(4000);
 await p.screenshot({path:process.argv[2]+'/s0.png'});
 await p.fill('#inName','테스트'); for(let i=0;i<5;i++){await p.click('#wizNext'); await p.waitForTimeout(400);}
