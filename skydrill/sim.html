@@ -241,6 +241,20 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 .tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px} .tbl th,.tbl td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left} .tbl th{color:var(--dim);font-weight:600}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .flog { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0 } .flog th { text-align: left; color: var(--mute); font-weight: 500; padding: 3px 8px 3px 0; white-space: nowrap; width: 80px } .flog td { padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,.06) }
+#flowBox{position:fixed;right:14px;bottom:96px;width:min(400px,calc(100vw - 28px));max-height:calc(100vh - 330px);overflow:auto;z-index:6;padding:12px 14px;border-radius:14px;background:rgba(14,20,19,.86);border:1px solid var(--line);font-size:14px;backdrop-filter:blur(6px)}
+#flowBox .fh{padding-right:52px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px} #flowBox .fh b{font-size:16px} #flowBox .fh span{font-size:12px;color:var(--dim)}
+#flowBox .fr{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;border:1px solid transparent;margin:3px 0}
+#flowBox .fr.cur{border-color:var(--cone);background:rgba(255,154,31,.1)} #flowBox .fr.ok{color:var(--ok)} #flowBox .fr.wait{opacity:.45}
+#flowBox .fr .n{width:20px;text-align:center;font-weight:700} #flowBox .fr .t{flex:1} #flowBox .fr .t small{display:block;color:var(--dim);font-size:12px}
+#flowBox .fr button{padding:6px 12px;font-weight:700} #flowBox .fr button.pri{background:var(--cone);color:#1b1206;border-color:var(--cone)}
+#flowBox .pips{display:flex;gap:6px} #flowBox .pips i{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:800;font-family:var(--mono);color:var(--dim)}
+#flowBox .pips i.on{background:var(--ok);border-color:var(--ok);color:#06140c}
+#flowBox .chk{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px} #flowBox .chk button{padding:6px 10px} #flowBox .chk button.on{background:rgba(67,209,122,.18);border-color:var(--ok);color:var(--ok)}
+#flowBox .ask{margin-top:6px;padding:10px;border-radius:10px;border:1px solid var(--cone);background:rgba(255,154,31,.12)} #flowBox .ask b.big{font-size:22px;font-family:var(--mono)}
+#flowBox .ask .bt{display:flex;gap:8px;margin-top:8px}
+#flowBox .fold{position:absolute;right:8px;top:6px;padding:2px 8px;font-size:12px}
+#flowBox.min .fr:not(.cur), #flowBox.min .fdesc{display:none}
+@media (max-width:760px){#flowBox{right:8px;bottom:90px;width:calc(100vw - 16px);max-height:42vh}}
 #pracBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 32px));max-height:80vh;overflow:auto;padding:18px 20px;border-radius:16px;background:var(--glass2,rgba(16,22,20,.92));border:1px solid var(--line,rgba(255,255,255,.12));z-index:60;color:#fff}
 #pracBox h3{margin:0 0 2px;font-size:13px;color:var(--mute,#9aa)} #pracBox .pt{font-size:22px;font-weight:800;margin:2px 0 10px} #pracBox .pt.ok{color:var(--ok,#4ade80)} #pracBox .pt.no{color:var(--bad,#f87171)}
 #pracBox ul{list-style:none;margin:0 0 10px;padding:0;font-size:13px;line-height:1.7} #pracBox li.no{color:var(--bad,#f87171)} #pracBox li.ded{color:#ffb4a8}
@@ -269,6 +283,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 </div>
 <div id="prompt" class="hidden"></div>
 <div id="pracBox" class="hidden" role="dialog" aria-label="구간 연습 결과"></div>
+<div id="flowBox" class="hidden" aria-live="polite"></div>
 
 <div id="toolbar" class="hidden">
   <button id="tbZoomOut" title="축소" aria-label="축소"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/></svg></button>
@@ -339,6 +354,8 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
         <div><label class="f" for="mWx">날씨</label><select id="mWx"><option value="clear">맑음</option><option value="fog">안개(시정 불량)</option><option value="rain">비</option></select></div></div>
       <div><label class="f" for="mTas">꼬깔 수술</label><select id="mTas"><option value="silver">은색 반짝이</option><option value="white">흰색 비닐</option><option value="gold">금색 반짝이</option><option value="red">빨강(기존)</option></select></div>
       <div><label class="f" for="mEmg">교관 돌발상황</label><select id="mEmg"><option value="off">없음</option><option value="manual">교관 수동 (⚠ 버튼 · 숫자키 5~8)</option><option value="random">무작위 자동</option></select></div>
+      <div class="row2"><div><label class="f" for="mEye">조종자 눈높이</label><select id="mEye"><option value="1.6">1.6 m</option><option value="1.75">1.75 m (기본)</option><option value="1.9">1.9 m</option><option value="2.1">2.1 m (높게)</option></select></div>
+        <div><label class="f" for="mFov">기본 시야각</label><select id="mFov"><option value="55">55° (넓게)</option><option value="47">47°</option><option value="40">40° (조금 확대)</option><option value="34">34° (확대)</option></select></div></div>
       <button id="mRestart">처음부터 다시 (비행 전 점검부터)</button>
       <button id="mHome">설정 화면으로</button>
       <p class="d" style="margin-top:6px">조작: 이동 WASD · 시점 드래그 · 시동 Space · 비행모드 G · 마이크 V · 구호 수동확인 C · 추적 T · 카메라 K · 돌발상황 5~8(교관 수동)</p>
@@ -392,7 +409,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
         <div class="seg" id="segKey"><button data-v=".45">키 감도 낮음</button><button data-v=".65" class="on">보통</button><button data-v=".9">높음</button></div>
       </div>
       <div id="calMsg"></div>
-      <div id="axMap" class="hidden"><div class="axh">축 직접 지정 <span>스틱을 움직여 막대가 따라 움직이는지, 방향(+/−)이 맞는지 확인하세요. 반대면 '반전'.</span></div><div id="axRows"></div><div id="axRaw" class="num"></div><button id="axReset" style="margin-top:6px">기본 배치로 되돌리기</button></div>
+      <div id="axMap" class="hidden"><div class="axh">축 직접 지정 <span>스틱을 움직여 막대가 따라 움직이는지, 방향(+/−)이 맞는지 확인하세요. 반대면 '반전'.</span></div><div id="axRows"></div><div id="axRaw" class="num"></div><button id="axCenter" style="margin-top:6px">손 뗀 상태로 중립 다시 잡기</button> <button id="axReset" style="margin-top:6px">기본 배치로 되돌리기</button></div>
       <div id="stickPv"><canvas id="stL" width="120" height="120"></canvas><canvas id="stR" width="120" height="120"></canvas></div>
       <p class="d" style="margin-top:10px">키보드 조작(모드 2): 스로틀 <b>W/S</b> · 러더 <b>A/D</b> · 엘리베이터 <b>↑/↓</b> · 에일러론 <b>←/→</b>. 키보드로 비행할 때는 <b>Tab</b>으로 비행 ↔ 걷기를 전환합니다.</p>
     </section>
@@ -435,7 +452,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
           <div class="seg" id="segRun"><button data-v="practice" class="on">연습 모드</button><button data-v="exam">모의시험</button></div>
           <p class="d" id="runDesc" style="margin-top:8px"></p>
           <label class="f" for="inBase">기준고도 (시험관 지정)</label>
-          <select id="inBase"><option value="2.5">2.5 m</option><option value="3" selected>3 m</option><option value="4">4 m</option><option value="5">5 m</option></select>
+          <select id="inBase"><option value="ask">이륙 후 직접 정함 (3~5m에서 확인 창)</option><option value="2.5">2.5 m</option><option value="3" selected>3 m</option><option value="4">4 m</option><option value="5">5 m</option></select>
           <label class="f" for="inCir">원주비행 방향</label>
           <select id="inCir"><option value="cw">시계 방향 (1번 → 2번 → 3번)</option><option value="ccw">반시계 방향 (3번 → 2번 → 1번)</option><option value="rand">비행마다 무작위</option></select>
           <label class="f" for="inSeg">시작</label>
@@ -474,6 +491,7 @@ const PT_NAME = { P: '조종자 위치', H: '이·착륙장(H)', A: '중앙 호�
 const TOL = {
   pos: 1.0,          // 정지 위치 반경(m) — 참고 표시용
   alt: 1.0,          // 기준고도 ±1M (채점표)
+  baseMin: 3, baseMax: 5,   // 이륙 후 기준고도 확인 창 범위(교관 요청 2026-12-19)
   baseDef: 3,        // 기준고도 기본값(m) — 시험관이 정함(설정에서 변경 cfg.baseAlt)
   headHv: 10,        // 공중정지 기수 전환 허용(±도) — 초안
   skid: 5,           // 원주비행 스키드 방향 허용(±도): 270° / 355~5° / 85~95° / 175~185°
@@ -1616,7 +1634,7 @@ function setWind() {
 const G = {
   phase: 'setup',      // setup | walkDrone | inspect | battery | walkP | flight | debrief
   paused: false, t: 0,
-  walk: { pos: pt('P', 1.6), yaw: 0, pitch: -.05, walking: false },
+  walk: { pos: pt('P', 1.75), yaw: 0, pitch: -.05, walking: false },
   insp: null, pre: null,
   fov: 55, track: true, lookIdle: 9,
 };
@@ -1667,7 +1685,7 @@ function updateSticks(dt) {
   kb.thr = ap(kb.thr, tThr); kb.yaw = ap(kb.yaw, tYaw); kb.pit = ap(kb.pit, tPit); kb.rol = ap(kb.rol, tRol);
   const p = readPad();
   const src = p || kb;
-  const dz = v => Math.abs(v) < .06 ? 0 : v;
+  const dz = v => Math.abs(v) < .08 ? 0 : (v - Math.sign(v) * .08) / .92;   // 중립 오차(특히 끝값이 작은 축을 보정으로 키웠을 때) 흘림 방지
   stick.thr = dz(src.thr); stick.yaw = dz(src.yaw); stick.pit = dz(src.pit); stick.rol = dz(src.rol);
 }
 // 마우스 드래그로 시점 / 점검 궤도
@@ -1725,7 +1743,7 @@ function onKey(code) {
   if (G.phase === 'flight') {
     if (code === 'Space') toggleArm();
     if (code === 'KeyG') toggleMode();
-    if (code === 'Digit1' && cfg.run === 'practice') { G.walk.pos.copy(pt('P', 1.6)); }
+    if (code === 'Digit1' && cfg.run === 'practice') { G.walk.pos.copy(pt('P', eyeH())); }
     if (cfg.emg === 'manual') for (const k in EMG) if (EMG[k].key === code) EM.start(k);
   }
 }
@@ -2271,7 +2289,7 @@ function powerOn() {
 function gpsConfirmed() { if (G.phase !== 'gps' || !G.pre.ready) return; procHit('gps', G.pre.calls.gps ? 0 : 1); readyToWalkP(); }
 function readyToWalkP() {
   G.phase = 'walkP'; if (tx) tx.root.visible = false;   // 조종기를 들고 이동 $('pre').classList.add('hidden');
-  G.walk.pos.set(camera.position.x, 1.6, camera.position.z);
+  G.walk.pos.set(camera.position.x, eyeH(), camera.position.z);
   const dir = new V3().subVectors(pt('P'), G.walk.pos); G.walk.yaw = Math.atan2(dir.x, dir.z); G.walk.pitch = -.05;
   renderCalls(); setTop('조종자 위치로', '조종기와 가방을 들고 조종자 위치(P, 흰 원)로 걸어가 기체를 바라보십시오.');
   prompt('<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>로 조종자 위치(흰 원)까지 이동');
@@ -2433,7 +2451,7 @@ const EX = {
   i: 0, st: null, results: [], faults: [], baseAlt: null, active: false, startT: 0, ded: {}, aborted: false,
   calls: {},      // stepId -> {ok, t} · stepId#stop -> "정지" 구호
   start(from = 0) {
-    this.i = from; this.results = []; this.faults = []; this.baseAlt = cfg.baseAlt || TOL.baseDef; this.active = true; this.startT = G.t; this.calls = {}; this.stepT = []; this.ded = {}; this.aborted = false; this.nTO = 0; this.nLD = 0; this.armT = 0; this.airT = 0;
+    this.i = from; this.results = []; this.faults = []; this.baseAlt = cfg.baseAlt || TOL.baseDef; this.askBase = cfg.baseAsk !== false && from <= 1; this._baseSet = false; this.active = true; this.startT = G.t; this.calls = {}; this.stepT = []; this.ded = {}; this.aborted = false; this.nTO = 0; this.nLD = 0; this.armT = 0; this.airT = 0;
     this.fSide = 'FL'; setFSide(this.fSide);      // 비상착륙장: 좌측 고정(교관 확정)
     this.cirDir = cfg.cirDir === 'rand' ? (Math.random() < .5 ? 'cw' : 'ccw') : (cfg.cirDir || 'cw'); setCirDir(this.cirDir);
     REC.start(); EM.reset(); this.enter();
@@ -2497,11 +2515,11 @@ const EX = {
     if (ev === 'crash') { this.results.push({ id: s.id, name: s.name, g: 'U', items: [{ l: '추락', ok: false, v: d.why }], pos: F.pos.clone(), t: G.t - this.startT }); this.fault('추락: ' + d.why); this.aborted = true; return this.finish(); }
     if (s.type === 'arm' && ev === 'arm') {
       const ok = !!this.calls[s.id]; if (!ok) this.dedHit('to', 'call', '"시동" 미복창');
-      this.grade({ items: [{ l: '구호 "시동"', ok, v: ok ? '확인' : '누락' }] });
+      this.grade({ items: [{ l: '구호 "시동"', ok, v: ok ? (this.calls[s.id].manual ? '버튼' : '확인') : '누락' }] });
     }
     if (s.type === 'mode' && ev === 'mode' && F.mode === 'ATTI') {
       const ok = !!this.calls[s.id]; if (!ok) this.dedHit('na', 'call', '"자세모드 전환" 미복창');
-      this.grade({ items: [{ l: '구호 "자세모드 전환"', ok, v: ok ? '확인' : '누락' }, { l: '모드', ok: true, v: 'ATTI' }] });
+      this.grade({ items: [{ l: '구호 "자세모드 전환"', ok, v: ok ? (this.calls[s.id].manual ? '버튼' : '확인') : '누락' }, { l: '모드', ok: true, v: 'ATTI' }] });
     }
     if (s.type === 'mode' && ev === 'liftoff') {      // 자세모드 전환 없이 이륙
       this.dedHit('na', 'atti', '전환 없이 이륙'); this.grade({ items: [{ l: 'ATTI 전환', ok: false, v: '미전환' }] });
@@ -2538,7 +2556,7 @@ const EX = {
       if (s.cat === 'na' && s.type !== 'mode' && F.mode === 'GPS') this.dedHit('na', 'atti', 'GPS 모드로 비행');
     }
     if (s.type === 'callout') {
-      if (G.t - st.t0 > 20) { this.dedHit(s.cat, 'call', '"이륙 후 기체 점검" 미복창'); this.grade({ items: [{ l: '구호 "이륙 후 기체 점검"', ok: false, v: '20초 내 미확인' }] }); }
+      if (G.t - st.t0 > 45) { this.dedHit(s.cat, 'call', '"이륙 후 기체 점검" 미복창'); this.grade({ items: [{ l: '구호 "이륙 후 기체 점검"', ok: false, v: '45초 내 미확인' }] }); }
       return;
     }
     if (s.type === 'mode') { if (F.mode === 'ATTI' && G.t - st.t0 > 1 && !this.calls[s.id] && G.t - st.t0 > 8) this.onEvent('mode'); return; }
@@ -2592,7 +2610,7 @@ const EX = {
     // 기동간 정지
     st.stillT = still ? st.stillT + dt : 0;
     const turnOK = !s.turn || Math.abs(st.turned) >= Math.abs(rad(s.turn)) * .6;
-    const altNear = s.type === 'takeoff' ? F.pos.y > 1.5 && Math.abs(F.pos.y - base) < 2.5 : Math.abs(F.pos.y - tAlt) < (s.rise ? 1.2 : 2.5);
+    const altNear = s.type === 'takeoff' ? (s.id === 'takeoff' && this.askBase && !this._baseSet ? F.pos.y >= TOL.baseMin - .2 && F.pos.y <= TOL.baseMax + .2 : F.pos.y > 1.5 && Math.abs(F.pos.y - base) < 2.5) : Math.abs(F.pos.y - tAlt) < (s.rise ? 1.2 : 2.5);
     const near = dh < 2.5 && altNear && st.loopDone && F.airborne && turnOK && (!s.rise || F.pos.y - st.y0 > .8);
     st.near = near;
     if (!near && F.airborne && st.moved && !st.holding && s.moving && !s.opt) {
@@ -2601,7 +2619,8 @@ const EX = {
       if (!still) { st._hes = false; st._stopF = false; }
     }
     if (s.type === 'takeoff' && !F.airborne) return;
-    if (!st.holding && near && st.stillT >= .5) { st.holding = true; st.holdT = 0; st.err = { pos: 0, alt: 0, head: 0, altMin: 99, altMax: 0 }; beep(980, 0, .05); }
+    if (s.id === 'takeoff' && this.askBase && !this._baseSet) return;      // 기준고도 확인 창에서 확정할 때까지 대기
+    if (!st.holding && near && st.stillT >= .5 && (!s.stop || this.calls[s.id + '#stop'] || st.stillT >= 3)) { st.holding = true; st.holdT = 0; st.err = { pos: 0, alt: 0, head: 0, altMin: 99, altMax: 0 }; beep(980, 0, .05); }
     if (st.holding) {
       if (hs < .7 && vs < .7) {
         st.holdT += dt;
@@ -2645,8 +2664,8 @@ const EX = {
     this.grade({ items, pos: F.pos.clone() });
   },
   callItems(s, items) {
-    if (s.call && !s.opt) { const ok = !!this.calls[s.id] && !(s.type === 'takeoff' && this.st.lateCall && !s.atti); items.push({ l: `구호 "${s.call[0]}"`, ok, v: ok ? '확인' : (this.calls[s.id] ? '조작 후 구호' : '누락') }); if (!ok) this.dedHit(s.cat, 'call', `"${s.call[0]}" ${this.calls[s.id] ? '조작 후' : '미복창'}`); }
-    if (s.stop && !s.opt) { const ok = !!this.calls[s.id + '#stop']; items.push({ l: '구호 "정지"', ok, v: ok ? '확인' : '누락' }); if (!ok) this.dedHit(s.cat, 'call', '"정지" 미복창'); }
+    if (s.call && !s.opt) { const ok = !!this.calls[s.id] && !(s.type === 'takeoff' && this.st.lateCall && !s.atti); items.push({ l: `구호 "${s.call[0]}"`, ok, v: ok ? (this.calls[s.id]?.manual ? '버튼' : '확인') : (this.calls[s.id] ? '조작 후 구호' : '누락') }); if (!ok) this.dedHit(s.cat, 'call', `"${s.call[0]}" ${this.calls[s.id] ? '조작 후' : '미복창'}`); }
+    if (s.stop && !s.opt) { const ok = !!this.calls[s.id + '#stop']; items.push({ l: '구호 "정지"', ok, v: ok ? (this.calls[s.id + '#stop'].manual ? '버튼' : '확인') : '누락' }); if (!ok) this.dedHit(s.cat, 'call', '"정지" 미복창'); }
   },
   gradeStop(s, st) {
     const items = [], base = this.baseAlt ?? TOL.baseDef;
@@ -2904,6 +2923,98 @@ function onHeard(text) {
   }
   if (G.phase === 'flight') { if (EM.heard(text)) return; EX.heard(text); }
 }
+/* ── 비행 절차 창: 단계마다 ① 구호 → ② 이동 → ③ 정지 → ④ 5초 유지를 비행 전 점검표처럼 표시 (교관 요청 2026-12-19)
+   버튼 = 구호 대신(기록에 '버튼'으로 남음, 감점 없음). 음성 구호도 그대로 동작 */
+const CALL_TXT = { arm: '시동', takeoff: '이륙', check: '이륙 후 기체 점검', hv1: '공중정지비행 실시, 호버링 위치로', hv2: '좌측면 호버링', hv3: '우측면 호버링', hv4: '기수 정렬',
+  tri1: '삼각비행 실시, 우로 이동', tri2: '좌로 상승', tri3: '좌로 하강', tri4: '호버링 위치로', cir0: '원주비행 실시, 원주비행 위치로', cir2: '실시', em1: '비상조작, 2미터 고도상승', em2: '비상!',
+  na0: '자세모드 전환', na1: '시동, 이륙', na2: '정상접근 위치로', na3: '착륙' };
+const CHK_ITEMS = ['전', '후', '좌', '우', '좌측면', '우측면'];
+const FLOW = { key: '', chk: {}, askHide: false, min: false };
+function flowCall() { const s = EX.cur(); if (!s?.call || EX.calls[s.id]) return; EX.heard(s.call[0]); if (EX.calls[s.id]) EX.calls[s.id].manual = true; }
+function flowStop() {
+  const s = EX.cur(), st = EX.st; if (!s || !st) return;
+  if (!(st.near || st.holding || st.td)) { const tp = pt(s.target); toast(`아직 목표에 도착하지 않았습니다 — 남은 거리 ${Math.hypot(F.pos.x - tp.x, F.pos.z - tp.z).toFixed(1)}m`, 1500); return; }
+  EX.heard('정지'); const c = EX.calls[s.id + '#stop']; if (c && c.t === G.t) c.manual = true;
+}
+function flowBase(ok) {
+  const s = EX.cur(); if (!s || s.id !== 'takeoff') return;
+  if (!ok) { FLOW.askHide = true; prompt('고도를 조정한 뒤 다시 멈추십시오 (3~5m).', 2500); return; }
+  const y = Math.round(clamp(F.pos.y, TOL.baseMin, TOL.baseMax) * 10) / 10;
+  EX.baseAlt = y; EX._baseSet = true; beep(1200, 0, .06); toast(`기준고도 <b>${y.toFixed(1)}m</b> 확정`, 1600);
+  EX.calls['takeoff#stop'] ||= { ok: true, t: G.t, manual: true };
+}
+function flowState(s, st) {
+  // 반환: 행 목록 [{t, sub, ok, cur, btn}]
+  const R = [], called = !!EX.calls[s.id], stopped = !!EX.calls[s.id + '#stop'];
+  const callRow = { t: `구호 "${CALL_TXT[s.id] || s.name}"`, ok: called, btn: called ? null : ['구호', 'call'] };
+  const tp = s.target ? pt(s.target) : null, dh = tp ? Math.hypot(F.pos.x - tp.x, F.pos.z - tp.z) : 0;
+  const tAlt = s.type === 'takeoff' ? (EX._baseSet || !EX.askBase || s.id !== 'takeoff' ? EX.baseAlt : null) : EX.tAlt(s);
+  const live = tp ? `목표까지 ${dh.toFixed(1)}m · 고도 ${F.pos.y.toFixed(1)}m${tAlt != null ? ' / ' + (+tAlt).toFixed(1) + 'm' : ''}${s.head != null ? ` · 기수 ${Math.round(hdg())}° / ${s.head}°` : ''}` : '';
+  if (s.type === 'arm') { R.push(callRow, { t: 'CSC 시동 (왼쪽 5시 + 오른쪽 7시, 0.5초)', ok: F.armed }); return R; }
+  if (s.type === 'mode') { R.push(callRow, { t: '자세모드(ATTI) 전환', sub: '조종기 스위치 또는 G 키', ok: F.mode === 'ATTI', btn: F.mode === 'ATTI' ? null : ['ATTI 전환', 'mode'] }); return R; }
+  if (s.type === 'callout') return null;   // 체크 창 별도
+  const isTO = s.type === 'takeoff';
+  R.push(callRow);
+  if (isTO && s.atti && !F.armed) R.push({ t: 'CSC 시동', ok: F.armed });
+  if (s.type === 'land') {
+    R.push({ t: s.cat === 'em' ? '비상착륙장으로 신속하게 착륙' : '착륙장에 착륙', sub: live, ok: !!st.td });
+    R.push({ t: '구호 "정지"', ok: stopped, btn: stopped || !st.td ? null : ['정지', 'stop'] });
+    R.push({ t: '시동 OFF (CSC 또는 스로틀 최하단 2초)', ok: !!st.td && !F.armed });
+    return R;
+  }
+  const act = isTO ? (s.id === 'takeoff' && EX.askBase && !EX._baseSet ? '이륙 → 3~5m에서 정지(기준고도 확인 창)' : `이륙 → 기준고도 ${(+EX.baseAlt).toFixed(1)}m에서 정지`)
+    : s.rise ? '2m 상승' : s.turn ? `기수 ${s.turn > 0 ? '좌측' : '우측'}으로 ${Math.abs(s.turn)}° 회전` : s.loop ? '원을 그리며 이착륙장까지 이동' : '목표 위치로 이동';
+  R.push({ t: act, sub: live, ok: st.near || st.holding });
+  if (s.stop) R.push({ t: '구호 "정지"', ok: stopped, btn: stopped ? null : (isTO && s.id === 'takeoff' && EX.askBase && !EX._baseSet) ? null : ['정지', 'stop'] });
+  R.push({ t: `${s.hold ?? TOL.hold}초 유지`, pips: 1 });
+  return R;
+}
+function renderFlow() {
+  const box = $('flowBox'), s = EX.cur(), st = EX.st;
+  const show = G.phase === 'flight' && EX.active && s && st && !EM.cur && $('pracBox').classList.contains('hidden') && cfg.flowUI !== false;
+  if (show === box.classList.contains('hidden')) box.classList.toggle('hidden', !show);
+  if (!show) return;
+  const key = EX.i + '|' + s.id;
+  if (FLOW.key !== key) { FLOW.key = key; FLOW.chk = {}; FLOW.askHide = false; }
+  if (FLOW.askHide && !(Math.hypot(F.vel.x, F.vel.z) < .3 && Math.abs(F.vel.y) < .3)) FLOW.askHide = false;
+  const head = `<button class="fold" data-a="fold">${FLOW.min ? '펼치기' : '접기'}</button><div class="fh"><b>${SHEET_BY[s.cat].n} · ${s.name}</b><span>${EX.i + 1} / ${STEPS.length}</span></div>`;
+  let html = head;
+  if (s.type === 'callout') {
+    const all = CHK_ITEMS.every(k => FLOW.chk[k]);
+    html += `<div class="fdesc" style="font-size:13px;color:var(--dim)">기체를 보면서 각 방향을 확인하고 누르세요. 다 확인하면 "이상 무".</div>
+      <div class="chk">${CHK_ITEMS.map(k => `<button class="${FLOW.chk[k] ? 'on' : ''}" data-a="chk" data-k="${k}">${FLOW.chk[k] ? '✓ ' : ''}${k}</button>`).join('')}</div>
+      <div class="fr ${all ? 'cur' : 'wait'}"><span class="n">✓</span><span class="t">이륙 후 기체 점검 이상 무</span><button class="pri" ${all ? '' : 'disabled'} data-a="chkDone">이상 무</button></div>`;
+  } else {
+    const rows = flowState(s, st); let curSet = false;
+    rows.forEach((r, i) => {
+      let cls = r.ok ? 'ok' : !curSet ? (curSet = true, 'cur') : 'wait';
+      if (r.pips) { const H = s.hold ?? TOL.hold, n = Math.ceil(H), h = st.holding ? st.holdT : 0; cls = st.holding ? 'cur' : 'wait';
+        html += `<div class="fr ${cls}"><span class="n">${i + 1}</span><span class="t">${r.t}${st.holding ? `<small>정지 유지 중 — 움직이지 마십시오</small>` : ''}</span><span class="pips">${Array.from({ length: n }, (_, k) => `<i class="${h >= k + 1 - 1e-6 || (k === n - 1 && h >= H) ? 'on' : ''}">${k + 1}</i>`).join('')}</span></div>`; return; }
+      html += `<div class="fr ${cls}"><span class="n">${r.ok ? '✓' : i + 1}</span><span class="t">${r.t}${r.sub ? `<small>${r.sub}</small>` : ''}</span>${r.btn && cls === 'cur' ? `<button class="pri" data-a="${r.btn[1]}">${r.btn[0]}</button>` : r.btn ? `<button data-a="${r.btn[1]}">${r.btn[0]}</button>` : ''}</div>`;
+    });
+    // 기준고도 확인 창
+    if (s.id === 'takeoff' && EX.askBase && !EX._baseSet && F.airborne && st.near && st.stillT >= .8 && !FLOW.askHide) {
+      const y = F.pos.y;
+      html += `<div class="ask">기준고도를 이 고도로 하시겠습니까?<br><b class="big">${y.toFixed(1)} m</b> <small style="color:var(--dim)">(${(y * 3.281).toFixed(0)} ft)</small>
+        <div class="bt"><button class="pri" data-a="baseOk">이 고도로 확정</button><button data-a="baseNo">다시 조정</button></div></div>`;
+    } else if (s.id === 'takeoff' && EX.askBase && !EX._baseSet && F.airborne && (F.pos.y < TOL.baseMin - .2 || F.pos.y > TOL.baseMax + .2) && Math.hypot(F.vel.x, F.vel.z) < .3 && Math.abs(F.vel.y) < .3)
+      html += `<div class="fdesc" style="margin-top:6px;font-size:13px;color:var(--cone)">기준고도는 ${TOL.baseMin}~${TOL.baseMax}m 사이에서 정지하십시오 (지금 ${F.pos.y.toFixed(1)}m).</div>`;
+  }
+  box.classList.toggle('min', FLOW.min);
+  if (box._h !== html) { box._h = html; box.innerHTML = html; }
+}
+function flowCheckDone() {
+  const s = EX.cur(); if (!s || s.type !== 'callout') return;
+  EX.calls[s.id] = { ok: true, t: G.t, manual: true };
+  EX.grade({ items: [{ l: '이륙 후 기체 점검 (전·후·좌·우·좌측면·우측면)', ok: true, v: '이상 무 (버튼)' }] });
+}
+$('flowBox').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a;
+  if (a === 'fold') FLOW.min = !FLOW.min; else if (a === 'chk') FLOW.chk[b.dataset.k] = 1; else if (a === 'chkDone') flowCheckDone();
+  else if (a === 'call') flowCall(); else if (a === 'stop') flowStop(); else if (a === 'mode') toggleMode(); else if (a === 'baseOk') flowBase(true); else if (a === 'baseNo') flowBase(false);
+  b.blur(); renderFlow();
+});
+setInterval(() => { try { renderFlow(); } catch (e) { console.error(e); } }, 120);
 function manualCall() {
   if (G.phase === 'post') { const p = PROC_POST[G.post?.i]; if (p) heardPost(norm(p.call[0])); return; }
   if (PRE_STAGE[G.phase]) { const k = curProc(); if (k && !G.pre.calls?.[k]) { procHit(k, 1); toast('구호 수동 확인: ' + PROC_PRE.find(p => p.k === k).n, 1500); if (k === 'gps' && G.pre.ready) gpsConfirmed(); } return; }
@@ -2977,7 +3088,7 @@ function showHUD(kind) {
   $('pre').classList.toggle('hidden', kind !== 'inspect');
   renderEmPanel();
 }
-function hideHUD() { ['toolbar', 'callBox', 'heard', 'info', 'hudCfg', 'pre', 'topbar', 'prompt', 'emAlert', 'emPanel'].forEach(i => $(i).classList.add('hidden')); }
+function hideHUD() { ['toolbar', 'flowBox', 'callBox', 'heard', 'info', 'hudCfg', 'pre', 'topbar', 'prompt', 'emAlert', 'emPanel'].forEach(i => $(i).classList.add('hidden')); }
 // 계기 표시(텔레메트리): 항목을 골라 켜고 끄기, 고도 m/ft · 속도 m/s/km/h 단위 선택 — 설정은 저장됨
 const HUD_ITEMS = [
   { k: 'mode', n: '비행 모드', v: () => F.mode },
@@ -3050,6 +3161,8 @@ function flightCam(dt) {
   G.camPos.lerp(_cp, 1 - Math.exp(-dt * (G.cam === 'chase' ? 3 : 5)));
   camera.position.copy(G.camPos); camera.lookAt(_ct);
 }
+// 조종자 눈높이(m) — 교관 요청 2026-12-19: 1.6m는 너무 낮아 12시 콘이 잘 안 보임 → 기본 1.75m, 메뉴에서 1.6~2.0m
+function eyeH() { return cfg.eyeH || 1.75; }
 function zoomBy(d) { G.fov = clamp(G.fov + d * 6, 14, 70); }
 $('tbCam').onclick = () => { const ks = Object.keys(CAMS); setFlightCam(ks[(ks.indexOf(G.cam || 'pilot') + 1) % ks.length]); };
 function setTrack(on) { G.track = on; $('tbTrack').classList.toggle('on', on); }
@@ -3068,7 +3181,7 @@ function toggleMenu() {
   G.paused = !G.paused; $('menu').classList.toggle('hidden', !G.paused);
   if (G.paused) {
     $('mWindSpd').value = cfg.windSpd; $('mWindV').textContent = cfg.windSpd; $('mWindDir').value = cfg.windDir; $('mWindDV').textContent = cfg.windDir + '°';
-    $('mGust').value = cfg.gust; $('mBg').value = cfg.bg; $('mEmg').value = cfg.emg; $('mTod').value = cfg.tod || 'day'; $('mTas').value = cfg.tassel || 'silver'; $('mWx').value = cfg.wx || 'clear';
+    $('mGust').value = cfg.gust; $('mBg').value = cfg.bg; $('mEmg').value = cfg.emg; $('mTod').value = cfg.tod || 'day'; $('mTas').value = cfg.tassel || 'silver'; $('mWx').value = cfg.wx || 'clear'; $('mEye').value = String(cfg.eyeH || 1.75); $('mFov').value = String(cfg.fov || 55);
   }
 }
 $('mResume').onclick = toggleMenu;
@@ -3078,6 +3191,8 @@ $('mGust').onchange = e => { cfg.gust = +e.target.value; };
 $('mTas').onchange = e => { setTasselKind(e.target.value); store.set('cfg', cfg); };
 $('mTod').onchange = e => { cfg.tod = e.target.value; applyAtmos(); store.set('cfg', cfg); };
 $('mWx').onchange = e => { cfg.wx = e.target.value; applyAtmos(); store.set('cfg', cfg); };
+$('mEye').onchange = e => { cfg.eyeH = +e.target.value; store.set('cfg', cfg); if (['walkP', 'flight', 'field'].includes(G.phase) || G.walk.pos.distanceTo(pt('P', G.walk.pos.y)) < 1) G.walk.pos.y = cfg.eyeH; };
+$('mFov').onchange = e => { cfg.fov = +e.target.value; store.set('cfg', cfg); G.fov = cfg.fov; };
 $('mEmg').onchange = e => { cfg.emg = e.target.value; store.set('cfg', cfg); if (cfg.emg === 'random' && !EM.plan.length) EM.plan = [{ k: Object.keys(EMG)[Math.floor(Math.random() * 4)], at: G.t - EX.startT + 20 + Math.random() * 30 }]; renderEmPanel(); };
 $('tbEm').onclick = () => { if (cfg.emg === 'manual') { $('emPanel').classList.toggle('hidden'); renderEmPanel(); } else toast('무작위 돌발상황 모드입니다. 메뉴(Esc)에서 교관 수동으로 바꿀 수 있습니다.', 2200); };
 $('mBg').onchange = e => { cfg.bg = e.target.value; buildBackground(cfg.bg); store.set('cfg', cfg); };
@@ -3447,7 +3562,7 @@ function renderPip() {
   Object.assign(el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
   $('dbPipLbl').textContent = pv === 'pilot' ? '조종자 시점 (눌러서 크게)' : '꼬깔 정밀 · 위에서 (눌러서 크게)'; el.dataset.v = pv;
   let c; const sc = [DB.me?.scale.x, DB.ideal?.scale.x];
-  if (pv === 'pilot') { pipCam.aspect = r.w / r.h; pipCam.fov = 42; pipCam.updateProjectionMatrix(); pipCam.position.set(PTS.P[0], 1.6, PTS.P[1]); pipCam.lookAt(s.x, s.y, s.z); c = pipCam; }
+  if (pv === 'pilot') { pipCam.aspect = r.w / r.h; pipCam.fov = 42; pipCam.updateProjectionMatrix(); pipCam.position.set(PTS.P[0], eyeH(), PTS.P[1]); pipCam.lookAt(s.x, s.y, s.z); c = pipCam; }
   else { const cn = DB.cone || nearCone(s), a = r.w / r.h, h = 3.2; Object.assign(pipTop, { left: -h * a, right: h * a, top: h, bottom: -h }); pipTop.updateProjectionMatrix();
     pipTop.position.set(cn.x, 120, cn.z); pipTop.up.set(0, 0, -1); pipTop.lookAt(cn.x, 0, cn.z); c = pipTop; }
   if (DB.me) DB.me.scale.setScalar(1); if (DB.ideal) DB.ideal.scale.setScalar(1);
@@ -3505,7 +3620,7 @@ function updateDebrief(dt) {
     const sc = clamp(h / 18, 1, 4); if (DB.me) DB.me.scale.setScalar(sc); if (DB.ideal) DB.ideal.scale.setScalar(sc);
   } else {
     if (DB.me) DB.me.scale.setScalar(1); if (DB.ideal) DB.ideal.scale.setScalar(1);
-    if (DB.view === 'pilot') { camera.position.set(PTS.P[0], 1.6, PTS.P[1]); if (s) camera.lookAt(s.x, s.y, s.z); }
+    if (DB.view === 'pilot') { camera.position.set(PTS.P[0], eyeH(), PTS.P[1]); if (s) camera.lookAt(s.x, s.y, s.z); }
     else if (DB.view === 'cine' && s) {
       // 자동 연출: 4~6초마다 컷 전환(낮은 측면/높은 후방/조종자 어깨/정면), 컷 안에서는 천천히 회전
       DB.cineT = (DB.cineT ?? 0) - dt * (DB.play ? +$('dbSpeed').value : .3);
@@ -3819,7 +3934,7 @@ function startSession() {
   battery.g.position.set(PTS.H[0] + drone.ac.armLen + .55, 0, PTS.H[1] + .3);
   if (tx) scene.remove(tx.root); tx = makeTransmitter(); scene.add(tx.root); placeTx(); drawTxLCD();
   setWind(); buildBackground(cfg.bg);
-  G.walk.pos.copy(pt('P', 1.6)); G.walk.yaw = 0; G.walk.pitch = -.06; G.fov = 55; kbFly = true;
+  G.walk.pos.copy(pt('P', eyeH())); G.walk.yaw = 0; G.walk.pitch = -.06; G.fov = cfg.fov || 55; kbFly = true;
   EX.active = false; EX.results = []; EX.faults = []; EX.i = 0; REC.s = [];
   clearChecks(); $('chkBox').innerHTML = '';
   $('preBtns').innerHTML = '<button class="okb" id="btnOk">이상무</button><button class="badb" id="btnBad">이상 있음</button>';
@@ -3904,7 +4019,7 @@ function fieldStage() {
 }
 function beginFlight() {
   G.phase = 'flight'; showHUD('flight'); G.cam = 'pilot'; $('tbCam').classList.remove('on'); $('tbCam').classList.toggle('hidden', cfg.run === 'exam');
-  G.walk.pos.copy(pt('P', 1.6));
+  G.walk.pos.copy(pt('P', eyeH()));
   prompt(pad ? '시동(CSC): 왼쪽 스틱 ↘ + 오른쪽 스틱 ↙ (아래 가운데로 모으기) 또는 <kbd>Space</kbd> · <kbd>G</kbd> GPS/ATTI · <kbd>V</kbd> 마이크 · <kbd>C</kbd> 구호 수동확인' :
     '스로틀 <kbd>W</kbd>/<kbd>S</kbd> · 러더 <kbd>A</kbd>/<kbd>D</kbd> · 엘리베이터 <kbd>↑</kbd>/<kbd>↓</kbd> · 에일러론 <kbd>←</kbd>/<kbd>→</kbd> · 시동 <kbd>Space</kbd> 또는 CSC(<kbd>S</kbd>+<kbd>D</kbd>+<kbd>↓</kbd>+<kbd>←</kbd>) · <kbd>G</kbd> 모드 · <kbd>V</kbd> 마이크', 9000);
   // 놓친 배터리 결함 → 비행 중 전원 차단 (연습 모드)
@@ -3926,7 +4041,7 @@ const wiz = {
     $('wizPrev').style.visibility = n ? 'visible' : 'hidden';
     $('wizNext').textContent = n === 4 ? '훈련 시작 ▶' : '다음';
     if (n === 0) { $('inName').value = cfg.name || ''; renderRecs(); setTimeout(() => $('inName').focus(), 50); }
-    if (n === 4) { drawDial(); $('windV').textContent = cfg.windSpd.toFixed(1); $('inWind').value = cfg.windSpd; $('inGust').value = cfg.gust; setSeg('segRun', cfg.run); runDesc(); $('inEmg').value = cfg.emg || 'off'; $('inBase').value = String(cfg.baseAlt ?? 3); $('inCir').value = cfg.cirDir || 'cw'; $('inSeg').innerHTML = '<option value="-1">전체 코스 (비행 전 절차부터)</option>' + STEPS.map((x, k) => `<option value="${k}">구간 연습 · ${String(k + 1).padStart(2, '0')}. ${SHEET_BY[x.cat].n} · ${x.name}</option>`).join(''); }
+    if (n === 4) { drawDial(); $('windV').textContent = cfg.windSpd.toFixed(1); $('inWind').value = cfg.windSpd; $('inGust').value = cfg.gust; setSeg('segRun', cfg.run); runDesc(); $('inEmg').value = cfg.emg || 'off'; $('inBase').value = cfg.baseAsk === false ? String(cfg.baseAlt ?? 3) : 'ask'; $('inCir').value = cfg.cirDir || 'cw'; $('inSeg').innerHTML = '<option value="-1">전체 코스 (비행 전 절차부터)</option>' + STEPS.map((x, k) => `<option value="${k}">구간 연습 · ${String(k + 1).padStart(2, '0')}. ${SHEET_BY[x.cat].n} · ${x.name}</option>`).join(''); }
   },
   next() {
     if (this.s === 0) { const n = $('inName').value.trim(); if (!n) { $('inName').focus(); $('inName').placeholder = '이름을 입력하세요'; return; } cfg.name = n; }
@@ -3981,7 +4096,7 @@ $('windDial').onclick = e => { const r = e.target.getBoundingClientRect(), x = e
 $('inWind').oninput = e => { cfg.windSpd = +e.target.value; $('windV').textContent = cfg.windSpd.toFixed(1); drawDial(); };
 $('inGust').onchange = e => { cfg.gust = +e.target.value; };
 $('inEmg').onchange = e => { cfg.emg = e.target.value; };
-$('inBase').onchange = e => { cfg.baseAlt = +e.target.value; };
+$('inBase').onchange = e => { if (e.target.value === 'ask') cfg.baseAsk = true; else { cfg.baseAsk = false; cfg.baseAlt = +e.target.value; } };
 $('inCir').onchange = e => { cfg.cirDir = e.target.value; };
 $('wCalm').onclick = () => { cfg.windSpd = 0; $('inWind').value = 0; $('windV').textContent = '0.0'; drawDial(); };
 $('wCross').onclick = () => { cfg.windDir = 90; cfg.windSpd = 4; $('inWind').value = 4; $('windV').textContent = '4.0'; drawDial(); };
@@ -4022,6 +4137,9 @@ function buildAxRows(p) {
   $('axRows').querySelectorAll('select').forEach(el => el.onchange = () => edit((mm, pp) => { const k = el.dataset.k, i = +el.value; mm[k] = { i, s: mm[k].s, c: 0, r: 1 }; }));
   $('axRows').querySelectorAll('input[data-r]').forEach(el => el.onchange = () => edit(mm => { const k = el.dataset.r; mm[k].s = el.checked ? -1 : 1; }));
 }
+$('axCenter').onclick = () => { const pp = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean)[0] : null; if (!pp) return;
+  const mm = JSON.parse(JSON.stringify(padMap(pp))); delete mm.def; for (const [k] of AX_CH) mm[k].c = pp.axes[mm[k].i] ?? 0;
+  cal = { ...mm, id: pp.id }; store.set('cal', cal); axBuilt = ''; $('calMsg').innerHTML = '✓ 중립을 다시 잡았습니다. 손을 뗀 상태에서 네 줄이 0.00인지 확인하세요.'; };
 $('axReset').onclick = () => { cal = null; store.set('cal', null); axBuilt = ''; $('calMsg').innerHTML = '기본 배치로 되돌렸습니다.'; };
 function drawSticks() {
   if (G.phase !== 'setup' || wiz.s !== 1) return;
@@ -4103,7 +4221,7 @@ buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
+window.SKY = { FLOW, renderFlow, flowCall, flowStop, flowBase, flowCheckDone, cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
   // 테스트용: 배터리 장착(애니메이션 생략) / 조종기 ON 까지 건너뛰고 기체점검으로
   startSegPractice, PRAC, segStartPose,
   skipMount: () => { if (G.phase === 'battery') { batAnim = null; batteryMounted(); } },

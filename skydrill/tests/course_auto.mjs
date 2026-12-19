@@ -7,7 +7,7 @@ const mode = process.argv[2] || 'good';
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.setDefaultTimeout(300000);
 const CIR = process.env.CIR || 'cw';
-await p.addInitScript((c) => localStorage.setItem('skydrill.cfg', JSON.stringify({ gfx: 'low', windSpd: 1, gust: 0, run: 'practice', baseAlt: 3, emg: 'off', cirDir: c })), CIR);
+await p.addInitScript((c) => localStorage.setItem('skydrill.cfg', JSON.stringify({ gfx: 'low', windSpd: 1, gust: 0, run: 'practice', baseAlt: 3, baseAsk: false, emg: 'off', cirDir: c })), CIR);
 const errs = []; p.on('pageerror', e => errs.push(e.message));
 await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(4000);
 await p.fill('#inName', '오토'); for (let i = 0; i < 5; i++) { await p.click('#wizNext'); await p.waitForTimeout(300); }
