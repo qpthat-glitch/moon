@@ -531,6 +531,8 @@ const PTS = {
 };
 // 구호표 명칭: 1번 콘 = B(왼쪽), 2번 콘 = C(전방), 3번 콘 = D(오른쪽), 중앙 호버링 위치 = A
 const PT_NAME = { P: '조종자 위치', H: '이·착륙장(H)', A: '중앙 호버링 위치(A)', B: '1번 콘(B)', C: '2번 콘(C)', D: '3번 콘(D)', FR: '비상착륙장(F·오른쪽)', FL: '비상착륙장(F·왼쪽)' };
+// 이륙 후 기체점검 구호 제한시간: 모의시험 20초(채점 기준표), 연습 45초(버튼으로 하나씩 체크하는 초보 배려) — 교관 승인 2026-12-20
+const CHECK_LIMIT = () => cfg.run === 'exam' ? 20 : 45;
 const TOL = {
   pos: 1.0,          // 정지 위치 반경(m) — 참고 표시용
   alt: 1.0,          // 기준고도 ±1M (채점표)
@@ -587,7 +589,7 @@ const STEPS = [
   { id: 'em1', cat: 'em', type: 'stop', name: '2미터 고도상승', say: '비상조작 및 착륙 실시. 이착륙장 상공에서 2미터 고도 상승하십시오.', call: ['비상조작', '고도상승', '2미터', '이미터'], moving: 1, target: 'H', alt: '+2', head: 0, hold: 1.5, rise: 1 },
   { id: 'em2', cat: 'em', type: 'land', name: '비상 착륙', say: '비상! 좌측 비상착륙장으로 신속하게 착륙한 뒤 시동을 끄십시오.', call: ['비상'], stop: 1, target: 'FL', from: 'H', fromAlt: '+2', path: 'line', moving: 1 },
   { id: 'na0', cat: 'na', type: 'mode', name: '자세모드 전환', say: '정상 접근 및 착륙 실시. 자세모드로 전환하십시오.', call: ['자세모드'] },
-  { id: 'na1', cat: 'na', type: 'takeoff', name: '시동 · 이륙', say: '자세모드 전환 확인 하나 둘 셋 이상 무. 시동, 이륙하여 정지하십시오.', call: ['이륙', '시동'], stop: 1, target: 'FL', atti: 1 },
+  { id: 'na1', cat: 'na', type: 'takeoff', name: '시동 · 이륙', say: '자세모드 전환 확인 하나 둘 셋 이상 무. 시동, 이륙하여 정지하십시오.', call: ['이륙', '시동'], stop: 1, target: 'FL', atti: 1, moving: 1 },
   { id: 'na2', cat: 'na', type: 'stop', name: '정상 접근 위치로', say: '정상 접근 위치로. 이착륙장 상공으로 이동하여 정지하십시오.', call: ['정상접근'], stop: 1, target: 'H', from: 'FL', head: 0, path: 'line', atti: 1, moving: 1 },
   { id: 'na3', cat: 'na', type: 'land', name: '착륙', say: '착륙하십시오.', call: ['착륙'], stop: 1, target: 'H', atti: 1, final: 1, moving: 1 },
 ];
@@ -2697,7 +2699,7 @@ const EX = {
       if (s.cat === 'na' && s.type !== 'mode' && F.mode === 'GPS') this.dedHit('na', 'atti', 'GPS 모드로 비행');
     }
     if (s.type === 'callout') {
-      if (G.t - st.t0 > 45) { this.dedHit(s.cat, 'call', '"이륙 후 기체 점검" 미복창'); this.grade({ items: [{ l: '구호 "이륙 후 기체 점검"', ok: false, v: '45초 내 미확인' }] }); }
+      if (G.t - st.t0 > CHECK_LIMIT()) { this.dedHit(s.cat, 'call', '"이륙 후 기체 점검" 미복창'); this.grade({ items: [{ l: '구호 "이륙 후 기체 점검"', ok: false, v: CHECK_LIMIT() + '초 내 미확인' }] }); }
       return;
     }
     if (s.type === 'mode') { if (F.mode === 'ATTI' && G.t - st.t0 > 1 && (this.calls[s.id] || G.t - st.t0 > 8)) this.onEvent('mode'); return; }
@@ -2771,8 +2773,10 @@ const EX = {
         st.err.altMin = Math.min(st.err.altMin, F.pos.y); st.err.altMax = Math.max(st.err.altMax, F.pos.y);
         if (s.head != null && !s.loop) st.err.head = Math.max(st.err.head, hdgErr(hdg(), s.head));
         if (st.holdT >= (s.hold ?? TOL.hold)) this.gradeStop(s, st);
-      } else if (st.holdT > 1.5) this.gradeStop(s, st);
-      else st.holding = false;
+      } else {   // 5초를 채우기 전에 움직임 → 판정하지 않고 다시 정지해서 5초를 채워야 함(교관 기준 2026-12-20)
+        if (st.holdT > 1) { st.early = (st.early || 0) + 1; toast('정지 5초를 채우지 않았습니다 — 다시 정지하여 5초 유지', 2500); }
+        st.holding = false; st.holdT = 0;
+      }
     }
     // 비상 2M 상승을 건너뛰고 비상착륙장으로 출발(또는 하강) → '고도상승 2M 미실시'로 채점하고 비상 착륙 단계로 넘어감
     if (s.rise && !st.holding && F.airborne && (dh > Math.max(1.5, (st.dh0 ??= dh) + 1.2) || F.pos.y < st.y0 - .6)) return this.gradeStop(s, st);
@@ -2835,6 +2839,7 @@ const EX = {
         items.push({ l: `${k}지점 이탈 ±1M`, ok: okP, v: g.d.toFixed(2) + 'm' }, { l: `${k}지점 스키드`, ok: okH, v: g.h == null ? '-' : g.h.toFixed(0) + '° / ' + g.want + '°' });
       }
       if (s.path === 'line') items.push({ l: s.ang ? '각도 유지(대각선 ±1m)' : '코스', ok: s.ang ? st.path.alt <= TOL.angTol : st.path.lat <= TOL.pathLat, info: !s.ang && !['tri', 'em'].includes(s.cat) ? 1 : 0, v: s.ang ? '±' + st.path.alt.toFixed(2) + 'm' : st.path.lat.toFixed(2) + 'm' });
+      if (st.early) items.push({ l: '정지 5초 유지', ok: false, info: 1, v: '5초 전에 움직임 ' + st.early + '회' });
       if (s.moving) items.push({ l: '기동간 정지', ok: st.stops === 0, info: SHEET_BY[s.cat].items.some(x => x[0] === 'stop') ? 0 : 1, v: st.stops ? st.stops + '회' : (st.hes ? '머뭇 ' + st.hes + '회' : '없음') });
       items.push({ l: '정지 5초', ok: st.holdT >= (s.hold ?? TOL.hold) - .05, info: 1, v: st.holdT.toFixed(1) + '초' });
     }
@@ -3131,7 +3136,7 @@ function renderFlow() {
   let html = head;
   if (s.type === 'callout') {
     const all = CHK_ITEMS.every(k => FLOW.chk[k]);
-    if (isExam()) html += `<div class="fr cur"><span class="n">🎤</span><span class="t">구호 "이륙 후 기체 점검. 전, 후, 좌, 우, 좌측면, 우측면 이상 무"<small>모의시험: 음성 구호만 인정 (45초 안)</small></span></div>`;
+    if (isExam()) html += `<div class="fr cur"><span class="n">🎤</span><span class="t">구호 "이륙 후 기체 점검. 전, 후, 좌, 우, 좌측면, 우측면 이상 무"<small>모의시험: 음성 구호만 인정 (${CHECK_LIMIT()}초 안)</small></span></div>`;
     else html += `<div class="fdesc" style="font-size:13px;color:var(--dim)">기체를 보면서 각 방향을 확인하고 누르세요. 다 확인하면 "이상 무".</div>
       <div class="chk">${CHK_ITEMS.map(k => `<button class="${FLOW.chk[k] ? 'on' : ''}" data-a="chk" data-k="${k}">${FLOW.chk[k] ? '✓ ' : ''}${k}</button>`).join('')}</div>
       <div class="fr ${all ? 'cur' : 'wait'}"><span class="n">✓</span><span class="t">이륙 후 기체 점검 이상 무</span><button class="pri" ${all ? '' : 'disabled'} data-a="chkDone">이상 무</button></div>`;
