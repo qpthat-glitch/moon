@@ -121,4 +121,7 @@ await p.evaluate(() => document.querySelector('.dbTabs button[data-tab=score]')?
 await p.screenshot({ path: `${OUT}/course_${mode}_score.png` });
 await p.evaluate(() => document.querySelector('.dbTabs button[data-tab=seg]')?.click()); await p.waitForTimeout(800);
 await p.screenshot({ path: `${OUT}/course_${mode}_seg.png` });
+await p.evaluate(() => document.querySelector('.dbTabs button[data-tab=score]')?.click()); await p.waitForTimeout(1200);
+console.log('pins:', JSON.stringify(await p.evaluate(() => { const ps = [...document.querySelectorAll('#pins .pin')].filter(e => e.style.display !== 'none'); return { shown: ps.length, mini: ps.filter(e => e.classList.contains('mini')).length }; })));
+await p.screenshot({ path: `${OUT}/course_${mode}_pins.png` });
 console.log('ERR', errs.join('\n') || '없음'); await b.close();

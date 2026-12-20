@@ -84,7 +84,7 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 #preBtns .fq{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0;flex:1 1 100%} #preBtns .fq button{padding:6px 10px;flex:0 0 auto} #preBtns .fq button.on{background:var(--cone);color:#1b1206;border-color:var(--cone)}
 #partList li.fdone{border-color:rgba(67,209,122,.6);color:var(--ok)} #partList li.fbad{border-color:rgba(255,90,90,.6);color:#ff8a8a}
 #prompt{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:5;padding:9px 16px;border-radius:10px;background:var(--glass);border:1px solid var(--line);font-size:14px;max-width:92vw;text-align:center}
-body:has(#flowBox:not(.hidden)) #prompt{left:calc(240px + (100vw - 660px) / 2);max-width:calc(100vw - 690px)}
+
 @media (max-width:900px){body:has(#flowBox:not(.hidden)) #prompt{display:none}}
 #callList li.skip{color:var(--dim);opacity:.75}
 #prompt kbd{font-family:var(--mono);background:rgba(255,255,255,.12);border-radius:5px;padding:1px 6px;font-size:12px}
@@ -189,6 +189,9 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 
 /* ---------- 디브리핑 ---------- */
 #debrief{position:fixed;inset:0;z-index:15;pointer-events:none}
+/* 글자·패널 크기(메뉴 '화면 글자 크기') — 큰 모니터에서 자동 확대 */
+#toolbar,#flowBox,#callBox,#heard,#info,#hudCfg,#pre,#topbar,#prompt,#emAlert,#emPanel,#skipPre,#goP,#pracBox,#toast,#inspPad,#debrief > *,.screen > *,#rules .rbox{zoom:var(--ui,1)}
+
 #debrief > *{pointer-events:auto}
 #dbHead{position:fixed;left:14px;top:14px;padding:12px 16px;border-radius:14px;background:var(--glass2);border:1px solid var(--line)}
 #dbHead .res{font-size:24px;font-weight:800} #dbHead .res.p{color:var(--ok)} #dbHead .res.f{color:var(--bad)}
@@ -239,6 +242,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 .pin i{display:block;width:14px;height:14px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);margin:2px auto 0;border:2px solid #fff}
 .pin.S i{background:var(--ok)} .pin.U i{background:var(--bad)} .pin.F i{background:var(--warn);width:11px;height:11px}
 .pin span{background:rgba(0,0,0,.65);padding:1px 6px;border-radius:6px}
+.pin.mini span{display:none}.pin.mini:hover span{display:inline;position:relative;z-index:2}.pin.mini:hover{z-index:3}
 .legend{font-size:12px;color:var(--dim);display:flex;gap:12px;flex-wrap:wrap}
 .legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:4px}
 @media (max-width:760px){#dbTable{left:14px;right:14px;width:auto;top:auto;bottom:224px;max-height:34vh}#callBox{width:200px}#info{width:180px}}
@@ -282,6 +286,12 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
 #pracBox ul{list-style:none;margin:0 0 10px;padding:0;font-size:13px;line-height:1.7} #pracBox li.no{color:var(--bad,#f87171)} #pracBox li.ded{color:#ffb4a8}
 #pracBox .btns{display:flex;gap:8px;flex-wrap:wrap} #pracBox button{flex:1;min-width:110px;padding:10px 12px;border-radius:10px;border:1px solid var(--line,rgba(255,255,255,.15));background:rgba(255,255,255,.06);color:#fff;font:inherit;cursor:pointer} #pracBox button.pri{background:var(--cone,#ff8a1a);border-color:transparent;color:#111;font-weight:700}
 .sr .pracBtn{margin-left:8px;padding:2px 8px;border-radius:8px;border:1px solid rgba(255,138,26,.6);background:rgba(255,138,26,.12);color:#ffb366;font-size:11.5px;cursor:pointer}
+/* 글자 크기 배율(zoom)과 함께 써도 가운데에 오도록: 좌우 0 + margin auto 방식으로 가운데 정렬 */
+#toast,#prompt,#toolbar{left:0;right:0;margin-inline:auto;width:fit-content;transform:none}
+#emAlert{left:0;right:0;margin-inline:auto;transform:none}
+#pracBox{inset:0;margin:auto;height:fit-content;transform:none}
+body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
+#flowBox{max-height:calc((100vh - 330px * var(--ui,1)) / var(--ui,1))} #rules .rbox{max-height:calc(96vh / var(--ui,1))}
 </style>
 </head>
 <body>
@@ -394,6 +404,7 @@ select{font:inherit;color:var(--ink);background:#1a2427;border:1px solid var(--l
       <div><label class="f" for="mCone">꼬깔 색</label><select id="mCone"><option value="orange">기본 주황</option><option value="neonO">형광 주황</option><option value="neonY">형광 연두</option><option value="neonP">형광 분홍</option></select></div>
       <div><label class="f" for="mTas">꼬깔 수술</label><select id="mTas"><option value="silver">은색 반짝이</option><option value="white">흰색 비닐</option><option value="gold">금색 반짝이</option><option value="red">빨강(기존)</option></select></div>
       <div><label class="f" for="mEmg">교관 돌발상황</label><select id="mEmg"><option value="off">없음</option><option value="manual">교관 수동 (⚠ 버튼 · 숫자키 5~8)</option><option value="random">무작위 자동</option></select></div>
+      <div><label class="f" for="mUi">화면 글자 크기</label><select id="mUi"><option value="auto">자동 (큰 모니터에서 확대)</option><option value="1">보통</option><option value="1.15">크게</option><option value="1.3">더 크게</option><option value="1.5">아주 크게</option></select></div>
       <div class="row2"><div><label class="f" for="mEye">조종자 눈높이</label><select id="mEye"><option value="1.6">1.6 m</option><option value="1.75">1.75 m (기본)</option><option value="1.9">1.9 m</option><option value="2.1">2.1 m (높게)</option></select></div>
         <div><label class="f" for="mFov">시야각(세로)</label><select id="mFov"><option value="55">55° (광각 · 예전 기본)</option><option value="46">46°</option><option value="38">38° (기본 · 사람 눈에 가까움)</option><option value="32">32° (확대)</option><option value="26">26° (많이 확대)</option></select></div></div>
       <div><label class="f" for="mGaze">시선 방식</label><select id="mGaze"><option value="natural">자연 시선 — 눈으로 따라가다 가장자리에서 고개 돌림 (기본)</option><option value="center">기체를 항상 화면 가운데</option><option value="fixed">고개 거의 고정 — 코스 전체를 보고 눈으로만</option></select></div>
@@ -828,6 +839,46 @@ function updateGrass(dt) {
   if (drone && F) { u.uDrone.value.set(F.pos.x, F.pos.y, F.pos.z); const target = F.armed && !F.crashed ? (F.landed ? .35 : 1) * (drone.ac.mass / 27 * .6 + .4) : 0; u.uThrust.value = lerp(u.uThrust.value, target, 1 - Math.exp(-dt * 2.5)); }
 }
 
+/* ---------- 설원·사막 하강풍 비산: 기체 바로 아래는 눈가루(모래)가 사방으로 세게 튀고, 주변은 약하게 날림 ---------- */
+const SPRAY = { N: 2400, pts: null, pos: null, vel: null, life: null, i: 0, acc: 0 };
+function sprayTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.4, 'rgba(236,242,250,.85)'); gr.addColorStop(.7, 'rgba(150,165,185,.45)'); gr.addColorStop(1, 'rgba(150,165,185,0)');   // 흰 바탕에서도 보이게 가장자리를 푸른 회색으로
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+function initSpray() {
+  const N = SPRAY.N, geo = new THREE.BufferGeometry();
+  SPRAY.pos = new Float32Array(N * 3).fill(0); for (let i = 0; i < N; i++) SPRAY.pos[i * 3 + 1] = -50;
+  SPRAY.vel = new Float32Array(N * 3); SPRAY.life = new Float32Array(N);
+  geo.setAttribute('position', new THREE.BufferAttribute(SPRAY.pos, 3));
+  const mat = new THREE.PointsMaterial({ size: .24, map: sprayTex(), transparent: true, depthWrite: false, opacity: .9, color: 0xffffff, sizeAttenuation: true });
+  SPRAY.pts = new THREE.Points(geo, mat); SPRAY.pts.frustumCulled = false; SPRAY.pts.renderOrder = 3; scene.add(SPRAY.pts);
+}
+function updateSpray(dt) {
+  const kind = cfg.bg; const on = kind === 'snow' || kind === 'desert';
+  if (!SPRAY.pts) { if (!on) return; initSpray(); }
+  SPRAY.pts.visible = on; if (!on || !dt) return;
+  SPRAY.pts.material.color.set(kind === 'snow' ? 0xffffff : 0xcbb48c); SPRAY.pts.material.opacity = kind === 'snow' ? .9 : .55;
+  const P = SPRAY.pos, Vv = SPRAY.vel, L = SPRAY.life, N = SPRAY.N;
+  // 생성량: 추력 × 지면효과(낮게 뜰수록 많이). 6m 이상이면 거의 없음
+  const thr = GRASS.uni.uThrust.value, alt = F ? Math.max(F.pos.y, 0) : 99, altK = Math.max(0, 1.15 - alt / 5.5);
+  SPRAY.acc += dt * 900 * thr * altK * altK;
+  while (SPRAY.acc >= 1) { SPRAY.acc--;
+    const i = SPRAY.i = (SPRAY.i + 1) % N, a = Math.random() * 6.283;
+    const core = Math.random() < .6, rc = .6 + alt * .12, rh = 2 + alt * .35;
+    const r = (core ? rc : rh) * Math.sqrt(-2 * Math.log(Math.random() + 1e-6)) * .7, ca = Math.cos(a), sa = Math.sin(a);
+    P[i * 3] = F.pos.x + ca * r; P[i * 3 + 1] = .03; P[i * 3 + 2] = F.pos.z + sa * r;
+    const sp = (core ? 3.2 + Math.random() * 3 : 1 + Math.random() * 1.5) * altK;   // 바로 아래는 세게 바깥으로
+    Vv[i * 3] = ca * sp; Vv[i * 3 + 1] = (core ? .6 + Math.random() * 1.6 : .2 + Math.random() * .6) * altK; Vv[i * 3 + 2] = sa * sp;
+    L[i] = 1.2 + Math.random() * 1.6; }
+  const wx = wind.cur.x, wz = wind.cur.z, drag = Math.exp(-dt * 1.6);
+  for (let i = 0; i < N; i++) { if (L[i] <= 0) continue; L[i] -= dt;
+    if (L[i] <= 0) { P[i * 3 + 1] = -50; continue; }
+    Vv[i * 3] = (Vv[i * 3] - wx) * drag + wx; Vv[i * 3 + 2] = (Vv[i * 3 + 2] - wz) * drag + wz; Vv[i * 3 + 1] = Vv[i * 3 + 1] * drag - .9 * dt;   // 가벼운 눈가루: 천천히 가라앉음
+    P[i * 3] += Vv[i * 3] * dt; P[i * 3 + 1] = Math.max(.02, P[i * 3 + 1] + Vv[i * 3 + 1] * dt); P[i * 3 + 2] += Vv[i * 3 + 2] * dt; }
+  SPRAY.pts.geometry.attributes.position.needsUpdate = true;
+}
+
 /* ---------- 7군단 마크 (칠각형 · 주황/청색 · VII) ---------- */
 function drawEmblem(g, cx, cy, R) {
   const hep = (r) => { g.beginPath(); for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + i / 7 * Math.PI * 2; i ? g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : g.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } g.closePath(); };
@@ -1095,6 +1146,24 @@ function emblemFlagTex() {
   emblemFlagC = new THREE.CanvasTexture(c); emblemFlagC.colorSpace = THREE.SRGBColorSpace; return emblemFlagC;
 }
 const PAD_MATS = [];
+// 설원 바닥 거리감: 차량 바퀴 자국, 조종자 위치↔이착륙장 발자국 길, 눈 사이로 드러난 마른 풀 — 흰 바닥에서 원근·거리 판단 단서
+function snowMarks() {
+  const grp = new THREE.Group();
+  const decal = (w, d, draw, x, z, rot = 0, op = 1, rep = [1, 1]) => { const t = canvasTex(256, 256, draw, rep); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map: t, transparent: true, opacity: op, depthWrite: false }));
+    m.rotation.set(-Math.PI / 2, 0, rot); m.position.set(x, .004, z); m.renderOrder = 1; grp.add(m); };
+  const track = (g, w, h) => { g.clearRect(0, 0, w, h); for (const cx of [w * .3, w * .7]) { g.fillStyle = 'rgba(120,132,148,.55)'; g.fillRect(cx - w * .07, 0, w * .14, h);
+      for (let y = 0; y < h; y += 10) { g.fillStyle = 'rgba(90,100,115,.5)'; g.fillRect(cx - w * .07, y, w * .14, 3); } } };
+  decal(2.4, 110, track, -15, -10, 0, .9, [1, 37]);                 // 왼쪽 펜스 안쪽 순찰로 바퀴 자국(세로)
+  decal(2.4, 60, track, 0, -40, Math.PI / 2, .8, [1, 20]);           // 코스 뒤쪽 가로 바퀴 자국
+  decal(2.4, 40, track, 14, 6, Math.PI / 2 + .25, .7, [1, 13]);     // 오른쪽 비스듬한 자국
+  const steps = (g, w, h) => { g.clearRect(0, 0, w, h); for (let y = 6; y < h; y += 22) for (const s of [-1, 1]) { g.fillStyle = 'rgba(110,122,140,.6)'; g.beginPath(); g.ellipse(w / 2 + s * 18 + (Math.random() - .5) * 8, y + (s > 0 ? 11 : 0), 9, 14, 0, 0, 7); g.fill(); } };
+  decal(1.2, 15, steps, PTS.P[0] + .3, (PTS.P[1] + PTS.H[1]) / 2, .04, .8, [1, 6]);   // 조종자 위치 ↔ 이착륙장 발자국 길
+  decal(1.2, 9, steps, -4, 3.5, 1.1, .6, [1, 4]);
+  // 눈 사이로 드러난 마른 풀 덩어리(작은 점들) — 크기가 일정해서 거리 판단에 도움
+  const tufts = (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${110 + Math.random() * 40},${100 + Math.random() * 30},${70 + Math.random() * 20},${.35 + Math.random() * .4})`; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.2, .8 + Math.random() * 1.4, Math.random() * 3, 0, 7); g.fill(); } };
+  for (let i = 0; i < 18; i++) decal(10, 10, tufts, (Math.random() - .5) * 60, -45 + Math.random() * 70, Math.random() * 6, .75);
+  return grp;
+}
 function buildBackground(kind) {
   PAD_MATS.forEach(m => { m.visible = kind === 'snow'; });
   if (bgGroup) { scene.remove(bgGroup); bgGroup.traverse(o => { o.geometry?.dispose(); }); }
@@ -1115,7 +1184,7 @@ function buildBackground(kind) {
   } else if (kind === 'snow') {
     groundTex = noiseGround('#e8edf2', () => Math.random() < .55 ? [206, 215, 226] : [252, 253, 255], 700, 200);
     skyCols = [0x8a9bb8, 0xe4e9ef, 0xd7dde4]; fog = [0xdde3ea, 180, 1400]; hemiI = 1.5; sunI = 2.3;
-    treeLine(g, kind); chainFence(g); trainingCenter(g);
+    treeLine(g, kind); chainFence(g); trainingCenter(g); g.add(snowMarks());
     g.add(hillRing(260, 1150, (a, t) => Math.pow(t, 1.15) * (55 + fbm(a * 5, t * 2.5) * 80 + Math.sin(a * 3) * 25),
       (h) => C(0x55604f).lerp(C(0xdfe5ec), clamp((h - 25) / 50, 0, 1)).lerp(C(0xffffff), clamp((h - 90) / 60, 0, 1))));
   } else {
@@ -2106,6 +2175,9 @@ let _dt0 = 1 / 60; function dt0() { return _dt0; }
 
 /* ---------- 셀 전압 체커 ---------- */
 const CC = { open: false, conn: 0, t: 0, view: 'all', cell: 0, seen: new Set(), allT: 0, done: false };
+// 잔량(%) → 셀당 전압(V): LiPo 방전 곡선 근사, 만충 4.20V · 공칭 3.70V(약 25%) · 과방전 3.30V(0%) — CELL_RULE과 일치
+const CELL_CURVE = [[0, 3.30], [5, 3.45], [10, 3.55], [15, 3.62], [25, 3.70], [40, 3.76], [50, 3.80], [70, 3.92], [90, 4.08], [100, 4.20]];
+function cellV(pct) { const p = clamp(pct, 0, 100); for (let i = 1; i < CELL_CURVE.length; i++) { const [p1, v1] = CELL_CURVE[i], [p0, v0] = CELL_CURVE[i - 1]; if (p <= p1) return v0 + (v1 - v0) * (p - p0) / (p1 - p0); } return 4.2; }
 // 셀 점검 기준 — 교관 확정(2026-12-19): 만충 4.20V/셀, 공칭 3.70V, 셀 간 편차 0.03V 이상이면 사용 금지, 3.30V 이하 셀은 과방전(사용 금지)
 const CELL_RULE = { full: 4.20, nom: 3.70, badDiff: .03, low: 3.30 };
 function cellVolts() {
@@ -2989,7 +3061,7 @@ const EM = {
     const g = items.every(i => i.ok) ? 'S' : 'U';
     this.results.push({ k: c.k, name: d.n, g, items, t: G.t - EX.startT, t0: c.t0 - EX.startT, pos: F.pos.clone(), si: c.step });
     REC.mark(g === 'S' ? 3 : 4);
-    toast(`<span class="g ${g}">${g}</span><b>돌발상황 · ${d.n}</b><ul>${items.map(i => `<li class="${i.ok ? 'ok' : 'no'}">${i.ok ? '✓' : '✗'} ${i.l} ${i.v}</li>`).join('')}</ul>`, 4200);
+    toast(`<span class="g ${g}">${gTxt(g, 1)}</span><b>돌발상황 · ${d.n}</b><ul>${items.map(i => `<li class="${i.ok ? 'ok' : 'no'}">${i.ok ? '✓' : '✗'} ${i.l} ${i.v}</li>`).join('')}</ul>`, 4200);
     beep(g === 'S' ? 1320 : 300, 0, .12);
     this.end(!!o.crash);
   },
@@ -3015,7 +3087,7 @@ function renderEmPanel() {
   if (!on) $('emPanel').classList.add('hidden');
   $('emPanel').innerHTML = `<h4>교관 돌발상황 <small>(숫자키 5~8)</small></h4>` +
     Object.entries(EMG).map(([k, d], i) => `<button data-k="${k}" ${EM.cur ? 'disabled' : ''}><b>${i + 5}</b> ${d.n}</button>`).join('') +
-    `<p>${EM.cur ? '진행 중: ' + EM.cur.d.n : (EM.results.length ? '대응 기록 ' + EM.results.map(r => `${r.name} <span class="${r.g}">${r.g}</span>`).join(' · ') : '이륙 후 누르면 즉시 발생합니다.')}</p>`;
+    `<p>${EM.cur ? '진행 중: ' + EM.cur.d.n : (EM.results.length ? '대응 기록 ' + EM.results.map(r => `${r.name} <span class="${r.g}">${gTxt(r.g, 1)}</span>`).join(' · ') : '이륙 후 누르면 즉시 발생합니다.')}</p>`;
   $('emPanel').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => EM.start(b.dataset.k));
 }
 
@@ -3090,6 +3162,7 @@ const CALL_TXT = { arm: '시동', takeoff: '이륙', check: '이륙 후 기체 �
   na0: '자세모드 전환', na1: '시동, 이륙', na2: '정상접근 위치로', na3: '착륙' };
 // 구호 인정 규칙(교관 결정 2026-12-19): 연습 모드 = 버튼도 구호로 인정 / 모의시험 = 음성 구호만 인정(버튼·C키는 감점)
 const isExam = () => cfg.run === 'exam';
+const gTxt = (g, em) => g === 'S' ? (em ? '✓ 대응' : '✓ 이상 무') : g === 'U' ? (em ? '✗ 미흡' : '✗ 감점') : g;
 const callNG = c => !!c && !!c.manual && isExam();
 const CHK_ITEMS = ['전', '후', '좌', '우', '좌측면', '우측면'];
 const FLOW = { key: '', chk: {}, askHide: false, min: false };
@@ -3203,7 +3276,7 @@ function renderCalls() {
       const r = EX.results.find(x => x.id === s.id);
       const st = r ? (r.g === 'S' ? 'done' : 'fail') : (i === EX.i ? 'cur' : '');
       const c = s.call ? ` <span style="color:var(--mute)">"${s.call[0]}"</span>` : '';
-      L.push({ t: s.name + c, st, mk: r ? r.g : (i === EX.i ? '▶' : '·') });
+      L.push({ t: s.name + c, st, mk: r ? (r.g === 'S' ? '✓' : '✗') : (i === EX.i ? '▶' : '·') });
     });
   }
   $('callList').innerHTML = L.map(l => `<li class="${l.st}"><span class="m">${l.mk || (l.st === 'done' ? '✓' : l.st === 'fail' ? '✗' : l.st === 'cur' ? '▶' : '·')}</span>${l.t}</li>`).join('');
@@ -3269,7 +3342,7 @@ const HUD_ITEMS = [
   { k: 'hs', n: '수평 속도', v: () => fmtSpd(Math.hypot(F.vel.x, F.vel.z)), big: 1 },
   { k: 'head', n: '기수 방위', v: () => { const h = ((deg(-F.yaw) % 360 + 360) % 360); return h.toFixed(0) + '° ' + ['북', '북동', '동', '남동', '남', '남서', '서', '북서'][Math.round(h / 45) % 8]; } },
   { k: 'bat', n: '배터리 잔량', v: () => { const b = F.bat, c = b < 15 ? 'bad' : b < 30 ? 'warn' : 'ok'; return `<i class="bb"><i class="${c}" style="width:${clamp(b, 0, 100)}%"></i></i><b class="${c}">${b.toFixed(0)}%</b>`; }, big: 1 },
-  { k: 'volt', n: '배터리 전압', v: () => { const c = 3.5 + .7 * clamp(F.bat, 0, 100) / 100 - (F.armed ? .06 : 0); return `${(c * 6).toFixed(1)}V · ${c.toFixed(2)}V/셀`; } },
+  { k: 'volt', n: '배터리 전압', v: () => { const c = cellV(F.bat) - (F.armed && !F.landed ? .06 : 0); return `${(c * 6).toFixed(1)}V · ${c.toFixed(2)}V/셀`; } },
   { k: 'time', n: '비행 시간', v: () => EX.active || EX.results.length ? fmtT(G.t - EX.startT) : '-' },
   { k: 'sats', n: 'GPS 위성', v: () => F.sats + '개' },
   { k: 'home', n: '이착륙장(H)까지', v: () => fmtAlt(Math.hypot(F.pos.x - PTS.H[0], F.pos.z - PTS.H[1])) },
@@ -3310,8 +3383,9 @@ function layoutTop(dt) {
   const box = id => { const e = $(id); if (!e || e.classList.contains('hidden')) return null; const r = e.getBoundingClientRect(); return r.width ? r : null; };
   const L = box('callBox'), R = ['info', 'pre', 'hudCfg'].map(box).filter(Boolean);
   const l = L ? L.right + 12 : 14, r = R.length ? Math.min(...R.map(x => x.left)) - 12 : innerWidth - 14;
-  if (r - l >= 280) Object.assign(tb.style, { left: (l + r) / 2 + 'px', top: '14px', maxWidth: Math.min(760, r - l) + 'px' });
-  else Object.assign(tb.style, { left: '50%', top: Math.round(Math.max(L ? L.bottom : 0, ...R.filter(x => x.left < innerWidth / 2 + 200).map(x => x.bottom), 0) + 10) + 'px', maxWidth: '94vw' });
+  const z = +getComputedStyle(document.documentElement).getPropertyValue('--ui') || 1;   // 글자 크기 배율(zoom): px 값은 배율로 나눠야 화면 위치가 맞음
+  if (r - l >= 280 * z) Object.assign(tb.style, { left: (l + r) / 2 / z + 'px', top: 14 + 'px', maxWidth: Math.min(760, (r - l) / z) + 'px' });
+  else Object.assign(tb.style, { left: '50%', top: Math.round((Math.max(L ? L.bottom : 0, ...R.filter(x => x.left < innerWidth / 2 + 200).map(x => x.bottom), 0) + 10) / z) + 'px', maxWidth: '94vw' });
 }
 function applyHudLook() { $('info').classList.toggle('bigtxt', !!cfg.hudBig); }
 // 비행 중 카메라: 조종자(기본·시험과 동일) / 추적(기체 뒤 3인칭) / 상공(위에서 내려다봄) — 연습 모드 전용, K 키·툴바
@@ -3351,7 +3425,7 @@ function toggleMenu() {
   G.paused = !G.paused; $('menu').classList.toggle('hidden', !G.paused);
   if (G.paused) {
     $('mWindSpd').value = cfg.windSpd; $('mWindV').textContent = cfg.windSpd; $('mWindDir').value = cfg.windDir; $('mWindDV').textContent = cfg.windDir + '°';
-    $('mGust').value = cfg.gust; $('mBg').value = cfg.bg; $('mEmg').value = cfg.emg; $('mTod').value = cfg.tod || 'day'; $('mTas').value = cfg.tassel || 'silver'; $('mCone').value = cfg.cone || 'orange'; $('mWx').value = cfg.wx || 'clear'; $('mEye').value = String(cfg.eyeH || 1.75); $('mFov').value = String(cfg.fov || 38); $('mGaze').value = cfg.gaze || 'natural';
+    $('mGust').value = cfg.gust; $('mBg').value = cfg.bg; $('mEmg').value = cfg.emg; $('mTod').value = cfg.tod || 'day'; $('mTas').value = cfg.tassel || 'silver'; $('mUi').value = cfg.ui || 'auto'; $('mCone').value = cfg.cone || 'orange'; $('mWx').value = cfg.wx || 'clear'; $('mEye').value = String(cfg.eyeH || 1.75); $('mFov').value = String(cfg.fov || 38); $('mGaze').value = cfg.gaze || 'natural';
   }
 }
 $('mResume').onclick = toggleMenu;
@@ -3365,6 +3439,9 @@ $('mWx').onchange = e => { cfg.wx = e.target.value; applyAtmos(); store.set('cfg
 $('mEye').onchange = e => { cfg.eyeH = +e.target.value; store.set('cfg', cfg); if (['walkP', 'flight', 'field'].includes(G.phase) || G.walk.pos.distanceTo(pt('P', G.walk.pos.y)) < 1) G.walk.pos.y = cfg.eyeH; };
 $('mFov').onchange = e => { cfg.fov = +e.target.value; store.set('cfg', cfg); G.fov = cfg.fov; };
 $('mGaze').onchange = e => { cfg.gaze = e.target.value; store.set('cfg', cfg); };
+function applyUiScale() { const v = cfg.ui || 'auto', w = innerWidth, k = v === 'auto' ? (w >= 1600 ? Math.min(1.5, w / 1440) : 1) : +v; document.documentElement.style.setProperty('--ui', k.toFixed(3)); }
+$('mUi').onchange = e => { cfg.ui = e.target.value; store.set('cfg', cfg); applyUiScale(); };
+addEventListener('resize', applyUiScale); applyUiScale();
 $('mEmg').onchange = e => { cfg.emg = e.target.value; store.set('cfg', cfg); if (cfg.emg === 'random' && !EM.plan.length) EM.plan = [{ k: Object.keys(EMG)[Math.floor(Math.random() * 4)], at: G.t - EX.startT + 20 + Math.random() * 30 }]; renderEmPanel(); };
 $('tbEm').onclick = () => { if (cfg.emg === 'manual') { $('emPanel').classList.toggle('hidden'); renderEmPanel(); } else toast('무작위 돌발상황 모드입니다. 메뉴(Esc)에서 교관 수동으로 바꿀 수 있습니다.', 2200); };
 $('mBg').onchange = e => { cfg.bg = e.target.value; buildBackground(cfg.bg); store.set('cfg', cfg); };
@@ -3585,7 +3662,7 @@ function segRow(g) {
   const r = EX.results[g.i], grade = r ? r.g : 'N', tol = segTol(g);
   const miss = r ? r.items.filter(x => !x.ok) : [];
   const flt = EX.faults.filter(f => f.si === g.i);
-  const head = `<div class="h"><span><small class="num">${String(g.i + 1).padStart(2, '0')}</small> ${g.s.name}<button class="pracBtn" data-prac="${g.i}" title="이 구간부터 바로 연습">▶ 연습</button></span><span class="g ${grade}">${grade === 'N' ? '중단' : grade}</span></div>`;
+  const head = `<div class="h"><span><small class="num">${String(g.i + 1).padStart(2, '0')}</small> ${g.s.name}<button class="pracBtn" data-prac="${g.i}" title="이 구간부터 바로 연습">▶ 연습</button></span><span class="g ${grade}">${grade === 'N' ? '중단' : gTxt(grade)}</span></div>`;
   let body = '';
   if (!SEG_STATIC[g.s.type] && g.n) {
     const bar = (lbl, v, t, txt) => { const k = v / t, lv = k > 1 ? 'b' : k > .7 ? 'w' : 'o';
@@ -3607,7 +3684,7 @@ function renderSegTable() {
     + `<div><small>최대 좌우 이탈</small><b class="num">${worst ? worst.maxLat.toFixed(2) : '-'}<i>m</i></b><em>${worst ? worst.s.name : ''}</em></div>`
     + `<div><small>평균 좌우 이탈</small><b class="num">${fl.length ? (fl.reduce((a, g) => a + g.sumLat / g.n, 0) / fl.length).toFixed(2) : '-'}<i>m</i></b></div></div>`;
   h += '<p class="segHint">구간을 누르면 그 구간만 재생합니다. 청록 반투명 기체 = 정답 고스트(기준 속도로 정답 경로 비행), 노랑·빨강 선 = 정답 경로에서 벗어난 거리.</p>';
-  h += segs.map(g => segRow(g) + EM.results.filter(r => r.si === g.i).map(r => `<div class="sr em" data-t="${r.t0}"><div class="h"><span>⚠ 돌발상황 · ${r.name}</span><span class="g ${r.g}">${r.g}</span></div><div class="it">${r.items.map(x => `<span class="${x.ok ? '' : 'no'}">${x.ok ? '✓' : '✗'} ${x.l} ${x.v}</span>`).join(' · ')}</div></div>`).join('')).join('');
+  h += segs.map(g => segRow(g) + EM.results.filter(r => r.si === g.i).map(r => `<div class="sr em" data-t="${r.t0}"><div class="h"><span>⚠ 돌발상황 · ${r.name}</span><span class="g ${r.g}">${gTxt(r.g, 1)}</span></div><div class="it">${r.items.map(x => `<span class="${x.ok ? '' : 'no'}">${x.ok ? '✓' : '✗'} ${x.l} ${x.v}</span>`).join(' · ')}</div></div>`).join('')).join('');
   const miss = STEPS.slice(segs.length);
   if (miss.length) h += miss.map(s => `<div class="sr st"><div class="h"><span>${s.name}</span><span class="g U">미실시</span></div></div>`).join('');
   return h;
@@ -3654,7 +3731,7 @@ function renderScoreTable(tabs) {
   h += '<h4>단계별 기록</h4>' + EX.results.map(row).join('');
   const miss = STEPS.slice(EX.results.length);
   if (miss.length) h += miss.map(s => `<div class="sr"><div class="h"><span>${s.name}</span><span class="g U">미실시</span></div></div>`).join('');
-  if (EM.results.length) h += '<h4>돌발상황 대응 (훈련용 · 점수 미포함)</h4>' + EM.results.map(r => `<div class="sr" data-t="${r.t0 + 2}"><div class="h"><span>⚠ ${r.name}</span><span class="g ${r.g}">${r.g}</span></div><div class="it">${r.items.map(x => `<span class="${x.ok ? '' : 'no'}">${x.ok ? '✓' : '✗'} ${x.l} ${x.v}</span>`).join(' · ')}</div></div>`).join('');
+  if (EM.results.length) h += '<h4>돌발상황 대응 (훈련용 · 점수 미포함)</h4>' + EM.results.map(r => `<div class="sr" data-t="${r.t0 + 2}"><div class="h"><span>⚠ ${r.name}</span><span class="g ${r.g}">${gTxt(r.g, 1)}</span></div><div class="it">${r.items.map(x => `<span class="${x.ok ? '' : 'no'}">${x.ok ? '✓' : '✗'} ${x.l} ${x.v}</span>`).join(' · ')}</div></div>`).join('');
   $('dbTable').innerHTML = h;
   $('dbTable').querySelectorAll('.sr').forEach(el => el.onclick = () => {
     if (el.dataset.t) seekDb(+el.dataset.t - 2);
@@ -3665,13 +3742,13 @@ function renderScoreTable(tabs) {
 const pinEls = [];
 function makePins() {
   $('pins').innerHTML = ''; pinEls.length = 0;
-  EX.results.forEach((r, si) => { if (!r.target && r.g === 'S') return; const el = document.createElement('div'); el.className = 'pin ' + r.g; el.innerHTML = `<span>${r.name} ${r.g}</span><i></i>`;
-    el.onclick = () => { seekDb(r.t - 4); toast(`<span class="g ${r.g}">${r.g}</span><b>${r.name}</b><ul>${r.items.map(i => `<li class="${i.ok ? 'ok' : 'no'}">${i.ok ? '✓' : '✗'} ${i.l} ${i.v}</li>`).join('')}</ul>`, 5000); };
+  EX.results.forEach((r, si) => { if (!r.target && r.g === 'S') return; const el = document.createElement('div'); el.className = 'pin ' + r.g; el.innerHTML = `<span>${r.name} ${r.g === 'S' ? '✓' : '✗'}</span><i></i>`;
+    el.onclick = () => { seekDb(r.t - 4); toast(`<span class="g ${r.g}">${gTxt(r.g)}</span><b>${r.name}</b><ul>${r.items.map(i => `<li class="${i.ok ? 'ok' : 'no'}">${i.ok ? '✓' : '✗'} ${i.l} ${i.v}</li>`).join('')}</ul>`, 5000); };
     $('pins').appendChild(el); pinEls.push({ el, p: r.pos.clone(), si }); });
   EX.faults.forEach(f => { const el = document.createElement('div'); el.className = 'pin F'; el.innerHTML = `<span>${f.text.split(':').pop().trim()}</span><i></i>`;
     el.onclick = () => { seekDb(f.t - 2); toast(`<b>${f.text}</b><br>${fmtT(f.t)} 지점`, 3000); }; $('pins').appendChild(el); pinEls.push({ el, p: f.pos.clone(), si: f.si }); });
-  EM.results.forEach(r => { const el = document.createElement('div'); el.className = 'pin ' + r.g; el.innerHTML = `<span>⚠ ${r.name} ${r.g}</span><i></i>`;
-    el.onclick = () => { seekDb(r.t0 - 1); toast(`<span class="g ${r.g}">${r.g}</span><b>돌발상황 · ${r.name}</b><ul>${r.items.map(i => `<li class="${i.ok ? 'ok' : 'no'}">${i.ok ? '✓' : '✗'} ${i.l} ${i.v}</li>`).join('')}</ul>`, 5000); };
+  EM.results.forEach(r => { const el = document.createElement('div'); el.className = 'pin ' + r.g; el.innerHTML = `<span>⚠ ${r.name} ${r.g === 'S' ? '✓' : '✗'}</span><i></i>`;
+    el.onclick = () => { seekDb(r.t0 - 1); toast(`<span class="g ${r.g}">${gTxt(r.g, 1)}</span><b>돌발상황 · ${r.name}</b><ul>${r.items.map(i => `<li class="${i.ok ? 'ok' : 'no'}">${i.ok ? '✓' : '✗'} ${i.l} ${i.v}</li>`).join('')}</ul>`, 5000); };
     $('pins').appendChild(el); pinEls.push({ el, p: r.pos.clone(), si: r.si }); });
   // 구간별 최대 이탈 지점 (허용오차 초과만)
   IDEAL.segs.forEach(g => {
@@ -3682,11 +3759,21 @@ function makePins() {
     if (g.pLat && g.maxLat > tol.lat) mk(g.pLat, `↔ ${g.maxLat.toFixed(1)}m`);
     if (g.pAlt && Math.abs(g.maxAlt) > tol.alt) mk(g.pAlt, `↕ ${g.maxAlt > 0 ? '+' : '−'}${Math.abs(g.maxAlt).toFixed(1)}m`);
   });
+  // 겹침 정리 우선순위: 감점(F) → 불합격·돌발(U) → 이탈(D) → 통과(S). 앞선 이름표와 겹치면 점만 남기고, 마우스를 올리면 보임
+  const PR = { F: 0, U: 1, D: 2, S: 3 };
+  pinEls.forEach(pe => { pe.pr = PR[pe.el.classList[1]] ?? 2; pe.w = pe.el.querySelector('span').textContent.length * 7 + 16; });
+  pinEls.sort((a, b) => a.pr - b.pr);
 }
 function updatePins(cam) {
   const p = new V3();
-  for (const { el, p: wp, dev, si } of pinEls) { p.copy(wp).project(cam); const vis = (!dev || DB.showDev) && (DB.seg < 0 || si === DB.seg) && p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05;
-    el.style.display = vis ? 'block' : 'none'; if (vis) { el.style.left = (p.x + 1) / 2 * innerWidth + 'px'; el.style.top = (1 - p.y) / 2 * innerHeight + 'px'; } }
+  const placed = [];
+  for (const pe of pinEls) { const { el, p: wp, dev, si } = pe; p.copy(wp).project(cam); const vis = (!dev || DB.showDev) && (DB.seg < 0 || si === DB.seg) && p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05;
+    el.style.display = vis ? 'block' : 'none'; if (!vis) continue;
+    const x = (p.x + 1) / 2 * innerWidth, y = (1 - p.y) / 2 * innerHeight; el.style.left = x + 'px'; el.style.top = y + 'px';
+    // 이름표 사각형(핀 위쪽, 가운데 정렬)이 이미 놓인 것과 겹치면 점만 표시
+    const r = { l: x - pe.w / 2, r: x + pe.w / 2, t: y - 40, b: y - 18 };
+    const hit = placed.some(q => r.l < q.r && r.r > q.l && r.t < q.b && r.b > q.t);
+    el.classList.toggle('mini', hit); if (!hit) placed.push(r); }
 }
 function drawAltGraph() {
   const cv = $('altGraph'), r = cv.getBoundingClientRect(); cv.width = r.width * devicePixelRatio; cv.height = r.height * devicePixelRatio;
@@ -4496,7 +4583,7 @@ function frame() {
   if (G.phase !== 'flight' && drone) { placeDrone(); spinProps(0, dt); motorSound(0); }
   updateTx(dt); updateStatusLed();
   if (windsock) updateWindsock(G.t);
-  updateGrass(G.paused ? 0 : dt); updateRain(G.paused ? 0 : dt);
+  updateGrass(G.paused ? 0 : dt); updateRain(G.paused ? 0 : dt); updateSpray(G.paused ? 0 : dt);
   if (G.phase !== 'flight') { wind.t += dt; wind.cur.copy(wind.base); }
   sky.position.copy(camera.position);
   renderer.render(scene, cam);
@@ -4508,7 +4595,7 @@ buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { startPreflight, fieldTruth, heardField, skipPreflight, showRules, windCompass, fenceCollide, FLOW, renderFlow, flowCall, flowStop, flowBase, flowCheckDone, cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
+window.SKY = { SPRAY, startPreflight, fieldTruth, heardField, skipPreflight, showRules, windCompass, fenceCollide, FLOW, renderFlow, flowCall, flowStop, flowBase, flowCheckDone, cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
   // 테스트용: 배터리 장착(애니메이션 생략) / 조종기 ON 까지 건너뛰고 기체점검으로
   startSegPractice, PRAC, segStartPose,
   skipMount: () => { if (G.phase === 'battery') { batAnim = null; batteryMounted(); } },
