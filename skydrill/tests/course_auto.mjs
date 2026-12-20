@@ -7,7 +7,7 @@ const mode = process.argv[2] || 'good';
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.setDefaultTimeout(300000);
 const CIR = process.env.CIR || 'cw';
-await p.addInitScript((c) => localStorage.setItem('skydrill.cfg', JSON.stringify({ rules: false, gfx: 'low', windSpd: 1, gust: 0, run: 'practice', baseAlt: 3, baseAsk: false, emg: 'off', cirDir: c })), CIR);
+await p.addInitScript((c) => localStorage.setItem('skydrill.cfg', JSON.stringify({ rules: false, gfx: 'low', windSpd: 1, gust: 0, run: c.run, baseAlt: 3, baseAsk: false, emg: 'off', cirDir: c.cir })), { cir: CIR, run: process.env.RUN || 'practice' });
 const errs = []; p.on('pageerror', e => errs.push(e.message));
 await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(4000);
 await p.fill('#inName', '오토'); for (let i = 0; i < 5; i++) { await p.click('#wizNext'); await p.waitForTimeout(300); }
@@ -92,12 +92,20 @@ const r = await p.evaluate(([mode, SIDE, START]) => {
       if (s.id === 'hv2' && u > 1 && u < 2.6) stick.yaw = -1;
       if (s.id === 'cir0' && u > 1 && F.pos.z > 5 && !said.safe) { stick.pit = -.6; if (F.pos.z > 9.2) said.safe = 1; }
     }
+    if (mode === 'edge') {   // 2026-12-20 규칙 검증: 정지 5초 전에 움직임(hv1), ATTI 이륙 중 2.6초 멈춤(na1), 자세모드 미리 전환(na0 전)
+      const st = EX.st;
+      if (s.id === 'hv1' && st.holding && st.holdT > 2 && !said.early) { said.early = T; log.push('EARLY'); }
+      if (said.early && s.id === 'hv1' && T - said.early < .9) { stick.pit = .7; }
+      if (s.id === 'em2' && EX.cur()?.id === 'em2' && F.landed && F.armed && EX.st.td && F.mode !== 'ATTI' && !said.preA) { said.preA = 1; SKY.toggleMode(); log.push('PRE-ATTI'); }
+      if (s.id === 'na1' && F.armed && F.pos.y > 1 && !said.na1p) { said.na1p = T; log.push('NA1-PAUSE'); }
+      if (said.na1p && s.id === 'na1' && T - said.na1p < 2.6) { stick.pit = stick.rol = stick.thr = 0; F.vel.set(0, 0, 0); }
+    }
     SKY.physicsStep(dt); EX.update(dt); SKY.REC.tick(dt); G.t += dt; T += dt;
   }
   const SC = EX.score();
   return { faults: EX.faults.filter(f => !f.ded).map(f => f.text).slice(0, 6), side: EX.fSide, cir: EX.cirDir, T: T.toFixed(0), crashed: F.crashed, active: EX.active, total: SC.total, pass: SC.pass,
     cats: SC.cats.map(c => `${c.n} ${c.got}/${c.pts}${c.complete ? '' : '(미완)'} ` + c.items.filter(x => x.hit).map(x => `[−${x.p} ${x.n}: ${x.hit.v || ''}]`).join(' ')),
-    res: EX.results.map(r => `${r.id}:${r.g}`).join(' '), log: log.join(' | ') };
+    res: EX.results.map(r => `${r.id}:${r.g}`).join(' '), hv1: JSON.stringify((EX.results.find(r => r.id === 'hv1')?.items || []).filter(x => /5초|정지/.test(x.l)).map(x => x.l + '=' + x.v)), log: log.join(' | ') };
 }, [mode, SIDE, START]);
 console.log(JSON.stringify(r, null, 1));
 const OUT = process.env.OUT || '.';

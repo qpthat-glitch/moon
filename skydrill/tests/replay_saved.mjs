@@ -50,7 +50,8 @@ const info = await p.evaluate(() => {
 });
 
 console.log('synth', JSON.stringify(info));
-await p.waitForTimeout(2000);
+// 리플레이가 IndexedDB에 실제로 저장될 때까지 기다린 뒤 새로고침(느린 렌더 환경에서 2초로는 부족)
+await p.waitForFunction(() => new Promise(res => { const r = indexedDB.open('skydrill', 1); r.onsuccess = () => { const q = r.result.transaction('replays').objectStore('replays').count(); q.onsuccess = () => res(q.result > 0); }; r.onerror = () => res(false); }), null, { timeout: 60000, polling: 500 });
 // 새로고침 → 분석 리포트 → 다시보기
 await p.reload(); await p.waitForTimeout(4000);
 await p.fill('#inName', '저장테스트'); await p.click('#btnCoach'); await p.waitForTimeout(1500);
