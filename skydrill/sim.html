@@ -1164,6 +1164,33 @@ function snowMarks() {
   for (let i = 0; i < 18; i++) decal(10, 10, tufts, (Math.random() - .5) * 60, -45 + Math.random() * 70, Math.random() * 6, .75);
   return grp;
 }
+// 설원 하강풍 자국: 눈 덮인 잔디 위로 기체가 지나가면 눈이 조금씩 날려 그 자리에 잔디가 살짝 드러남
+// 코스 주변 50×50m를 512px 마스크(약 10cm/px)로 덮고, 하강풍이 닿은 곳에 점을 찍어 아래 잔디 판의 투명도를 연다
+const MELT = { S: 50, cx: 0, cz: 5, N: 512, cv: null, g: null, tex: null, mesh: null, acc: 0, dirty: 0 };
+function snowMelt() {
+  const c = MELT.cv = document.createElement('canvas'); c.width = c.height = MELT.N; const g = MELT.g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, MELT.N, MELT.N);
+  for (let i = 0; i < 2600; i++) { const x = Math.random() * MELT.N, y = Math.random() * MELT.N, e = Math.min(1, Math.min(x, y, MELT.N - x, MELT.N - y) / 70);   // 판 가장자리로 갈수록 옅게(네모 경계가 안 보이게)
+    g.fillStyle = `rgba(255,255,255,${(.08 + Math.random() * .22) * e})`; g.fillRect(x, y, 1 + Math.random() * 2, 1 + Math.random() * 2); }   // 원래도 군데군데 잔디 끝이 비침
+  MELT.tex = new THREE.CanvasTexture(c);
+  const grass = lawnTex(['#58703a', '#4a6230', '#66803f', '#7a8c4a', '#3d5228', '#8a9358'], .3); grass.repeat.set(MELT.S / 4, MELT.S / 4);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(MELT.S, MELT.S), new THREE.MeshStandardMaterial({ map: grass, alphaMap: MELT.tex, transparent: true, opacity: .8, depthWrite: false, roughness: .95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  m.rotation.x = -Math.PI / 2; m.position.set(MELT.cx, .003, MELT.cz); m.renderOrder = 1; MELT.mesh = m; MELT.acc = 0; return m;
+}
+function updateMelt(dt) {
+  if (!MELT.mesh || cfg.bg !== 'snow' || !dt || !F) return;
+  const alt = Math.max(F.pos.y, 0), k = GRASS.uni.uThrust.value * Math.max(0, 1.2 - alt / 6);
+  if (k < .05) return;
+  const N = MELT.N, px = (F.pos.x - MELT.cx + MELT.S / 2) / MELT.S * N, pz = (F.pos.z - MELT.cz + MELT.S / 2) / MELT.S * N;
+  if (px < -40 || pz < -40 || px > N + 40 || pz > N + 40) return;
+  const rc = (.55 + alt * .1) / MELT.S * N, g = MELT.g;   // 바로 아래(로터 코어)만 드러남
+  MELT.acc += dt * 55 * k;
+  while (MELT.acc >= 1) { MELT.acc--;
+    const a = Math.random() * 6.283, r = rc * Math.sqrt(-2 * Math.log(Math.random() + 1e-6)) * .8;
+    g.fillStyle = `rgba(255,255,255,${.1 + Math.random() * .14})`; g.beginPath();
+    g.ellipse(px + Math.cos(a) * r, pz + Math.sin(a) * r, 1.5 + Math.random() * 3.5, 1 + Math.random() * 2.5, Math.random() * 3, 0, 7); g.fill(); }
+  if ((MELT.dirty += dt) > .12) { MELT.dirty = 0; MELT.tex.needsUpdate = true; }
+}
 function buildBackground(kind) {
   PAD_MATS.forEach(m => { m.visible = kind === 'snow'; });
   if (bgGroup) { scene.remove(bgGroup); bgGroup.traverse(o => { o.geometry?.dispose(); }); }
@@ -1184,7 +1211,7 @@ function buildBackground(kind) {
   } else if (kind === 'snow') {
     groundTex = noiseGround('#e8edf2', () => Math.random() < .55 ? [206, 215, 226] : [252, 253, 255], 700, 200);
     skyCols = [0x8a9bb8, 0xe4e9ef, 0xd7dde4]; fog = [0xdde3ea, 180, 1400]; hemiI = 1.5; sunI = 2.3;
-    treeLine(g, kind); chainFence(g); trainingCenter(g); g.add(snowMarks());
+    treeLine(g, kind); chainFence(g); trainingCenter(g); g.add(snowMarks()); g.add(snowMelt());
     g.add(hillRing(260, 1150, (a, t) => Math.pow(t, 1.15) * (55 + fbm(a * 5, t * 2.5) * 80 + Math.sin(a * 3) * 25),
       (h) => C(0x55604f).lerp(C(0xdfe5ec), clamp((h - 25) / 50, 0, 1)).lerp(C(0xffffff), clamp((h - 90) / 60, 0, 1))));
   } else {
@@ -4583,7 +4610,7 @@ function frame() {
   if (G.phase !== 'flight' && drone) { placeDrone(); spinProps(0, dt); motorSound(0); }
   updateTx(dt); updateStatusLed();
   if (windsock) updateWindsock(G.t);
-  updateGrass(G.paused ? 0 : dt); updateRain(G.paused ? 0 : dt); updateSpray(G.paused ? 0 : dt);
+  updateGrass(G.paused ? 0 : dt); updateRain(G.paused ? 0 : dt); updateSpray(G.paused ? 0 : dt); updateMelt(G.paused ? 0 : dt);
   if (G.phase !== 'flight') { wind.t += dt; wind.cur.copy(wind.base); }
   sky.position.copy(camera.position);
   renderer.render(scene, cam);
@@ -4595,7 +4622,7 @@ buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { SPRAY, startPreflight, fieldTruth, heardField, skipPreflight, showRules, windCompass, fenceCollide, FLOW, renderFlow, flowCall, flowStop, flowBase, flowCheckDone, cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
+window.SKY = { SPRAY, MELT, startPreflight, fieldTruth, heardField, skipPreflight, showRules, windCompass, fenceCollide, FLOW, renderFlow, flowCall, flowStop, flowBase, flowCheckDone, cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
   // 테스트용: 배터리 장착(애니메이션 생략) / 조종기 ON 까지 건너뛰고 기체점검으로
   startSegPractice, PRAC, segStartPose,
   skipMount: () => { if (G.phase === 'battery') { batAnim = null; batteryMounted(); } },
