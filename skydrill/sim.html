@@ -2769,7 +2769,12 @@ const EX = {
     if ((s.type === 'arm' || (s.type === 'takeoff' && s.atti)) && n.includes('시동') && !F.armed && F.landed && G.pre?.power) { toast('구호 "시동" → 시동 거는 중…', 900); setTimeout(() => { if (!F.armed && F.landed) toggleArm(); }, 700); }
     // "정지" 구호: 목표 근처에서(행동 구호와 같은 말 속 '정지'는 제외 — 예: 공중정지비행)
     if (s.stop && n.includes('정지') && !(isStart && s.call.some(c => norm(c).includes('정지')))) {
-      if (st.near || st.holding || st.td) { if (!this.calls[s.id + '#stop']) { this.calls[s.id + '#stop'] = { ok: true, t: G.t }; beep(1500, 0, .05); toast('구호 확인: "<b>정지</b>"', 1000); }
+      // 교관 기준(2026-12-20): 교육생이 "여기다" 하고 정지하면 목표에 못 미쳐도 그 자리에서 5초 정지 후 채점하고 다음으로 진행 — 위치 오차·지점 미통과는 감점/기록으로 남김
+      if (!(st.near || st.holding || st.td) && s.type === 'stop' && F.airborne && st.moved && !st.selfStop) {
+        st.selfStop = true; const tp = pt(s.target), d = Math.hypot(F.pos.x - tp.x, F.pos.z - tp.z);
+        if (!this.calls[s.id + '#stop']) this.calls[s.id + '#stop'] = { ok: true, t: G.t };
+        beep(1500, 0, .05); toast(`구호 확인: "<b>정지</b>" — 이 위치에서 5초 정지 후 채점합니다<br><small>목표(${PT_NAME[s.target] || s.target})까지 ${d.toFixed(1)}m</small>`, 2200);
+      } else if (st.near || st.holding || st.td) { if (!this.calls[s.id + '#stop']) { this.calls[s.id + '#stop'] = { ok: true, t: G.t }; beep(1500, 0, .05); toast('구호 확인: "<b>정지</b>"', 1000); }
         if (s.type === 'land' && st.td && F.armed && F.landed) setTimeout(() => { if (F.armed && F.landed) toggleArm(); }, 700); }
     }
     if (s.type === 'mode' && isStart && F.mode === 'GPS' && !hasModeSw() && cfg.run === 'practice') setTimeout(() => { if (F.mode === 'GPS' && this.cur()?.type === 'mode') toggleMode(); }, 600);
@@ -2890,7 +2895,7 @@ const EX = {
     }
     if (s.type === 'takeoff' && !F.airborne) return;
     if (s.id === 'takeoff' && this.askBase && !this._baseSet) return;      // 기준고도 확인 창에서 확정할 때까지 대기
-    if (!st.holding && near && st.stillT >= .5 && (!s.stop || this.calls[s.id + '#stop'] || st.stillT >= 3)) { st.holding = true; st.holdT = 0; st.err = { pos: 0, alt: 0, head: 0, altMin: 99, altMax: 0 }; beep(980, 0, .05); }
+    if (!st.holding && (near || (st.selfStop && F.airborne)) && st.stillT >= .5 && (!s.stop || this.calls[s.id + '#stop'] || st.stillT >= 3)) { st.holding = true; st.holdT = 0; st.err = { pos: 0, alt: 0, head: 0, altMin: 99, altMax: 0 }; beep(980, 0, .05); }
     if (st.holding) {
       if (hs < .7 && vs < .7) {
         st.holdT += dt;
@@ -3214,7 +3219,7 @@ function flowCall() { const s = EX.cur(); if (!s?.call || EX.calls[s.id]) return
 const hasModeSw = () => !!(pad && cal && cal.id === pad.id && cal.modeSw);
 function flowStop() {
   const s = EX.cur(), st = EX.st; if (!s || !st) return;
-  if (!(st.near || st.holding || st.td)) { const tp = pt(s.target); toast(`아직 목표에 도착하지 않았습니다 — 남은 거리 ${Math.hypot(F.pos.x - tp.x, F.pos.z - tp.z).toFixed(1)}m`, 1500); return; }
+  if (!(st.near || st.holding || st.td) && !(s.type === 'stop' && F.airborne && st.moved)) { const tp = pt(s.target); toast(`먼저 목표 쪽으로 이동하십시오 — 남은 거리 ${Math.hypot(F.pos.x - tp.x, F.pos.z - tp.z).toFixed(1)}m`, 1500); return; }
   EX.heard('정지'); const c = EX.calls[s.id + '#stop']; if (c && c.t === G.t) c.manual = true;
 }
 function flowBase(ok) {
@@ -3246,7 +3251,7 @@ function flowState(s, st) {
   }
   const act = isTO ? (s.id === 'takeoff' && EX.askBase && !EX._baseSet ? '이륙 → 3~5m에서 정지(기준고도 확인 창)' : `이륙 → 기준고도 ${(+EX.baseAlt).toFixed(1)}m에서 정지`)
     : s.rise ? '2m 상승' : s.turn ? `기수 ${s.turn > 0 ? '좌측' : '우측'}으로 ${Math.abs(s.turn)}° 회전` : s.loop ? '원을 그리며 이착륙장까지 이동' : '목표 위치로 이동';
-  R.push({ t: act, sub: live, ok: st.near || st.holding });
+  R.push({ t: act, sub: st.selfStop && !st.near ? `교육생 판단 정지 — 이 위치에서 채점 (${live})` : live, ok: st.near || st.holding || st.selfStop });
   if (s.stop) R.push({ t: '구호 "정지"' + (ex ? mic : ''), ok: stopped, btn: stopped || ex ? null : (isTO && s.id === 'takeoff' && EX.askBase && !EX._baseSet) ? null : ['정지', 'stop'] });
   R.push({ t: `${s.hold ?? TOL.hold}초 유지`, pips: 1 });
   return R;
