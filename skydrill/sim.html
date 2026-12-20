@@ -2631,6 +2631,9 @@ function updatePhysics(dt) {
   if (!F.armed) { F.vel.set(0, 0, 0); spinProps(0, dt); motorSound(0); return; }
   F.armT += dt;
   const powered = !(F.cutT >= 0 && G.t > F.cutT);
+  if (F.cutWhy === 'defect' && F.cutT >= 0 && G.t > F.cutT - 15) {   // 불량 배터리: 셀 전압 급강하 경보
+    if (!F.lowWarn) { F.lowWarn = true; toast('<span class="g U">⚠ 배터리 전압 급강하</span>셀 불량 배터리입니다 — 15초 안에 즉시 착륙하십시오.', 5000); }
+    F.bat = Math.max(0, F.bat - dt * 6); if ((G.t * 2 | 0) !== (F._lwB | 0)) { F._lwB = G.t * 2 | 0; if (powered) beep(1400, 0, .12); } }
   F.bat = Math.max(0, F.bat - dt * 100 / 900 * (1 + Math.abs(stick.thr) * .3));
   // 수직: 스로틀 가운데 = 고도유지
   const th = Math.abs(stick.thr) < .1 ? 0 : (stick.thr - Math.sign(stick.thr) * .1) / .9;
@@ -2679,11 +2682,11 @@ function updatePhysics(dt) {
     if (!F.landed) {
       const impact = -F.vel.y;
       F.landed = true; F.pos.y = 0;
-      if (impact > 4 || !powered) { crash('지면 충돌 (하강 속도 ' + impact.toFixed(1) + 'm/s)'); return; }
+      if (impact > 4 || !powered) { crash(!powered && F.cutWhy === 'defect' ? '배터리 불량으로 전원 차단 — 비행 전 셀 점검에서 사용 금지였던 배터리입니다 (셀 편차 0.03V 이상 또는 3.30V 이하)' : !powered ? '전원 차단 — 지면 충돌' : '지면 충돌 (하강 속도 ' + impact.toFixed(1) + 'm/s)'); return; }
       EX.onEvent('touchdown', { impact });
     }
     F.pos.y = 0; F.vel.y = Math.max(0, F.vel.y);
-  } else if (F.pos.y > .05) { if (F.landed) EX.onEvent('liftoff'); F.landed = false; F.airborne = true; }
+  } else if (F.pos.y > .05) { if (F.landed) { EX.onEvent('liftoff'); if (F.cutWhy === 'defect' && F.cutT < 0) F.cutT = G.t + 55; } F.landed = false; F.airborne = true; }
   // 착륙 후 스로틀 내림 2초 → 자동 시동 정지
   if (F.landed && stick.thr < -.8 && F.armT > 3) { F.lowThrT += dt; if (F.lowThrT > 2) { F.armed = false; beep(500); EX.onEvent('disarm'); } } else F.lowThrT = 0;
   // 시각적 기울기
@@ -3109,7 +3112,7 @@ const EM = {
     const c = this.cur; this.cur = null; this.lastEnd = G.t; $('emAlert').classList.add('hidden'); renderEmPanel();
     if (!c) return;
     if (c.k === 'gps') { F.mode = c.prevMode; F.sats = F.satsSave ?? 14; if (!crashed) toast('GPS 신호 복구 — 위성 14개', 1800); }
-    if (c.k === 'battery' && !crashed) { F.bat = Math.max(F.batSave ?? 100, 60); F.cutT = -1; setTimeout(() => toast('교관: 배터리를 교체했습니다. 이어서 진행하십시오.', 2600), 4300); }
+    if (c.k === 'battery' && !crashed) { F.bat = Math.max(F.batSave ?? 100, 60); F.cutT = -1; F.cutWhy = ''; setTimeout(() => toast('교관: 배터리를 교체했습니다. 이어서 진행하십시오.', 2600), 4300); }
     if (c.k === 'motor' && !crashed) setTimeout(() => toast('교관: 모터 이상 해제. 이어서 진행하십시오.', 2600), 4300);
     if (!crashed && EX.active) setTimeout(() => { if (EX.active && !this.cur) EX.enter(); }, c.d.land ? 4500 : 1500);   // 현재 단계를 처음부터 다시
   },
@@ -4401,7 +4404,8 @@ function beginFlight() {
   prompt(pad ? '시동(CSC): 왼쪽 스틱 ↘ + 오른쪽 스틱 ↙ (아래 가운데로 모으기) 또는 <kbd>Space</kbd> · <kbd>G</kbd> GPS/ATTI · <kbd>V</kbd> 마이크 · <kbd>C</kbd> 구호 수동확인' :
     '스로틀 <kbd>W</kbd>/<kbd>S</kbd> · 러더 <kbd>A</kbd>/<kbd>D</kbd> · 엘리베이터 <kbd>↑</kbd>/<kbd>↓</kbd> · 에일러론 <kbd>←</kbd>/<kbd>→</kbd> · 시동 <kbd>Space</kbd> 또는 CSC(<kbd>S</kbd>+<kbd>D</kbd>+<kbd>↓</kbd>+<kbd>←</kbd>) · <kbd>G</kbd> 모드 · <kbd>V</kbd> 마이크', 9000);
   // 놓친 배터리 결함 → 비행 중 전원 차단 (연습 모드)
-  if (drone.defects.battery && !drone.defects.battery.fixed && cfg.run === 'practice') F.cutT = G.t + 70;
+  //   이륙한 뒤 40초에 전압 급강하 경보 → 15초 안에 착륙하지 못하면 전원 차단·추락 (예전: 비행 시작 70초 후 경보 없이 차단)
+  F.cutWhy = drone.defects.battery && !drone.defects.battery.fixed && cfg.run === 'practice' ? 'defect' : ''; F.lowWarn = false;
   EX.start(PRAC.on ? PRAC.i : 0);
 }
 function goSetup() {
