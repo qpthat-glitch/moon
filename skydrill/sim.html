@@ -2629,7 +2629,7 @@ function updatePhysics(dt) {
     F.cscT = csc ? (F.cscT || 0) + dt : 0; if (F.cscT > .5 && !F._cscLock) { F._cscLock = true; toggleArm(); } if (!csc) F._cscLock = false;
   }
   if (!F.armed) { F.vel.set(0, 0, 0); spinProps(0, dt); motorSound(0); return; }
-  F.armT += dt;
+  F.armT += dt; checkByStick(dt);
   const powered = !(F.cutT >= 0 && G.t > F.cutT);
   if (F.cutWhy === 'defect' && F.cutT >= 0 && G.t > F.cutT - 15) {   // 불량 배터리: 셀 전압 급강하 경보
     if (!F.lowWarn) { F.lowWarn = true; toast('<span class="g U">⚠ 배터리 전압 급강하</span>셀 불량 배터리입니다 — 15초 안에 즉시 착륙하십시오.', 5000); }
@@ -3257,14 +3257,14 @@ function renderFlow() {
   if (show === box.classList.contains('hidden')) box.classList.toggle('hidden', !show);
   if (!show) return;
   const key = EX.i + '|' + s.id;
-  if (FLOW.key !== key) { FLOW.key = key; FLOW.chk = {}; FLOW.askHide = false; }
+  if (FLOW.key !== key) { FLOW.key = key; FLOW.chk = {}; FLOW.stT = {}; FLOW.autoT = 0; FLOW.askHide = false; }
   if (FLOW.askHide && !(Math.hypot(F.vel.x, F.vel.z) < .3 && Math.abs(F.vel.y) < .3)) FLOW.askHide = false;
   const head = (PRAC.on && PRAC.back != null ? `<button data-a="back" style="width:100%;margin-bottom:8px">← 채점표로 돌아가기 (연습 그만두기)</button>` : '') + `<button class="fold" data-a="fold"${PRAC.on && PRAC.back != null ? ' style="top:52px"' : ''}>${FLOW.min ? '펼치기' : '접기'}</button><div class="fh"><b>${SHEET_BY[s.cat].n} · ${s.name}</b><span>${EX.i + 1} / ${STEPS.length}</span></div>`;
   let html = head;
   if (s.type === 'callout') {
     const all = CHK_ITEMS.every(k => FLOW.chk[k]);
     if (isExam()) html += `<div class="fr cur"><span class="n">🎤</span><span class="t">구호 "이륙 후 기체 점검. 전, 후, 좌, 우, 좌측면, 우측면 이상 무"<small>모의시험: 음성 구호만 인정 (${CHECK_LIMIT()}초 안)</small></span></div>`;
-    else html += `<div class="fdesc" style="font-size:13px;color:var(--dim)">기체를 보면서 각 방향을 확인하고 누르세요. 다 확인하면 "이상 무".</div>
+    else html += `<div class="fdesc" style="font-size:13px;color:var(--dim)">기체를 보면서 각 방향을 확인하고 누르세요. <b>조종기 스틱을 1/4만 살짝 움직여도</b> 자동 체크됩니다 (엘리베이터 전·후 · 에일러론 좌·우 · 러더 좌측면·우측면). 여섯 개를 조종기로 다 하면 "이상 무"도 자동.</div>
       <div class="chk">${CHK_ITEMS.map(k => `<button class="${FLOW.chk[k] ? 'on' : ''}" data-a="chk" data-k="${k}">${FLOW.chk[k] ? '✓ ' : ''}${k}</button>`).join('')}</div>
       <div class="fr ${all ? 'cur' : 'wait'}"><span class="n">✓</span><span class="t">이륙 후 기체 점검 이상 무</span><button class="pri" ${all ? '' : 'disabled'} data-a="chkDone">이상 무</button></div>`;
   } else {
@@ -3286,11 +3286,23 @@ function renderFlow() {
   box.classList.toggle('min', FLOW.min);
   if (box._h !== html) { box._h = html; box.innerHTML = html; }
 }
-function flowCheckDone() {
+// 이륙 후 기체점검을 조종기로: 스틱을 1/4(25%) 이상 잠깐(0.15초) 움직이면 그 방향 체크 (기체를 크게 움직이지 않아도 됨)
+//   엘리베이터 밀기/당기기 = 전/후 · 에일러론 좌/우 = 좌/우 · 러더 좌/우 = 좌측면/우측면. 여섯 개 다 되면 자동으로 "이상 무"(연습)
+const CHK_STICK = { 전: ['pit', 1], 후: ['pit', -1], 좌: ['rol', -1], 우: ['rol', 1], 좌측면: ['yaw', -1], 우측면: ['yaw', 1] };
+function checkByStick(dt) {
+  const s = EX.cur(); if (!EX.active || !s || s.type !== 'callout' || !F.airborne || isExam() || FLOW.key !== EX.i + '|' + s.id) return;
+  FLOW.stT ??= {};
+  for (const k of CHK_ITEMS) { const [ax, sg] = CHK_STICK[k];
+    if (stick[ax] * sg >= .25) { FLOW.stT[k] = (FLOW.stT[k] || 0) + dt; if (FLOW.stT[k] >= .15 && !FLOW.chk[k]) { FLOW.chk[k] = 'stick'; beep(1100, 0, .06); } }
+    else FLOW.stT[k] = 0; }
+  if (CHK_ITEMS.every(k => FLOW.chk[k]) && !FLOW.autoT) FLOW.autoT = G.t;
+  if (FLOW.autoT && G.t - FLOW.autoT > .8 && CHK_ITEMS.every(k => FLOW.chk[k] === 'stick')) { FLOW.autoT = 0; flowCheckDone('조종기'); }
+}
+function flowCheckDone(by) {
   const s = EX.cur(); if (!s || s.type !== 'callout') return;
   EX.calls[s.id] = { ok: true, t: G.t, manual: true };
   if (isExam()) { EX.dedHit(s.cat, 'call', '"이륙 후 기체 점검" 음성 구호 없음(버튼)'); return EX.grade({ items: [{ l: '구호 "이륙 후 기체 점검"', ok: false, v: '버튼(시험 불인정)' }] }); }
-  EX.grade({ items: [{ l: '이륙 후 기체 점검 (전·후·좌·우·좌측면·우측면)', ok: true, v: '이상 무 (버튼)' }] });
+  EX.grade({ items: [{ l: '이륙 후 기체 점검 (전·후·좌·우·좌측면·우측면)', ok: true, v: by === '조종기' ? '이상 무 (조종기로 확인)' : '이상 무 (버튼)' }] });
 }
 $('flowBox').addEventListener('click', e => {
   const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a;
