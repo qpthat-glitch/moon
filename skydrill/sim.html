@@ -564,7 +564,8 @@ const TOL = {
   alt: 1.0,          // 기준고도 ±1M (채점표)
   baseMin: 3, baseMax: 5,   // 이륙 후 기준고도 확인 창 범위(교관 요청 2026-12-19)
   baseDef: 3,        // 기준고도 기본값(m) — 시험관이 정함(설정에서 변경 cfg.baseAlt)
-  headHv: 10,        // 공중정지 기수 전환 허용(±도) — 초안
+  headHv: 5,         // 공중정지 좌·우측면·기수정렬 정지 각도 허용 ±5° — 교관 확정(2026-12-20)
+  hvPos: 1.0,        // 공중정지 호버링 위치: 중앙 꼬깔 기준 좌우·앞뒤 ±1M — 교관 확정(2026-12-20)
   skid: 5,           // 원주비행 스키드 방향 허용(±도): 270° / 355~5° / 85~95° / 175~185°
   pathLat: 1.0,      // 코스 이탈 ±1M
   gate: 1.0,         // 원주 B·C·D 지점 이탈 ±1M
@@ -584,7 +585,7 @@ const TOL = {
 // 실기시험 평가 점검표(기초 비행 평가표) — 감점 항목은 과제마다 한 번만 감점(체크박스)
 const SHEET = [
   { k: 'to', n: '이륙비행', pts: 5, items: [['stick', '과도한 스틱조작', 1], ['pad', '착륙장 이탈', 1], ['call', '조작구호 미복창', 1], ['alt', '기준고도 ±1M', 1], ['safe', '안전거리 미준수', 1]] },
-  { k: 'hv', n: '공중정지비행', pts: 5, items: [['stick', '과도한 스틱조작', 1], ['head', '기수 미전환', 1], ['call', '조작구호 미복창', 1], ['alt', '기준고도 ±1M', 1], ['safe', '안전거리 미준수', 1], ['stop', '기동간 정지', 1]] },   // 기동간 정지: 교관 확정(1점)
+  { k: 'hv', n: '공중정지비행', pts: 5, items: [['stick', '과도한 스틱조작', 1], ['head', '기수 미전환', 1], ['call', '조작구호 미복창', 1], ['alt', '기준고도 ±1M', 1], ['safe', '안전거리 미준수', 1], ['stop', '기동간 정지', 1], ['pos', '호버링 위치 ±1M', 1]] },   // 기동간 정지·호버링 위치: 교관 확정(1점)
   { k: 'tri', n: '삼각비행', pts: 20, items: [['stick', '과도한 스틱조작', 2], ['alt', '기준고도 ±1M', 2], ['course', '코스이탈', 2], ['stop', '기동간 정지', 2], ['upAng', '좌(우)상승 각도 유지', 4], ['peak', '고도상승(10M) ±1M', 2], ['dnAng', '좌(우)하강 각도 유지', 4], ['call', '조작구호 미복창', 2]] },
   { k: 'cir', n: '원주비행', pts: 30, items: [['stick', '과도한 스틱조작', 1], ['alt', '기준고도 ±1M', 2], ['stop', '기동간 정지', 2], ['safe', '안전거리 미준수', 2], ['call', '조작구호 미복창', 2], ['s270', '출발전 스키드 270°', 3],
     ['bPos', 'B지점 이탈 ±1M', 3], ['bHead', 'B지점 스키드 355~5°', 3], ['cPos', 'C지점 이탈 ±1M', 3], ['cHead', 'C지점 스키드 85~95°', 3], ['dPos', 'D지점 이탈 ±1M', 3], ['dHead', 'D지점 스키드 175~185°', 3]] },
@@ -2884,7 +2885,7 @@ const EX = {
     st.peakY = Math.max(st.peakY, F.pos.y);
     // 기동간 정지
     st.stillT = still ? st.stillT + dt : 0;
-    const turnOK = !s.turn || Math.abs(st.turned) >= Math.abs(rad(s.turn)) * .6;
+    const turnOK = !s.turn || (Math.abs(st.turned) >= Math.abs(rad(s.turn)) * .5 && (s.head == null || hdgErr(hdg(), s.head) <= 15));   // 회전 도중(목표 ±15° 밖) 2초 이상 멈춤 = 기동간 정지
     const altNear = s.type === 'takeoff' ? (s.id === 'takeoff' && this.askBase && !this._baseSet ? F.pos.y >= TOL.baseMin - .2 && F.pos.y <= TOL.baseMax + .2 : F.pos.y > 1.5 && Math.abs(F.pos.y - base) < 2.5) : Math.abs(F.pos.y - tAlt) < (s.rise ? 1.2 : 2.5);
     const near = dh < 2.5 && altNear && st.loopDone && F.airborne && turnOK && (!s.rise || F.pos.y - st.y0 > .8);
     st.near = near;
@@ -2899,7 +2900,7 @@ const EX = {
     if (st.holding) {
       if (hs < .7 && vs < .7) {
         st.holdT += dt;
-        st.err.pos = Math.max(st.err.pos, Math.hypot(F.pos.x - tp.x, F.pos.z - tp.z));
+        st.err.pos = Math.max(st.err.pos, Math.hypot(F.pos.x - tp.x, F.pos.z - tp.z)); st.err.ax = Math.max(st.err.ax || 0, Math.abs(F.pos.x - tp.x)); st.err.az = Math.max(st.err.az || 0, Math.abs(F.pos.z - tp.z));
         st.err.alt = Math.max(st.err.alt, Math.abs(F.pos.y - tAlt));
         st.err.altMin = Math.min(st.err.altMin, F.pos.y); st.err.altMax = Math.max(st.err.altMax, F.pos.y);
         if (s.head != null && !s.loop) st.err.head = Math.max(st.err.head, hdgErr(hdg(), s.head));
@@ -2955,7 +2956,11 @@ const EX = {
       items.push({ l: '착륙장 이탈', ok: !(this.ded.to?.pad && this.ded.to.pad.si === this.i), v: st.err.pos.toFixed(2) + 'm' });
       if (s.atti) items.push({ l: 'ATTI', ok: !(this.ded.na?.atti), v: F.mode });
     } else {
-      items.push({ l: '정지 위치(참고)', ok: st.err.pos <= TOL.pos, info: 1, v: st.err.pos.toFixed(2) + 'm' });
+      if (s.cat === 'hv') {   // 호버링 위치: 중앙 꼬깔(A) 기준 좌우·앞뒤 각각 ±1M
+        const ex = st.err.ax || 0, ez = st.err.az || 0, ok = ex <= TOL.hvPos && ez <= TOL.hvPos;
+        if (!ok) this.dedHit('hv', 'pos', `좌우 ${ex.toFixed(1)}m · 앞뒤 ${ez.toFixed(1)}m`);
+        items.push({ l: '호버링 위치 ±1M (좌우·앞뒤)', ok, v: `좌우 ${ex.toFixed(2)}m · 앞뒤 ${ez.toFixed(2)}m` });
+      } else items.push({ l: '정지 위치(참고)', ok: st.err.pos <= TOL.pos, info: 1, v: st.err.pos.toFixed(2) + 'm' });
       if (s.alt === 'peak') { const ok = Math.abs(st.peakY - TOL.triPeak) <= TOL.peakTol && st.err.alt <= TOL.peakTol; if (!ok) this.dedHit('tri', 'peak', `최고 ${st.peakY.toFixed(1)}m`); items.push({ l: '고도상승(10M) ±1M', ok, v: F.pos.y.toFixed(1) + 'm' }); }
       else if (s.rise) { const r = st.peakY - base, ok = r >= TOL.emRiseMin && r <= TOL.emRiseMax; if (!ok) this.dedHit('em', 'rise', `상승 ${r.toFixed(1)}m`); items.push({ l: '고도상승 2M', ok, v: '+' + r.toFixed(1) + 'm' }); }
       else items.push({ l: '기준고도 ±1M', ok: st.err.alt <= TOL.alt, v: '±' + st.err.alt.toFixed(2) + 'm' });
