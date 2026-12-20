@@ -163,7 +163,11 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 .card b{font-size:15px} .card span{font-size:12.5px;color:var(--dim);line-height:1.5}
 .card .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--dim);margin-right:4px}
 .wiz footer{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:18px} @media (max-width:720px){.row2{grid-template-columns:1fr}}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+#advSet{margin-top:14px;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:0 12px}
+#advSet>summary{cursor:pointer;padding:10px 0;font-weight:700;list-style:none}#advSet>summary::-webkit-details-marker{display:none}
+#advSet>summary::after{content:'펼치기 ▾';float:right;font-weight:400;opacity:.7}#advSet[open]>summary::after{content:'접기 ▴'}
+#advSum{font-weight:400;opacity:.7;margin-left:8px;font-size:.9em}#advSet[open]{padding-bottom:12px} @media (max-width:720px){.row2{grid-template-columns:1fr}}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:none;border-radius:0;background:transparent} .seg button.on{background:var(--cone);color:#1b1206;font-weight:700}
 #stickPv{display:flex;gap:16px;margin-top:10px}
@@ -491,32 +495,41 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
       <h2>바람 · 훈련 모드</h2>
       <div class="row2">
         <div>
-          <label class="f">풍향 — 다이얼을 눌러 바람이 <b>불어오는</b> 방향을 고르세요 (위 = 전방)</label>
-          <canvas id="windDial" width="220" height="220"></canvas>
+          <label class="f">훈련 모드</label>
+          <div class="seg" id="segRun"><button data-v="practice" class="on">연습 모드</button><button data-v="exam">모의시험</button></div>
+          <p class="d" id="runDesc" style="margin-top:8px"></p>
+          <label class="f" for="inSeg">시작</label>
+          <select id="inSeg"><option value="-1">전체 코스 (비행 전 절차부터)</option></select>
         </div>
         <div>
           <label class="f" for="inWind">풍속 <span class="wv" id="windV">2.0</span> m/s</label>
           <input type="range" id="inWind" min="0" max="10" step=".5" value="2">
+          <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+            <button id="wCalm">무풍</button><button id="wCross">측풍 착륙 연습</button><button id="wHead">정풍</button>
+          </div>
+        </div>
+      </div>
+      <details id="advSet">
+        <summary>⚙ 고급 설정 <span id="advSum"></span></summary>
+        <div class="row2">
+          <div>
+          <label class="f">풍향 — 다이얼을 눌러 바람이 <b>불어오는</b> 방향을 고르세요 (위 = 전방)</label>
+          <canvas id="windDial" width="220" height="220"></canvas>
+          </div>
+          <div>
           <label class="f" for="inGust">돌풍</label>
           <select id="inGust"><option value="0">없음</option><option value="1" selected>약</option><option value="2">강</option></select>
           <label class="f" for="inFHdg" style="margin-top:8px">비행장 전방 방위 (풍향을 "서풍"처럼 말할 때 기준)</label>
           <select id="inFHdg"><option value="0">북쪽</option><option value="45">북동쪽</option><option value="90">동쪽</option><option value="135">남동쪽</option><option value="180">남쪽</option><option value="225">남서쪽</option><option value="270">서쪽</option><option value="315">북서쪽</option></select>
-          <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
-            <button id="wCalm">무풍</button><button id="wCross">측풍 착륙 연습</button><button id="wHead">정풍</button>
-          </div>
-          <label class="f">훈련 모드</label>
-          <div class="seg" id="segRun"><button data-v="practice" class="on">연습 모드</button><button data-v="exam">모의시험</button></div>
-          <p class="d" id="runDesc" style="margin-top:8px"></p>
           <label class="f" for="inBase">기준고도 (시험관 지정)</label>
           <select id="inBase"><option value="ask">이륙 후 직접 정함 (3~5m에서 확인 창)</option><option value="2.5">2.5 m</option><option value="3" selected>3 m</option><option value="4">4 m</option><option value="5">5 m</option></select>
           <label class="f" for="inCir">원주비행 방향</label>
           <select id="inCir"><option value="cw">시계 방향 (1번 → 2번 → 3번)</option><option value="ccw">반시계 방향 (3번 → 2번 → 1번)</option><option value="rand">비행마다 무작위</option></select>
-          <label class="f" for="inSeg">시작</label>
-          <select id="inSeg"><option value="-1">전체 코스 (비행 전 절차부터)</option></select>
           <label class="f" for="inEmg">교관 돌발상황</label>
           <select id="inEmg"><option value="off">없음</option><option value="manual">교관 수동 (비행 중 ⚠ 버튼 · 숫자키 5~8)</option><option value="random">무작위 자동 (비행 중 2회)</option></select>
+          </div>
         </div>
-      </div>
+      </details>
     </section>
 
     <footer>
@@ -4430,6 +4443,17 @@ $('segTod').onclick = e => { const b = e.target.closest('button'); if (!b) retur
 $('segWx').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.wx = b.dataset.v; setSeg('segWx', cfg.wx); applyAtmos(); };
 $('segGfx').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.gfx = b.dataset.v; setSeg('segGfx', cfg.gfx); buildBackground(cfg.bg); };
 $('segRun').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.run = b.dataset.v; setSeg('segRun', cfg.run); runDesc(); };
+// 고급 설정 접기: 접혀 있어도 지금 값이 한 줄로 보이게. 펼침 상태는 이 브라우저에 기억
+function advSum() {
+  const sel = id => { const e = $(id); return e?.selectedOptions?.[0]?.textContent.split(' (')[0] || ''; };
+  const wc = windCompass(); $('advSum').textContent = `— 풍향 ${wc === '무풍' ? wc : wc + '(' + windPhrase().split(' ')[0] + ')'} · 돌풍 ${sel('inGust')} · 기준고도 ${sel('inBase').replace('이륙 후 직접 정함', '직접 정함')} · 원주 ${sel('inCir')} · 돌발 ${sel('inEmg')}`;
+}
+try { if (localStorage.getItem('skydrill.adv') === '1') $('advSet').open = true; } catch (e) {}
+$('advSet').addEventListener('toggle', () => { try { localStorage.setItem('skydrill.adv', $('advSet').open ? '1' : '0'); } catch (e) {} });
+document.querySelector('section[data-s="4"]').addEventListener('click', () => setTimeout(advSum));
+document.querySelector('section[data-s="4"]').addEventListener('change', () => setTimeout(advSum));
+document.querySelector('section[data-s="4"]').addEventListener('input', () => setTimeout(advSum));
+setTimeout(advSum, 0); ['wizNext', 'wizPrev'].forEach(id => $(id).addEventListener('click', () => setTimeout(advSum, 60)));   // 단계 진입 때 cfg 값이 select에 들어간 뒤 다시 요약
 function runDesc() { $('runDesc').textContent = cfg.run === 'exam' ? '모의시험: 조종자 위치 고정, 고도·바람 숫자와 목표 표시 숨김. 풍향계만 보고 판단합니다.' : '연습 모드: 목표 지점 표시, 비행 정보 창, Tab으로 걸어 다니며 여러 각도에서 볼 수 있습니다.'; }
 setSeg('segMode', cfg.stickMode); setSeg('segKey', cfg.keySens); setSeg('segGfx', cfg.gfx || 'high'); setSeg('segTod', cfg.tod || 'day'); setSeg('segTas', cfg.tassel || 'silver'); setSeg('segCone', cfg.cone || 'orange'); setConeColor(cfg.cone || 'orange'); setSeg('segWx', cfg.wx || 'clear');
 // 기체/배경 카드
