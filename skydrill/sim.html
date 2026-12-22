@@ -405,7 +405,7 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
       <div><label class="f" for="mBg">배경</label><select id="mBg"><option value="grass">잔디 실기장</option><option value="military">군 훈련장</option><option value="snow">설원(동계)</option><option value="desert">사막</option></select></div>
       <div class="row2"><div><label class="f" for="mTod">시간대</label><select id="mTod"><option value="day">한낮</option><option value="morning">아침</option><option value="sunset">노을</option></select></div>
         <div><label class="f" for="mWx">날씨</label><select id="mWx"><option value="clear">맑음</option><option value="fog">안개(시정 불량)</option><option value="rain">비</option></select></div></div>
-      <div><label class="f" for="mMark">기체·깃발 마크</label><select id="mMark"><option value="corps7">7군단 마크 (부대 내부용)</option><option value="sky">SKYDRILL 자체 마크</option><option value="none">마크 없음</option><option value="custom">직접 넣은 이미지</option></select></div>
+      <div><label class="f" for="mMark">기체·깃발 마크</label><select id="mMark"></select></div>
       <div><label class="f" for="mCone">꼬깔 색</label><select id="mCone"><option value="orange">기본 주황</option><option value="neonO">형광 주황</option><option value="neonY">형광 연두</option><option value="neonP">형광 분홍</option></select></div>
       <div><label class="f" for="mTas">꼬깔 수술</label><select id="mTas"><option value="silver">은색 반짝이</option><option value="white">흰색 비닐</option><option value="gold">금색 반짝이</option><option value="red">빨강(기존)</option></select></div>
       <div><label class="f" for="mEmg">교관 돌발상황</label><select id="mEmg"><option value="off">없음</option><option value="manual">교관 수동 (⚠ 버튼 · 숫자키 5~8)</option><option value="random">무작위 자동</option></select></div>
@@ -477,10 +477,10 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
       <p class="d">무게가 무거울수록 반응이 느리고 바람에 덜 밀립니다.</p>
       <div class="cards" id="acCards"></div>
       <label class="f" style="margin-top:14px">기체·깃발 마크</label>
-      <div class="seg" id="segMark"><button data-v="corps7">7군단</button><button data-v="sky">SKYDRILL</button><button data-v="none">없음</button><button data-v="custom">직접 넣기</button></div>
+      <div class="seg" id="segMark" style="flex-wrap:wrap"></div>
       <div id="markUp" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <input type="file" id="inMark" accept="image/png,image/jpeg,image/webp" style="display:none">
-        <button id="btnMark">이미지 파일 고르기 (PNG 권장, 배경 투명)</button><canvas id="markPrev" width="64" height="64" style="background:#2a3a44;border-radius:8px"></canvas>
+        <button id="btnMark">＋ 마크 이미지 추가</button><label style="font-size:12px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="chkMarkBg" checked> 흰색·회색 배경 자동으로 지우기</label><canvas id="markPrev" width="64" height="64" style="background:#2a3a44;border-radius:8px"></canvas>
         <span class="d" style="font-size:12px">공식 마크(국방부·육군본부 등)는 사용 승인을 받은 뒤 넣으십시오. 이 PC의 브라우저에만 저장되고 다른 곳으로 보내지지 않습니다.</span>
       </div>
     </section>
@@ -904,9 +904,14 @@ function updateSpray(dt) {
 /* ---------- 7군단 마크 (칠각형 · 주황/청색 · VII) ---------- */
 // 기체·깃발·간판 마크 선택 (cfg.mark): corps7 = 7군단(부대 내부용) · sky = SKYDRILL 자체 마크 · none = 없음 · custom = 교관이 넣은 공식 이미지
 //   공식 이미지(국방부·육군본부 등)는 이 브라우저(localStorage 'skydrill.mark')에만 저장되고 저장소·공유 링크에는 들어가지 않음
-const MARK = { img: null };
-try { const u = localStorage.getItem('skydrill.mark'); if (u) { const im = new Image(); im.onload = () => { MARK.img = im; if (cfg.mark === 'custom') refreshMark(); }; im.src = u; } } catch (e) {}
-const markKind = () => cfg.mark === 'custom' && !MARK.img ? 'sky' : (cfg.mark || 'corps7');
+const MARK = { list: [] };   // [{ n: 이름, url: dataURL, img }] — 교관이 넣은 마크 보관함(여러 장)
+function loadMarks() {
+  let L = []; try { L = JSON.parse(localStorage.getItem('skydrill.marks') || '[]'); const old = localStorage.getItem('skydrill.mark'); if (old && !L.length) { L = [{ n: '직접 넣은 마크', url: old }]; localStorage.setItem('skydrill.marks', JSON.stringify(L)); } } catch (e) {}
+  MARK.list = L.map(m => { const o = { n: m.n, url: m.url, img: null }, im = new Image(); im.onload = () => { o.img = im; if (cfg.mark === 'c' + MARK.list.indexOf(o)) refreshMark(); renderMarkUI(); }; im.src = m.url; return o; });
+}
+function saveMarks() { try { localStorage.setItem('skydrill.marks', JSON.stringify(MARK.list.map(m => ({ n: m.n, url: m.url })))); return true; } catch (e) { return false; } }
+const markImg = () => { const m = /^c(\d+)$/.exec(cfg.mark || ''); return m ? MARK.list[+m[1]]?.img : null; };
+const markKind = () => /^c\d+$/.test(cfg.mark || '') || cfg.mark === 'custom' ? (markImg() ? 'custom' : 'sky') : (cfg.mark || 'corps7');
 function drawSkyMark(g, cx, cy, R) {
   g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fillStyle = '#ff8a1f'; g.fill();
   g.beginPath(); g.arc(cx, cy, R * .88, 0, 7); g.fillStyle = '#0f2230'; g.fill();
@@ -921,7 +926,7 @@ function drawEmblem(g, cx, cy, R) {
   const k = markKind();
   if (k === 'none') return;
   if (k === 'sky') return drawSkyMark(g, cx, cy, R);
-  if (k === 'custom') { const im = MARK.img, sc = Math.min(2 * R / im.width, 2 * R / im.height), w = im.width * sc, h = im.height * sc; g.drawImage(im, cx - w / 2, cy - h / 2, w, h); return; }
+  if (k === 'custom') { const im = markImg(), sc = Math.min(2 * R / im.width, 2 * R / im.height), w = im.width * sc, h = im.height * sc; g.drawImage(im, cx - w / 2, cy - h / 2, w, h); return; }
   drawCorps7(g, cx, cy, R);
 }
 function drawCorps7(g, cx, cy, R) {
@@ -3530,7 +3535,7 @@ function toggleMenu() {
   G.paused = !G.paused; $('menu').classList.toggle('hidden', !G.paused);
   if (G.paused) {
     $('mWindSpd').value = cfg.windSpd; $('mWindV').textContent = cfg.windSpd; $('mWindDir').value = cfg.windDir; $('mWindDV').textContent = cfg.windDir + '°';
-    $('mGust').value = cfg.gust; $('mBg').value = cfg.bg; $('mEmg').value = cfg.emg; $('mTod').value = cfg.tod || 'day'; $('mTas').value = cfg.tassel || 'silver'; $('mUi').value = cfg.ui || 'auto'; $('mCone').value = cfg.cone || 'orange'; $('mMark').value = cfg.mark || 'corps7'; $('mWx').value = cfg.wx || 'clear'; $('mEye').value = String(cfg.eyeH || 1.75); $('mFov').value = String(cfg.fov || 38); $('mGaze').value = cfg.gaze || 'natural';
+    $('mGust').value = cfg.gust; $('mBg').value = cfg.bg; $('mEmg').value = cfg.emg; $('mTod').value = cfg.tod || 'day'; $('mTas').value = cfg.tassel || 'silver'; $('mUi').value = cfg.ui || 'auto'; $('mCone').value = cfg.cone || 'orange';  $('mWx').value = cfg.wx || 'clear'; $('mEye').value = String(cfg.eyeH || 1.75); $('mFov').value = String(cfg.fov || 38); $('mGaze').value = cfg.gaze || 'natural';
   }
 }
 $('mResume').onclick = toggleMenu;
@@ -3539,24 +3544,48 @@ $('mWindDir').oninput = e => { cfg.windDir = +e.target.value; $('mWindDV').textC
 $('mGust').onchange = e => { cfg.gust = +e.target.value; };
 $('mCone').onchange = e => { setConeColor(e.target.value); store.set('cfg', cfg); };
 function setMark(k) {
-  if (k === 'custom' && !MARK.img) { $('inMark').click(); return; }
-  cfg.mark = k; store.set('cfg', cfg); setSeg('segMark', k); $('mMark').value = k; refreshMark(); drawMarkPrev();
+  if (k === 'custom') k = MARK.list.length ? 'c0' : 'sky';
+  cfg.mark = k; store.set('cfg', cfg); refreshMark(); renderMarkUI();
+}
+function renderMarkUI() {
+  const base = [['corps7', '7군단'], ['sky', 'SKYDRILL'], ['none', '없음']], cur = cfg.mark || 'corps7';
+  $('segMark').innerHTML = base.map(([v, n]) => `<button data-v="${v}" class="${cur === v ? 'on' : ''}">${n}</button>`).join('') +
+    MARK.list.map((m, i) => `<button data-v="c${i}" class="${cur === 'c' + i ? 'on' : ''}" title="${m.n}"><img src="${m.url}" style="height:18px;vertical-align:middle;margin-right:4px">${m.n}<b data-del="${i}" title="삭제" style="margin-left:6px;opacity:.6">✕</b></button>`).join('');
+  $('mMark').innerHTML = [['corps7', '7군단 마크 (부대 내부용)'], ['sky', 'SKYDRILL 자체 마크'], ['none', '마크 없음'], ...MARK.list.map((m, i) => ['c' + i, m.n])].map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+  $('mMark').value = cur; drawMarkPrev();
 }
 function drawMarkPrev() { const c = $('markPrev'), g = c.getContext('2d'); g.clearRect(0, 0, 64, 64); drawEmblem(g, 32, 33, 28); }
 $('mMark').onchange = e => setMark(e.target.value);
-$('segMark').onclick = e => { const b = e.target.closest('button'); if (b) setMark(b.dataset.v); };
+$('segMark').onclick = e => {
+  const d = e.target.closest('[data-del]'); if (d) { const i = +d.dataset.del; if (!confirm(`"${MARK.list[i].n}" 마크를 지울까요?`)) return;
+    MARK.list.splice(i, 1); saveMarks(); const m = /^c(\d+)$/.exec(cfg.mark || ''); if (m && +m[1] >= i) cfg.mark = +m[1] === i ? 'sky' : 'c' + (+m[1] - 1); return setMark(cfg.mark); }
+  const b = e.target.closest('button'); if (b) setMark(b.dataset.v);
+};
 $('btnMark').onclick = () => $('inMark').click();
+// 배경 지우기: 가장자리에서 시작해 가장자리 색과 비슷한(밝은 단색) 픽셀만 투명하게 — 마크 안쪽 흰색은 테두리로 막혀 남음
+function clearBg(c) {
+  const g = c.getContext('2d'), W = c.width, H = c.height, d = g.getImageData(0, 0, W, H), p = d.data;
+  const at = (x, y) => (y * W + x) * 4, ref = [at(0, 0), at(W - 1, 0), at(0, H - 1), at(W - 1, H - 1)].map(i => [p[i], p[i + 1], p[i + 2]]);
+  const bg = ref.reduce((a, r) => a.map((v, k) => v + r[k] / 4), [0, 0, 0]); if (Math.min(...bg) < 170) return;   // 가장자리가 밝은 단색이 아니면 그대로
+  const near = i => Math.abs(p[i] - bg[0]) + Math.abs(p[i + 1] - bg[1]) + Math.abs(p[i + 2] - bg[2]) < 60;
+  const seen = new Uint8Array(W * H), st = [];
+  for (let x = 0; x < W; x++) st.push(x, 0, x, H - 1); for (let y = 0; y < H; y++) st.push(0, y, W - 1, y);
+  while (st.length) { const y = st.pop(), x = st.pop(), k = y * W + x; if (x < 0 || y < 0 || x >= W || y >= H || seen[k]) continue; seen[k] = 1; const i = k * 4; if (!near(i)) continue; p[i + 3] = 0; st.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1); }
+  g.putImageData(d, 0, 0);
+}
 $('inMark').onchange = e => {
   const f = e.target.files?.[0]; if (!f) return; const rd = new FileReader();
   rd.onload = () => { const im = new Image(); im.onload = () => {
-      // 512px 안으로 줄여 PNG로 저장(투명 배경 유지)
       const sc = Math.min(1, 512 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
-      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const url = c.toDataURL('image/png');
-      try { localStorage.setItem('skydrill.mark', url); } catch (err) { toast('이미지가 너무 커서 저장하지 못했습니다 — 이번 실행에만 적용됩니다.', 3000); }
-      const im2 = new Image(); im2.onload = () => { MARK.img = im2; setMark('custom'); toast('마크 이미지를 적용했습니다.', 1500); }; im2.src = url; };
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); if ($('chkMarkBg').checked) clearBg(c);
+      const url = c.toDataURL('image/png'), n = (f.name.replace(/\.[^.]+$/, '') || '마크').slice(0, 14);
+      const im2 = new Image(); im2.onload = () => { MARK.list.push({ n, url, img: im2 });
+        if (!saveMarks()) toast('저장 공간이 부족해 이번 실행에만 적용됩니다 — 쓰지 않는 마크를 지워 주십시오.', 3500);
+        setMark('c' + (MARK.list.length - 1)); toast(`마크 "${n}"을(를) 추가했습니다.`, 1500); }; im2.src = url; };
     im.src = rd.result; };
   rd.readAsDataURL(f); e.target.value = '';
 };
+
 $('mTas').onchange = e => { setTasselKind(e.target.value); store.set('cfg', cfg); };
 $('mTod').onchange = e => { cfg.tod = e.target.value; applyAtmos(); store.set('cfg', cfg); };
 $('mWx').onchange = e => { cfg.wx = e.target.value; applyAtmos(); store.set('cfg', cfg); };
@@ -4540,7 +4569,7 @@ document.querySelector('section[data-s="4"]').addEventListener('change', () => s
 document.querySelector('section[data-s="4"]').addEventListener('input', () => setTimeout(advSum));
 setTimeout(advSum, 0); ['wizNext', 'wizPrev'].forEach(id => $(id).addEventListener('click', () => setTimeout(advSum, 60)));   // 단계 진입 때 cfg 값이 select에 들어간 뒤 다시 요약
 function runDesc() { $('runDesc').textContent = cfg.run === 'exam' ? '모의시험: 조종자 위치 고정, 고도·바람 숫자와 목표 표시 숨김. 풍향계만 보고 판단합니다.' : '연습 모드: 목표 지점 표시, 비행 정보 창, Tab으로 걸어 다니며 여러 각도에서 볼 수 있습니다.'; }
-setSeg('segMode', cfg.stickMode); setSeg('segKey', cfg.keySens); setSeg('segGfx', cfg.gfx || 'high'); setSeg('segTod', cfg.tod || 'day'); setSeg('segTas', cfg.tassel || 'silver'); setSeg('segMark', cfg.mark || 'corps7'); setTimeout(drawMarkPrev); setSeg('segCone', cfg.cone || 'orange'); setConeColor(cfg.cone || 'orange'); setSeg('segWx', cfg.wx || 'clear');
+setSeg('segMode', cfg.stickMode); setSeg('segKey', cfg.keySens); setSeg('segGfx', cfg.gfx || 'high'); setSeg('segTod', cfg.tod || 'day'); setSeg('segTas', cfg.tassel || 'silver'); loadMarks(); renderMarkUI(); setSeg('segCone', cfg.cone || 'orange'); setConeColor(cfg.cone || 'orange'); setSeg('segWx', cfg.wx || 'clear');
 // 기체/배경 카드
 $('acCards').innerHTML = Object.entries(AIRCRAFT).map(([k, a]) => `<div class="card" data-k="${k}" tabindex="0"><b>${a.name}</b><span>${a.spec}</span><span>${a.tag.map(t => `<i class="tag">${t}</i>`).join('')}</span><span class="num">최대속도 ${a.maxH}m/s · 바람민감도 ${a.wind}</span></div>`).join('');
 $('bgCards').innerHTML = Object.entries(BGS).map(([k, b]) => `<div class="card" data-k="${k}" tabindex="0"><div class="pv" style="background:${b.pv}"></div><b>${b.name}</b><span>${b.desc}</span></div>`).join('');
