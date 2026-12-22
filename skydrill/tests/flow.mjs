@@ -19,6 +19,8 @@ for(const k of ['prop','motor','arm','frame','gps','skid','battery']) await p.ev
 await until(() => p.evaluate(() => SKY.G.pre.ready)); await p.evaluate(() => SKY.gpsConfirmed());
 console.log(await ph());
 await p.evaluate(()=>{SKY.G.walk.pos.set(0,1.6,22.5);}); await until(async () => await ph() === 'field');
+// 비행장 안전점검: 항목별 구호(정면 → 인원 → 장애물 → 풍향풍속 → 시정 → 날씨) 후 이상 무
+for (const t of ['비행장 정면', '인원 이상무', '장애물 이상무', '풍향 풍속 동풍 2미터', '시정 상태 이상무', '날씨 맑음']) { await p.evaluate(t => SKY.onHeard(t), t); await p.waitForTimeout(250); }
 await p.click('#btnField'); await p.waitForTimeout(1000);
 console.log(await ph());
 await p.evaluate(()=>{SKY.G.dtMax=.2});

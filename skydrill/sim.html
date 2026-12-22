@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>SKYDRILL — 1종 실기 드론 시뮬레이터</title>
+<title>드론교육훈련 시뮬레이션 — 1종 실기</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1418">
 <style>
@@ -144,7 +144,7 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 /* ---------- 화면(메뉴/마법사/디브리핑) ---------- */
 .screen{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:16px;background:rgba(6,10,12,.72);backdrop-filter:blur(4px);overflow:auto}
 .wiz{margin:auto 0;width:min(920px,100%);background:var(--glass2);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,30px);box-shadow:0 30px 80px rgba(0,0,0,.6)}
-.brand{font-family:var(--mono);font-size:clamp(24px,4vw,34px);font-weight:800;letter-spacing:.14em}
+.brand{font-family:"Noto Sans KR",var(--mono);font-size:clamp(22px,3.4vw,30px);font-weight:800;letter-spacing:.02em}
 .brand i{font-style:normal;color:var(--cone)}
 .wiz .sub{color:var(--dim);margin-top:2px;font-size:14px}
 .steps{display:flex;gap:6px;list-style:none;margin:18px 0 16px;flex-wrap:wrap}
@@ -396,7 +396,7 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
 <!-- 메뉴 -->
 <div id="menu" class="screen hidden">
   <div class="wiz">
-    <div class="brand">SKY<i>DRILL</i></div><div class="sub">일시정지</div>
+    <div class="brand">드론교육훈련 <i>시뮬레이션</i></div><div class="sub">일시정지</div>
     <div class="grid">
       <button class="pri" id="mResume">계속하기</button>
       <div><label class="f" for="mWindSpd">풍속 <span class="wv" id="mWindV">0</span> m/s</label><input type="range" id="mWindSpd" min="0" max="10" step=".5"></div>
@@ -406,6 +406,7 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
       <div class="row2"><div><label class="f" for="mTod">시간대</label><select id="mTod"><option value="day">한낮</option><option value="morning">아침</option><option value="sunset">노을</option></select></div>
         <div><label class="f" for="mWx">날씨</label><select id="mWx"><option value="clear">맑음</option><option value="fog">안개(시정 불량)</option><option value="rain">비</option></select></div></div>
       <div><label class="f" for="mMark">기체·깃발 마크</label><select id="mMark"></select></div>
+      <div><label class="f" for="mCorr">연습 합격 통로</label><select id="mCorr"><option value="on">표시 (연습 모드에서 지금 과제 통로)</option><option value="off">끄기</option></select></div>
       <div><label class="f" for="mCone">꼬깔 색</label><select id="mCone"><option value="orange">기본 주황</option><option value="neonO">형광 주황</option><option value="neonY">형광 연두</option><option value="neonP">형광 분홍</option></select></div>
       <div><label class="f" for="mTas">꼬깔 수술</label><select id="mTas"><option value="silver">은색 반짝이</option><option value="white">흰색 비닐</option><option value="gold">금색 반짝이</option><option value="red">빨강(기존)</option></select></div>
       <div><label class="f" for="mEmg">교관 돌발상황</label><select id="mEmg"><option value="off">없음</option><option value="manual">교관 수동 (⚠ 버튼 · 숫자키 5~8)</option><option value="random">무작위 자동</option></select></div>
@@ -424,7 +425,7 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
 <div id="coach" class="screen hidden">
   <div class="wiz">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
-      <div><div class="brand" style="font-size:22px">SKY<i>DRILL</i> 분석 리포트</div><div class="sub">교육생별 비행 기록 · 일별 점수 · 취약점 분석 · AI 코칭 처방</div></div>
+      <div><div class="brand" style="font-size:22px">드론교육훈련 <i>시뮬레이션</i> 분석 리포트</div><div class="sub">교육생별 비행 기록 · 일별 점수 · 취약점 분석 · AI 코칭 처방</div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="cName" aria-label="교육생"></select><button id="cCsv">CSV 내보내기</button><button class="pri" id="cClose">닫기</button></div>
     </div>
     <div id="cBody"></div>
@@ -443,7 +444,7 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
 <!-- 시작 마법사 -->
 <div id="setup" class="screen">
   <div class="wiz">
-    <div class="brand">SKY<i>DRILL</i></div>
+    <div class="brand">드론교육훈련 <i>시뮬레이션</i></div>
     <div class="sub">무인멀티콥터 1종 실기 훈련 시뮬레이터 · 체험판 v0.6 · <a href="index.html" style="color:var(--cone)">홈으로</a></div>
     <ol class="steps" id="wizSteps"><li>① 로그인</li><li>② 조종기</li><li>③ 기체</li><li>④ 배경</li><li>⑤ 바람·모드</li></ol>
 
@@ -577,7 +578,7 @@ const TOL = {
   skid: 5,           // 원주비행 스키드 방향 허용(±도): 270° / 355~5° / 85~95° / 175~185°
   pathLat: 1.0,      // 코스 이탈 ±1M
   gate: 1.0,         // 원주 B·C·D 지점 이탈 ±1M
-  triPeak: 10,       // 삼각비행 고도상승 10M
+  triPeak: 7.5,      // 삼각비행 정점 = 기준고도 + 7.5M (교관 확정 2026-12-22)
   peakTol: 1.0,      // 고도상승 ±1M
   angTol: 1.0,       // 상승·하강 각도 유지: 대각선 기준 위아래 1m 이내 — 초안
   emRise: 2, emRiseMin: 1.5, emRiseMax: 3.0,   // 비상: 2M 고도상승 — 인정 범위 초안
@@ -603,7 +604,7 @@ const SHEET = [
 const SHEET_BY = Object.fromEntries(SHEET.map(c => [c.k, c]));
 const PASS_SCORE = 70;   // 합격 기준 70점 — 교관 확정(2026-12-17)
 // 비행 단계 — "시험 간 조작 구호(5단계)" 순서 그대로. call = 행동 구호(인정 단어), stop = "정지" 구호 + 5초 대기
-// type: arm / takeoff / callout / stop(이동·회전 후 정지) / land / mode, alt: 생략=기준고도 · 'peak'=10m · '+2'=기준+2m
+// type: arm / takeoff / callout / stop(이동·회전 후 정지) / land / mode, alt: 생략=기준고도 · 'peak'=기준고도+7.5m · '+2'=기준+2m
 // turn: 기수 회전량(도, +좌 / −우), head: 목표 스키드 방향(도, 0=전방, 90=오른쪽, 270=왼쪽)
 const STEPS = [
   { id: 'arm', cat: 'to', type: 'arm', name: '시동', say: '시동. 6개 프롭 회전 이상 무를 확인하십시오.', call: ['시동'] },
@@ -614,7 +615,7 @@ const STEPS = [
   { id: 'hv3', cat: 'hv', type: 'stop', name: '우측면 호버링', say: '우측면 호버링. 기수를 우측으로 180도 회전하고 정지하십시오.', call: ['우측면'], stop: 1, target: 'A', head: 90, turn: -180, moving: 1 },
   { id: 'hv4', cat: 'hv', type: 'stop', name: '기수 정렬', say: '기수 정렬. 기수를 좌측으로 90도 회전하고 정지하십시오.', call: ['기수정렬'], stop: 1, target: 'A', head: 0, turn: 90, moving: 1 },
   { id: 'tri1', cat: 'tri', type: 'stop', name: '삼각비행 · 우로이동', say: '삼각비행 실시. 우로 이동, 3번 콘으로 이동하여 정지하십시오.', call: ['삼각비행', '우로이동'], stop: 1, target: 'D', from: 'A', head: 0, path: 'line', moving: 1 },
-  { id: 'tri2', cat: 'tri', type: 'stop', name: '좌로상승', say: '좌로 상승. 45도를 유지하며 중앙 호버링 위치 10미터 상공까지 상승하여 정지하십시오.', call: ['좌로상승'], stop: 1, target: 'A', from: 'D', alt: 'peak', head: 0, path: 'line', moving: 1, ang: 'upAng' },
+  { id: 'tri2', cat: 'tri', type: 'stop', name: '좌로상승', say: '좌로 상승. 45도를 유지하며 중앙 호버링 위치 상공, 기준고도보다 7.5미터 높은 곳까지 상승하여 정지하십시오.', call: ['좌로상승'], stop: 1, target: 'A', from: 'D', alt: 'peak', head: 0, path: 'line', moving: 1, ang: 'upAng' },
   { id: 'tri3', cat: 'tri', type: 'stop', name: '좌로하강', say: '좌로 하강. 45도를 유지하며 1번 콘으로 하강하여 정지하십시오.', call: ['좌로하강'], stop: 1, target: 'B', from: 'A', fromAlt: 'peak', head: 0, path: 'line', moving: 1, ang: 'dnAng' },
   { id: 'tri4', cat: 'tri', type: 'stop', name: '호버링 위치로', say: '호버링 위치로. 중앙 호버링 위치로 이동하여 정지하십시오.', call: ['호버링위치'], stop: 1, target: 'A', from: 'B', head: 0, path: 'line', moving: 1 },
   { id: 'cir0', cat: 'cir', type: 'stop', name: '원주비행 위치로', say: '원주비행 실시. 원주비행 위치로, 이착륙장 상공으로 이동하여 정지하십시오.', call: ['원주비행'], stop: 1, target: 'H', from: 'A', head: 0, path: 'line', moving: 1 },
@@ -650,7 +651,7 @@ function setCirDir(d) {
 }
 // 비상착륙장 좌/우 — 비행마다 무작위(시험관 지정), 리플레이에 저장
 function setFSide(k) { for (const s of STEPS) { if (s.target === 'FR' || s.target === 'FL') s.target = k; if (s.from === 'FR' || s.from === 'FL') s.from = k; } }
-const stepAlt = (s, base, key) => { const a = key === undefined ? s.alt : key; return a === 'peak' ? TOL.triPeak : a === '+2' ? base + TOL.emRise : base; };
+const stepAlt = (s, base, key) => { const a = key === undefined ? s.alt : key; return a === 'peak' ? base + TOL.triPeak : a === '+2' ? base + TOL.emRise : base; };
 const hdg = () => ((deg(-F.yaw) % 360) + 360) % 360;
 const hdgErr = (h, want) => Math.abs(((h - want + 540) % 360) - 180);
 
@@ -919,7 +920,7 @@ function drawSkyMark(g, cx, cy, R) {
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6, x = cx + Math.cos(a) * R * .42, y = cy - R * .12 + Math.sin(a) * R * .42;
     g.beginPath(); g.moveTo(cx, cy - R * .12); g.lineTo(x, y); g.stroke(); g.beginPath(); g.arc(x, y, R * .12, 0, 7); g.lineWidth = R * .035; g.stroke(); g.lineWidth = R * .07; }
   g.beginPath(); g.arc(cx, cy - R * .12, R * .14, 0, 7); g.fill();
-  g.font = `800 ${R * .25}px "Noto Sans KR",Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ff8a1f'; g.fillText('SKYDRILL', cx, cy + R * .58);
+  g.font = `800 ${R * .2}px "Noto Sans KR",Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ff8a1f'; g.fillText('드론교육훈련', cx, cy + R * .58);
   g.restore();
 }
 function drawEmblem(g, cx, cy, R) {
@@ -1196,7 +1197,7 @@ function drawFlag(g) {
   g.fillStyle = '#f4f2ea'; g.fillRect(0, 0, 384, 256); const k = markKind();
   drawEmblem(g, 192, k === 'none' ? 128 : 122, 100);
   g.fillStyle = '#1f2a1a'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center';
-  g.fillText(k === 'corps7' ? '제7군단' : k === 'none' ? 'SKYDRILL' : '드론교육센터', 192, k === 'none' ? 138 : 246);
+  g.fillText(k === 'corps7' ? '제7군단' : k === 'none' ? '드론교육훈련' : '드론교육센터', 192, k === 'none' ? 138 : 246);
 }
 function emblemFlagTex() {
   if (emblemFlagC) return emblemFlagC;
@@ -3006,7 +3007,7 @@ const EX = {
         if (!ok) this.dedHit('hv', 'pos', `좌우 ${ex.toFixed(1)}m · 앞뒤 ${ez.toFixed(1)}m`);
         items.push({ l: '호버링 위치 ±1M (좌우·앞뒤)', ok, v: `좌우 ${ex.toFixed(2)}m · 앞뒤 ${ez.toFixed(2)}m` });
       } else items.push({ l: '정지 위치(참고)', ok: st.err.pos <= TOL.pos, info: 1, v: st.err.pos.toFixed(2) + 'm' });
-      if (s.alt === 'peak') { const ok = Math.abs(st.peakY - TOL.triPeak) <= TOL.peakTol && st.err.alt <= TOL.peakTol; if (!ok) this.dedHit('tri', 'peak', `최고 ${st.peakY.toFixed(1)}m`); items.push({ l: '고도상승(10M) ±1M', ok, v: F.pos.y.toFixed(1) + 'm' }); }
+      if (s.alt === 'peak') { const ok = Math.abs(st.peakY - (base + TOL.triPeak)) <= TOL.peakTol && st.err.alt <= TOL.peakTol; if (!ok) this.dedHit('tri', 'peak', `최고 ${st.peakY.toFixed(1)}m`); items.push({ l: '고도상승(10M) ±1M', ok, v: F.pos.y.toFixed(1) + 'm' }); }
       else if (s.rise) { const r = st.peakY - base, ok = r >= TOL.emRiseMin && r <= TOL.emRiseMax; if (!ok) this.dedHit('em', 'rise', `상승 ${r.toFixed(1)}m`); items.push({ l: '고도상승 2M', ok, v: '+' + r.toFixed(1) + 'm' }); }
       else items.push({ l: '기준고도 ±1M', ok: st.err.alt <= TOL.alt, v: '±' + st.err.alt.toFixed(2) + 'm' });
       if (s.turn) {
@@ -3059,6 +3060,72 @@ function updateTargetMarker() {
   if (show) { const p = pt(s.target); const a = s.type === 'land' ? .05 : (s.type === 'takeoff' ? 4 : EX.tAlt(s)); targetMarker.position.set(p.x, a, p.z);
     targetMarker.userData.pole.scale.y = Math.max(.01, a); targetMarker.userData.pole.position.y = -a / 2; }
 }
+
+/* ---------- 연습 모드 합격 통로 (교관 요청 2026-12-22) ----------
+   지금 과제(공중정지·삼각·원주 …)의 정답 경로를 반지름 1m(좌우·앞뒤·고도 ±1m) 반투명 통로로 띄운다.
+   지금 단계 통로는 진하게, 같은 과제의 나머지 단계는 옅게. 기체가 안에 있으면 초록, 벗어나면 빨강.
+   연습 모드에서만, 메뉴(Esc) '연습 합격 통로'로 끈다. */
+const CORR = {
+  grp: null, cur: [], key: '', inside: true,
+  mat(c, o) { return new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide }); },
+  on() { return cfg.run === 'practice' && cfg.corr !== false && EX.active && G.phase === 'flight'; },
+  chain() {                       // 정답 경로를 H 출발 기준으로 단계별 꼭짓점 목록으로
+    const base = EX.baseAlt ?? TOL.baseDef; let cur = { x: PTS.H[0], y: 0, z: PTS.H[1], yaw: 0 };
+    return STEPS.map(s => { const P = idealPath(s, cur, base), e = P[P.length - 1]; cur = { x: e.x, y: e.y, z: e.z, yaw: wrapPi(e.yaw) }; return P; });
+  },
+  shape(P, s) {                   // 한 단계의 통로 메시들
+    const out = [], R = TOL.pathLat, V = (p, dy = 0) => new V3(p.x, p.y + dy, p.z);
+    const pts = []; P.forEach(p => { const q = pts[pts.length - 1]; if (!q || Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) > .05) pts.push(p); });
+    if (pts.length >= 2) {
+      const curve = s.loop ? new THREE.CatmullRomCurve3(pts.map(p => V(p))) : (() => { const c = new THREE.CurvePath(); for (let k = 1; k < pts.length; k++) c.add(new THREE.LineCurve3(V(pts[k - 1]), V(pts[k]))); return c; })();
+      out.push({ geo: new THREE.TubeGeometry(curve, s.loop ? 120 : Math.max(8, pts.length * 6), R, 20, false), kind: 'tube' });
+      out.push({ geo: new THREE.BufferGeometry().setFromPoints(curve.getSpacedPoints(s.loop ? 120 : 24)), kind: 'line' });
+    }
+    const e = pts[pts.length - 1];       // 끝점: 정지 위치 상자(지름 2m · 높이 ±1m) — 착륙이면 패드 위 원판
+    const g = s.type === 'land' ? new THREE.CylinderGeometry(R, R, .12, 32, 1, true) : new THREE.CylinderGeometry(R, R, TOL.alt * 2, 32, 1, true);
+    g.translate(e.x, s.type === 'land' ? .06 : e.y, e.z); out.push({ geo: g, kind: 'hold' });
+    return out;
+  },
+  build() {
+    if (!this.grp) { this.grp = new THREE.Group(); this.grp.renderOrder = 5; scene.add(this.grp); }
+    this.grp.children.slice().forEach(m => { m.geometry.dispose(); m.material.dispose(); this.grp.remove(m); });
+    this.cur = []; const s0 = EX.cur(); if (!s0) return;
+    const C = this.chain(), cat = s0.cat;
+    STEPS.forEach((s, i) => {
+      if (s.cat !== cat || !(s.type === 'stop' || s.type === 'takeoff' || s.type === 'land')) return;
+      const now = i === EX.i;
+      this.shape(C[i], s).forEach(o => {
+        const m = o.kind === 'line' ? new THREE.Line(o.geo, new THREE.LineBasicMaterial({ color: now ? 0xffffff : 0x9fd8ff, transparent: true, opacity: now ? .85 : .35, depthWrite: false }))
+          : new THREE.Mesh(o.geo, this.mat(now ? 0x35e07a : 0x9fd8ff, now ? (o.kind === 'hold' ? .26 : .2) : .12));
+        m.userData.kind = o.kind;
+        m.renderOrder = 5; this.grp.add(m); if (now) this.cur.push(m);
+      });
+    });
+    this.pts = C[EX.i]; this.step = s0; this.inside = true;
+  },
+  dist(p) {                       // 지금 단계 정답 경로까지 최단 거리(m, 3D)
+    const P = this.pts || []; if (!P.length) return 0; let best = 1e9;
+    const a = new V3(), b = new V3(), q = new V3(p.x, p.y, p.z), ab = new V3(), aq = new V3();
+    for (let k = 0; k < P.length; k++) {
+      a.set(P[k].x, P[k].y, P[k].z); b.copy(k + 1 < P.length ? new V3(P[k + 1].x, P[k + 1].y, P[k + 1].z) : a);
+      ab.subVectors(b, a); aq.subVectors(q, a); const L = ab.lengthSq(), t = L > 0 ? clamp(aq.dot(ab) / L, 0, 1) : 0;
+      best = Math.min(best, q.distanceTo(a.clone().addScaledVector(ab, t)));
+    }
+    return best;
+  },
+  tick() {
+    const on = this.on();
+    const key = on ? `${EX.i}|${EX.baseAlt}|${EX.cirDir}` : '';
+    if (key !== this.key) { this.key = key; if (on) this.build(); }
+    if (this.grp) this.grp.visible = on && this.cur.length > 0;
+    if (!on || !this.cur.length) return;
+    const s = this.step, onGround = F.pos.y < .3 && (s.type === 'takeoff' || s.type === 'land');
+    const d = this.dist(F.pos), ins = onGround || d <= TOL.pathLat + .05;
+    if (ins !== this.inside) { this.inside = ins; this.cur.forEach(m => { if (m.userData.kind !== 'line') m.material.color.setHex(ins ? 0x35e07a : 0xff4040); }); }
+    const pulse = ins ? 1 : .75 + .25 * Math.sin(G.t * 10);
+    this.cur.forEach(m => { if (m.userData.kind !== 'line') m.material.opacity = (m.userData.kind === 'hold' ? .26 : .2) * (ins ? 1 : 1.6) * pulse; });
+  },
+};
 
 /* =====================================================================
    11-B. 교관 돌발상황 (돌풍 · GPS 신호 상실 · 모터 이상 · 배터리 경고)
@@ -3535,7 +3602,7 @@ function toggleMenu() {
   G.paused = !G.paused; $('menu').classList.toggle('hidden', !G.paused);
   if (G.paused) {
     $('mWindSpd').value = cfg.windSpd; $('mWindV').textContent = cfg.windSpd; $('mWindDir').value = cfg.windDir; $('mWindDV').textContent = cfg.windDir + '°';
-    $('mGust').value = cfg.gust; $('mBg').value = cfg.bg; $('mEmg').value = cfg.emg; $('mTod').value = cfg.tod || 'day'; $('mTas').value = cfg.tassel || 'silver'; $('mUi').value = cfg.ui || 'auto'; $('mCone').value = cfg.cone || 'orange';  $('mWx').value = cfg.wx || 'clear'; $('mEye').value = String(cfg.eyeH || 1.75); $('mFov').value = String(cfg.fov || 38); $('mGaze').value = cfg.gaze || 'natural';
+    $('mGust').value = cfg.gust; $('mBg').value = cfg.bg; $('mEmg').value = cfg.emg; $('mTod').value = cfg.tod || 'day'; $('mTas').value = cfg.tassel || 'silver'; $('mUi').value = cfg.ui || 'auto'; $('mCone').value = cfg.cone || 'orange'; $('mCorr').value = cfg.corr === false ? 'off' : 'on';  $('mWx').value = cfg.wx || 'clear'; $('mEye').value = String(cfg.eyeH || 1.75); $('mFov').value = String(cfg.fov || 38); $('mGaze').value = cfg.gaze || 'natural';
   }
 }
 $('mResume').onclick = toggleMenu;
@@ -3543,15 +3610,16 @@ $('mWindSpd').oninput = e => { cfg.windSpd = +e.target.value; $('mWindV').textCo
 $('mWindDir').oninput = e => { cfg.windDir = +e.target.value; $('mWindDV').textContent = cfg.windDir + '°'; setWind(); };
 $('mGust').onchange = e => { cfg.gust = +e.target.value; };
 $('mCone').onchange = e => { setConeColor(e.target.value); store.set('cfg', cfg); };
+$('mCorr').onchange = e => { cfg.corr = e.target.value !== 'off'; CORR.key = 'x'; store.set('cfg', cfg); };
 function setMark(k) {
   if (k === 'custom') k = MARK.list.length ? 'c0' : 'sky';
   cfg.mark = k; store.set('cfg', cfg); refreshMark(); renderMarkUI();
 }
 function renderMarkUI() {
-  const base = [['corps7', '7군단'], ['sky', 'SKYDRILL'], ['none', '없음']], cur = cfg.mark || 'corps7';
+  const base = [['corps7', '7군단'], ['sky', '자체 마크'], ['none', '없음']], cur = cfg.mark || 'corps7';
   $('segMark').innerHTML = base.map(([v, n]) => `<button data-v="${v}" class="${cur === v ? 'on' : ''}">${n}</button>`).join('') +
     MARK.list.map((m, i) => `<button data-v="c${i}" class="${cur === 'c' + i ? 'on' : ''}" title="${m.n}"><img src="${m.url}" style="height:18px;vertical-align:middle;margin-right:4px">${m.n}<b data-del="${i}" title="삭제" style="margin-left:6px;opacity:.6">✕</b></button>`).join('');
-  $('mMark').innerHTML = [['corps7', '7군단 마크 (부대 내부용)'], ['sky', 'SKYDRILL 자체 마크'], ['none', '마크 없음'], ...MARK.list.map((m, i) => ['c' + i, m.n])].map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+  $('mMark').innerHTML = [['corps7', '7군단 마크 (부대 내부용)'], ['sky', '드론교육훈련 자체 마크'], ['none', '마크 없음'], ...MARK.list.map((m, i) => ['c' + i, m.n])].map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
   $('mMark').value = cur; drawMarkPrev();
 }
 function drawMarkPrev() { const c = $('markPrev'), g = c.getContext('2d'); g.clearRect(0, 0, 64, 64); drawEmblem(g, 32, 33, 28); }
@@ -4101,7 +4169,7 @@ const COACH = {
   '안전거리': { why: '조종자 쪽으로 10m 안까지 접근 — 채점표 "안전거리 미준수"', rx: '이착륙장(H)보다 조종자 쪽으로 넘어오지 않기. 정상 접근 때는 H 상공에서 먼저 정지 후 수직 하강' },
   '착륙 정확도': { why: '착륙 지점이 착륙장 중심에서 1m 이상 — "착륙장 이탈"', rx: '착륙장 1m 상공에서 한 번 정지 → 위치 보정 → 수직 하강. ATTI에서는 바람 반대쪽으로 미리 타각' },
   '삼각 상승·하강 각도': { why: '좌로상승·좌로하강 중 45° 대각선에서 위아래 1m 이상 벗어남 (각 −4점)', rx: '스로틀과 에일러론을 같은 비율로 동시에 — "하나 둘" 박자로 일정하게. 리플레이 꼬깔 정밀·자유 시점(옆에서)으로 대각선 비교' },
-  '고도 상승량': { why: '삼각비행 10m 또는 비상 2m 고도상승이 ±1m 밖', rx: '계기 표시에서 고도를 크게 켜고 연습 → 익숙해지면 계기 끄고 꼬깔·주변 높이로 판단' },
+  '고도 상승량': { why: '삼각비행 정점(기준고도+7.5m) 또는 비상 2m 고도상승이 ±1m 밖', rx: '계기 표시에서 고도를 크게 켜고 연습 → 익숙해지면 계기 끄고 꼬깔·주변 높이로 판단' },
   '돌발상황 대응': { why: '교관 돌발상황(돌풍·GPS 상실·모터 이상·배터리 경고)에서 구호·위치유지·비상착륙 실패', rx: '교관 수동 모드로 한 가지 상황씩 반복: ① 상황 인지 즉시 "비상" 구호 ② 가장 가까운 착륙장 판단(H·좌우 F) ③ 고도부터 낮추며 접근. GPS 상실은 무풍 ATTI 호버링 연습이 선행' },
   '고도 유지': { why: '정지·이동·회전 중 기준고도 ±1m를 벗어남', rx: '스로틀을 가운데에 두는 습관 → 무풍·GPS에서 호버링 5초 × 10회, 이후 직진/후진 비행 중 고도계 보지 않고 꼬깔 높이 기준으로 유지 연습' },
   '정지 위치': { why: '정지 지점 반경 1m 밖에서 멈추거나 정지 중 흘러감', rx: '목표 3m 전부터 감속 → 반대 타각으로 제동 후 미세 수정. 연습 모드 목표 링을 켜고 A·D·E 정지 반복, 익숙해지면 모의시험으로' },
@@ -4719,8 +4787,10 @@ function frame() {
       const d = Math.hypot(camera.position.x - PTS.P[0], camera.position.z - PTS.P[1]);
       if (d < 1.0) fieldStage();
     }
+    if (G.phase !== 'flight' && CORR.grp) CORR.grp.visible = false;
     if (G.phase === 'flight') {
       if (!G.paused) { updatePhysics(dt); EX.update(dt); REC.tick(dt); }
+      CORR.tick();
       placeDrone(); updateInfo(dt);
       // 시선: 자동 추적(드래그하면 잠시 수동)
       G.lookIdle += dt;
@@ -4760,7 +4830,7 @@ buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { applyDefects, SPRAY, MELT, MARK, setMark, startPreflight, fieldTruth, heardField, skipPreflight, showRules, windCompass, fenceCollide, FLOW, renderFlow, flowCall, flowStop, flowBase, flowCheckDone, cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
+window.SKY = { CORR, applyDefects, SPRAY, MELT, MARK, setMark, startPreflight, fieldTruth, heardField, skipPreflight, showRules, windCompass, fenceCollide, FLOW, renderFlow, flowCall, flowStop, flowBase, flowCheckDone, cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
   // 테스트용: 배터리 장착(애니메이션 생략) / 조종기 ON 까지 건너뛰고 기체점검으로
   startSegPractice, PRAC, segStartPose,
   skipMount: () => { if (G.phase === 'battery') { batAnim = null; batteryMounted(); } },

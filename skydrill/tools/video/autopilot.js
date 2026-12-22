@@ -5,7 +5,7 @@ window.AP = (() => {
   const hdg = () => ((-F.yaw * 180 / Math.PI) % 360 + 360) % 360;
   const say = t => SKY.onHeard(t);
   let s = null, si = -1, t0 = 0, said = {}, T = 0, circA = null, chk = 0;
-  const base = () => EX.baseAlt ?? 3, tP = id => id === 'peak' ? 10 : id === '+2' ? base() + 2 : base();
+  const base = () => EX.baseAlt ?? 3, tP = id => id === 'peak' ? base() + 7.5 : id === '+2' ? base() + 2 : base();
   function fly(tx, ty, tz, head, vmax = 2) {
     const dx = tx - F.pos.x, dz = tz - F.pos.z, d = Math.hypot(dx, dz);
     const sp = Math.min(vmax, d * .8), vx = d > 1e-3 ? dx / d * sp : 0, vz = d > 1e-3 ? dz / d * sp : 0;

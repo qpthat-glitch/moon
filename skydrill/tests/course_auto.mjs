@@ -22,7 +22,7 @@ const r = await p.evaluate(([mode, SIDE, START]) => {
   const hdg = () => ((-F.yaw * 180 / Math.PI) % 360 + 360) % 360;
   const say = t => SKY.onHeard(t);
   let s = null, si = -1, phase = 0, t0 = 0, said = {};
-  const base = EX.baseAlt, tP = id => id === 'peak' ? 10 : id === '+2' ? base + 2 : base;
+  const base = EX.baseAlt, tP = id => id === 'peak' ? base + 7.5 : id === '+2' ? base + 2 : base;
   function fly(tx, ty, tz, head, vmax = 2) {
     // 수평: 목표까지 속도 명령 → GPS: 스틱=속도/maxH, ATTI: 속도 오차 PD
     const dx = tx - F.pos.x, dz = tz - F.pos.z, d = Math.hypot(dx, dz);
@@ -62,7 +62,7 @@ const r = await p.evaluate(([mode, SIDE, START]) => {
       } else { const e = fly(tp.x, -1, tp.z, null, 1); }
       if (F.landed && F.armed && EX.st.td) { once('s', '정지'); if (T - t0 > 1 && !said.off) { said.off = 1; SKY.toggleArm(); } }
     } else { // stop
-      const tp = P(s.target); let ty = s.alt === 'peak' ? (sloppy ? 8.2 : 10) : s.alt === '+2' ? (sloppy ? base + .6 : base + 2) : base;
+      const tp = P(s.target); let ty = s.alt === 'peak' ? (sloppy ? base + 5.7 : base + 7.5) : s.alt === '+2' ? (sloppy ? base + .6 : base + 2) : base;
       if (sloppy && s.id === 'em1' && !said.skipem) { said.skipem = 1; }
       let e;
       if (s.loop) {
