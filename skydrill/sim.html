@@ -405,6 +405,7 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
       <div><label class="f" for="mBg">배경</label><select id="mBg"><option value="grass">잔디 실기장</option><option value="military">군 훈련장</option><option value="snow">설원(동계)</option><option value="desert">사막</option></select></div>
       <div class="row2"><div><label class="f" for="mTod">시간대</label><select id="mTod"><option value="day">한낮</option><option value="morning">아침</option><option value="sunset">노을</option></select></div>
         <div><label class="f" for="mWx">날씨</label><select id="mWx"><option value="clear">맑음</option><option value="fog">안개(시정 불량)</option><option value="rain">비</option></select></div></div>
+      <div><label class="f" for="mMark">기체·깃발 마크</label><select id="mMark"><option value="corps7">7군단 마크 (부대 내부용)</option><option value="sky">SKYDRILL 자체 마크</option><option value="none">마크 없음</option><option value="custom">직접 넣은 이미지</option></select></div>
       <div><label class="f" for="mCone">꼬깔 색</label><select id="mCone"><option value="orange">기본 주황</option><option value="neonO">형광 주황</option><option value="neonY">형광 연두</option><option value="neonP">형광 분홍</option></select></div>
       <div><label class="f" for="mTas">꼬깔 수술</label><select id="mTas"><option value="silver">은색 반짝이</option><option value="white">흰색 비닐</option><option value="gold">금색 반짝이</option><option value="red">빨강(기존)</option></select></div>
       <div><label class="f" for="mEmg">교관 돌발상황</label><select id="mEmg"><option value="off">없음</option><option value="manual">교관 수동 (⚠ 버튼 · 숫자키 5~8)</option><option value="random">무작위 자동</option></select></div>
@@ -475,6 +476,13 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
       <h2>기체 선택</h2>
       <p class="d">무게가 무거울수록 반응이 느리고 바람에 덜 밀립니다.</p>
       <div class="cards" id="acCards"></div>
+      <label class="f" style="margin-top:14px">기체·깃발 마크</label>
+      <div class="seg" id="segMark"><button data-v="corps7">7군단</button><button data-v="sky">SKYDRILL</button><button data-v="none">없음</button><button data-v="custom">직접 넣기</button></div>
+      <div id="markUp" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <input type="file" id="inMark" accept="image/png,image/jpeg,image/webp" style="display:none">
+        <button id="btnMark">이미지 파일 고르기 (PNG 권장, 배경 투명)</button><canvas id="markPrev" width="64" height="64" style="background:#2a3a44;border-radius:8px"></canvas>
+        <span class="d" style="font-size:12px">공식 마크(국방부·육군본부 등)는 사용 승인을 받은 뒤 넣으십시오. 이 PC의 브라우저에만 저장되고 다른 곳으로 보내지지 않습니다.</span>
+      </div>
     </section>
 
     <section data-s="3" class="hidden">
@@ -894,7 +902,29 @@ function updateSpray(dt) {
 }
 
 /* ---------- 7군단 마크 (칠각형 · 주황/청색 · VII) ---------- */
+// 기체·깃발·간판 마크 선택 (cfg.mark): corps7 = 7군단(부대 내부용) · sky = SKYDRILL 자체 마크 · none = 없음 · custom = 교관이 넣은 공식 이미지
+//   공식 이미지(국방부·육군본부 등)는 이 브라우저(localStorage 'skydrill.mark')에만 저장되고 저장소·공유 링크에는 들어가지 않음
+const MARK = { img: null };
+try { const u = localStorage.getItem('skydrill.mark'); if (u) { const im = new Image(); im.onload = () => { MARK.img = im; if (cfg.mark === 'custom') refreshMark(); }; im.src = u; } } catch (e) {}
+const markKind = () => cfg.mark === 'custom' && !MARK.img ? 'sky' : (cfg.mark || 'corps7');
+function drawSkyMark(g, cx, cy, R) {
+  g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fillStyle = '#ff8a1f'; g.fill();
+  g.beginPath(); g.arc(cx, cy, R * .88, 0, 7); g.fillStyle = '#0f2230'; g.fill();
+  g.strokeStyle = '#ffffff'; g.fillStyle = '#ffffff'; g.lineWidth = R * .07; g.lineCap = 'round';
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6, x = cx + Math.cos(a) * R * .42, y = cy - R * .12 + Math.sin(a) * R * .42;
+    g.beginPath(); g.moveTo(cx, cy - R * .12); g.lineTo(x, y); g.stroke(); g.beginPath(); g.arc(x, y, R * .12, 0, 7); g.lineWidth = R * .035; g.stroke(); g.lineWidth = R * .07; }
+  g.beginPath(); g.arc(cx, cy - R * .12, R * .14, 0, 7); g.fill();
+  g.font = `800 ${R * .25}px "Noto Sans KR",Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ff8a1f'; g.fillText('SKYDRILL', cx, cy + R * .58);
+  g.restore();
+}
 function drawEmblem(g, cx, cy, R) {
+  const k = markKind();
+  if (k === 'none') return;
+  if (k === 'sky') return drawSkyMark(g, cx, cy, R);
+  if (k === 'custom') { const im = MARK.img, sc = Math.min(2 * R / im.width, 2 * R / im.height), w = im.width * sc, h = im.height * sc; g.drawImage(im, cx - w / 2, cy - h / 2, w, h); return; }
+  drawCorps7(g, cx, cy, R);
+}
+function drawCorps7(g, cx, cy, R) {
   const hep = (r) => { g.beginPath(); for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + i / 7 * Math.PI * 2; i ? g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : g.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } g.closePath(); };
   hep(R); g.fillStyle = '#3f9a3a'; g.fill();
   hep(R * .9); g.fillStyle = '#ffffff'; g.fill();
@@ -906,6 +936,11 @@ function drawEmblem(g, cx, cy, R) {
   g.fillText('VII', cx, cy + R * .1);
 }
 let emblemTexC = null;
+function refreshMark() {   // 마크를 바꾸면 기체 데칼·깃발·간판을 다시 그림
+  if (emblemTexC) { const c = emblemTexC.image, g = c.getContext('2d'); g.clearRect(0, 0, 512, 512); drawEmblem(g, 256, 262, 240); emblemTexC.needsUpdate = true; }
+  if (emblemFlagC) { const c = emblemFlagC.image, g = c.getContext('2d'); drawFlag(g); emblemFlagC.needsUpdate = true; }
+  if (typeof buildBackground === 'function' && bgGroup) buildBackground(cfg.bg);
+}
 function emblemTex() {
   if (emblemTexC) return emblemTexC;
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); drawEmblem(g, 256, 262, 240);
@@ -993,7 +1028,7 @@ function trainingCenter(g) {
   const sign = canvasTex(1024, 160, (c, w, h) => {
     c.fillStyle = '#16323f'; c.fillRect(0, 0, w, h); c.strokeStyle = '#7fb3c8'; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6);
     drawEmblem(c, 90, 82, 62);
-    c.fillStyle = '#ffffff'; c.font = '700 74px "Noto Sans KR","Malgun Gothic",sans-serif'; c.textBaseline = 'middle'; c.fillText('7군단 드론교육센터', 180, 86);
+    c.fillStyle = '#ffffff'; c.font = '700 74px "Noto Sans KR","Malgun Gothic",sans-serif'; c.textBaseline = 'middle'; const k = markKind(); c.fillText(k === 'corps7' ? '7군단 드론교육센터' : '드론교육센터', k === 'none' ? 60 : 180, 86);
   });
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(11, 1.7), new THREE.MeshStandardMaterial({ map: sign, roughness: .5 })); sg.position.set(0, Hh + .9, D / 2 + .25); b.add(sg);
   const apron = new THREE.Mesh(new THREE.PlaneGeometry(W + 10, 12), new THREE.MeshStandardMaterial({ color: 0x9c9f9a, roughness: .95 })); apron.rotation.x = -Math.PI / 2; apron.position.set(0, .015, D / 2 + 6); apron.receiveShadow = true; b.add(apron);
@@ -1152,11 +1187,16 @@ function militaryRange(g) {
   flagpole(-6, -74); flagpole(6, -74);
 }
 let emblemFlagC = null;
+function drawFlag(g) {
+  g.fillStyle = '#f4f2ea'; g.fillRect(0, 0, 384, 256); const k = markKind();
+  drawEmblem(g, 192, k === 'none' ? 128 : 122, 100);
+  g.fillStyle = '#1f2a1a'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center';
+  g.fillText(k === 'corps7' ? '제7군단' : k === 'none' ? 'SKYDRILL' : '드론교육센터', 192, k === 'none' ? 138 : 246);
+}
 function emblemFlagTex() {
   if (emblemFlagC) return emblemFlagC;
   const c = document.createElement('canvas'); c.width = 384; c.height = 256; const g = c.getContext('2d');
-  g.fillStyle = '#f4f2ea'; g.fillRect(0, 0, 384, 256); drawEmblem(g, 192, 122, 100);
-  g.fillStyle = '#1f2a1a'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.fillText('제7군단', 192, 246);
+  drawFlag(g);
   emblemFlagC = new THREE.CanvasTexture(c); emblemFlagC.colorSpace = THREE.SRGBColorSpace; return emblemFlagC;
 }
 const PAD_MATS = [];
@@ -3490,7 +3530,7 @@ function toggleMenu() {
   G.paused = !G.paused; $('menu').classList.toggle('hidden', !G.paused);
   if (G.paused) {
     $('mWindSpd').value = cfg.windSpd; $('mWindV').textContent = cfg.windSpd; $('mWindDir').value = cfg.windDir; $('mWindDV').textContent = cfg.windDir + '°';
-    $('mGust').value = cfg.gust; $('mBg').value = cfg.bg; $('mEmg').value = cfg.emg; $('mTod').value = cfg.tod || 'day'; $('mTas').value = cfg.tassel || 'silver'; $('mUi').value = cfg.ui || 'auto'; $('mCone').value = cfg.cone || 'orange'; $('mWx').value = cfg.wx || 'clear'; $('mEye').value = String(cfg.eyeH || 1.75); $('mFov').value = String(cfg.fov || 38); $('mGaze').value = cfg.gaze || 'natural';
+    $('mGust').value = cfg.gust; $('mBg').value = cfg.bg; $('mEmg').value = cfg.emg; $('mTod').value = cfg.tod || 'day'; $('mTas').value = cfg.tassel || 'silver'; $('mUi').value = cfg.ui || 'auto'; $('mCone').value = cfg.cone || 'orange'; $('mMark').value = cfg.mark || 'corps7'; $('mWx').value = cfg.wx || 'clear'; $('mEye').value = String(cfg.eyeH || 1.75); $('mFov').value = String(cfg.fov || 38); $('mGaze').value = cfg.gaze || 'natural';
   }
 }
 $('mResume').onclick = toggleMenu;
@@ -3498,6 +3538,25 @@ $('mWindSpd').oninput = e => { cfg.windSpd = +e.target.value; $('mWindV').textCo
 $('mWindDir').oninput = e => { cfg.windDir = +e.target.value; $('mWindDV').textContent = cfg.windDir + '°'; setWind(); };
 $('mGust').onchange = e => { cfg.gust = +e.target.value; };
 $('mCone').onchange = e => { setConeColor(e.target.value); store.set('cfg', cfg); };
+function setMark(k) {
+  if (k === 'custom' && !MARK.img) { $('inMark').click(); return; }
+  cfg.mark = k; store.set('cfg', cfg); setSeg('segMark', k); $('mMark').value = k; refreshMark(); drawMarkPrev();
+}
+function drawMarkPrev() { const c = $('markPrev'), g = c.getContext('2d'); g.clearRect(0, 0, 64, 64); drawEmblem(g, 32, 33, 28); }
+$('mMark').onchange = e => setMark(e.target.value);
+$('segMark').onclick = e => { const b = e.target.closest('button'); if (b) setMark(b.dataset.v); };
+$('btnMark').onclick = () => $('inMark').click();
+$('inMark').onchange = e => {
+  const f = e.target.files?.[0]; if (!f) return; const rd = new FileReader();
+  rd.onload = () => { const im = new Image(); im.onload = () => {
+      // 512px 안으로 줄여 PNG로 저장(투명 배경 유지)
+      const sc = Math.min(1, 512 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const url = c.toDataURL('image/png');
+      try { localStorage.setItem('skydrill.mark', url); } catch (err) { toast('이미지가 너무 커서 저장하지 못했습니다 — 이번 실행에만 적용됩니다.', 3000); }
+      const im2 = new Image(); im2.onload = () => { MARK.img = im2; setMark('custom'); toast('마크 이미지를 적용했습니다.', 1500); }; im2.src = url; };
+    im.src = rd.result; };
+  rd.readAsDataURL(f); e.target.value = '';
+};
 $('mTas').onchange = e => { setTasselKind(e.target.value); store.set('cfg', cfg); };
 $('mTod').onchange = e => { cfg.tod = e.target.value; applyAtmos(); store.set('cfg', cfg); };
 $('mWx').onchange = e => { cfg.wx = e.target.value; applyAtmos(); store.set('cfg', cfg); };
@@ -4481,7 +4540,7 @@ document.querySelector('section[data-s="4"]').addEventListener('change', () => s
 document.querySelector('section[data-s="4"]').addEventListener('input', () => setTimeout(advSum));
 setTimeout(advSum, 0); ['wizNext', 'wizPrev'].forEach(id => $(id).addEventListener('click', () => setTimeout(advSum, 60)));   // 단계 진입 때 cfg 값이 select에 들어간 뒤 다시 요약
 function runDesc() { $('runDesc').textContent = cfg.run === 'exam' ? '모의시험: 조종자 위치 고정, 고도·바람 숫자와 목표 표시 숨김. 풍향계만 보고 판단합니다.' : '연습 모드: 목표 지점 표시, 비행 정보 창, Tab으로 걸어 다니며 여러 각도에서 볼 수 있습니다.'; }
-setSeg('segMode', cfg.stickMode); setSeg('segKey', cfg.keySens); setSeg('segGfx', cfg.gfx || 'high'); setSeg('segTod', cfg.tod || 'day'); setSeg('segTas', cfg.tassel || 'silver'); setSeg('segCone', cfg.cone || 'orange'); setConeColor(cfg.cone || 'orange'); setSeg('segWx', cfg.wx || 'clear');
+setSeg('segMode', cfg.stickMode); setSeg('segKey', cfg.keySens); setSeg('segGfx', cfg.gfx || 'high'); setSeg('segTod', cfg.tod || 'day'); setSeg('segTas', cfg.tassel || 'silver'); setSeg('segMark', cfg.mark || 'corps7'); setTimeout(drawMarkPrev); setSeg('segCone', cfg.cone || 'orange'); setConeColor(cfg.cone || 'orange'); setSeg('segWx', cfg.wx || 'clear');
 // 기체/배경 카드
 $('acCards').innerHTML = Object.entries(AIRCRAFT).map(([k, a]) => `<div class="card" data-k="${k}" tabindex="0"><b>${a.name}</b><span>${a.spec}</span><span>${a.tag.map(t => `<i class="tag">${t}</i>`).join('')}</span><span class="num">최대속도 ${a.maxH}m/s · 바람민감도 ${a.wind}</span></div>`).join('');
 $('bgCards').innerHTML = Object.entries(BGS).map(([k, b]) => `<div class="card" data-k="${k}" tabindex="0"><div class="pv" style="background:${b.pv}"></div><b>${b.name}</b><span>${b.desc}</span></div>`).join('');
@@ -4672,7 +4731,7 @@ buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { SPRAY, MELT, startPreflight, fieldTruth, heardField, skipPreflight, showRules, windCompass, fenceCollide, FLOW, renderFlow, flowCall, flowStop, flowBase, flowCheckDone, cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
+window.SKY = { SPRAY, MELT, MARK, setMark, startPreflight, fieldTruth, heardField, skipPreflight, showRules, windCompass, fenceCollide, FLOW, renderFlow, flowCall, flowStop, flowBase, flowCheckDone, cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
   // 테스트용: 배터리 장착(애니메이션 생략) / 조종기 ON 까지 건너뛰고 기체점검으로
   startSegPractice, PRAC, segStartPose,
   skipMount: () => { if (G.phase === 'battery') { batAnim = null; batteryMounted(); } },
