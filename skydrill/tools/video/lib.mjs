@@ -18,7 +18,7 @@ export async function openSim(name, cfg, { w = 1280, h = 720 } = {}) {
   await pg.addStyleTag({ content: `
     #vcap{position:fixed;left:0;right:0;bottom:84px;margin:auto;width:fit-content;max-width:60vw;z-index:9999;pointer-events:none;
       font:700 30px "Noto Sans KR","WenQuanYi Zen Hei",sans-serif;color:#fff;background:rgba(8,14,20,.72);padding:12px 26px;border-radius:12px;
-      border-left:6px solid #ff8a1f;letter-spacing:-.5px;text-align:center;transition:none}
+      border-left:6px solid #ff8a1f;letter-spacing:-.5px;text-align:center;transition:none;word-break:keep-all}
     #vcap small{display:block;font-weight:500;font-size:20px;color:#ffd2a8;margin-top:4px}
     #vcap.hide{display:none}
     #vtag{position:fixed;left:28px;top:24px;z-index:9999;pointer-events:none;font:800 18px "Noto Sans KR",sans-serif;color:#0f2230;background:#ff8a1f;padding:6px 14px;border-radius:8px;letter-spacing:1px}
