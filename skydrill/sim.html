@@ -4186,7 +4186,7 @@ function analyze(name) {
   runs.forEach((r, i) => {
     const w = .5 + (i + 1) / total;   // 최근일수록 가중
     r.steps.forEach(s => s.miss.forEach(m => { if (m === '미실시') return; const c = CAT_OF(m); cat[c] = (cat[c] || 0) + w; }));
-    if (r.pre.g === 'U') cat['비행 전 점검'] = (cat['비행 전 점검'] || 0) + w;
+    if (r.pre?.g === 'U') cat['비행 전 점검'] = (cat['비행 전 점검'] || 0) + w;
     (r.em || []).forEach(e => { if (e.g === 'U') cat['돌발상황 대응'] = (cat['돌발상황 대응'] || 0) + w; });
   });
   // 바람 조건별 점수
@@ -4693,10 +4693,10 @@ const clock = new THREE.Clock();
 let menuOrbit = 0;
 function frame() {
   requestAnimationFrame(frame);
-  let dt = Math.min(clock.getDelta(), G.dtMax || .05);
+  let dt = Math.min(clock.getDelta() * (G.timeScale || 1), G.dtMax || .05);   // timeScale: 녹화용 시간 배속
   if (G.paused) dt = 0;
   G.t += dt;
-  updateSticks(dt); applyViewOffset(); layoutTop(dt);
+  updateSticks(dt); G.hook?.(dt); applyViewOffset(); layoutTop(dt);   // G.hook: 자동 시연·녹화용(스틱을 대신 조작)
   const showPad = INSP_PH.has(G.phase); if (showPad === $('inspPad').classList.contains('hidden')) $('inspPad').classList.toggle('hidden', !showPad);
   let cam = camera;
   if (G.phase === 'setup') {
@@ -4760,7 +4760,7 @@ buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { SPRAY, MELT, MARK, setMark, startPreflight, fieldTruth, heardField, skipPreflight, showRules, windCompass, fenceCollide, FLOW, renderFlow, flowCall, flowStop, flowBase, flowCheckDone, cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
+window.SKY = { applyDefects, SPRAY, MELT, MARK, setMark, startPreflight, fieldTruth, heardField, skipPreflight, showRules, windCompass, fenceCollide, FLOW, renderFlow, flowCall, flowStop, flowBase, flowCheckDone, cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
   // 테스트용: 배터리 장착(애니메이션 생략) / 조종기 ON 까지 건너뛰고 기체점검으로
   startSegPractice, PRAC, segStartPose,
   skipMount: () => { if (G.phase === 'battery') { batAnim = null; batteryMounted(); } },

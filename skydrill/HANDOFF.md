@@ -147,6 +147,7 @@ python3 -m http.server 8765
 | ✅7p | 공중정지 기준 확정 (2026-12-20) | `TOL.headHv` 5°, `TOL.hvPos` 1.0 → 시트 hv에 `pos`(호버링 위치 ±1M) 추가, 정지 중 축별 최대 이탈 `st.err.ax/az`. 회전 과제 `turnOK`는 50% 이상 회전 + 목표 ±15° 안 → 그 밖에서 2초 멈추면 기동간 정지. |
 | ✅7q | 기체·깃발 마크 선택 (2026-12-22) | `cfg.mark`: corps7(7군단) · sky(SKYDRILL 자체 마크 `drawSkyMark`) · none · custom(교관이 넣은 이미지). `drawEmblem`이 분기, `refreshMark()`가 데칼·깃발·간판 다시 그림. 설정 ③ 기체 `#segMark`·파일 `#inMark`(512px PNG로 줄여 localStorage `skydrill.mark`), 메뉴 `#mMark`. 공식 마크 파일은 저장소·공유 링크에 넣지 않음(사용 승인 필요). |
 | ✅7r | 마크 보관함 (2026-12-22) | 직접 넣은 마크를 여러 장 보관(`MARK.list`, localStorage `skydrill.marks`, 예전 `skydrill.mark` 자동 이전). `cfg.mark`=`c0`,`c1`…, 버튼·메뉴는 `renderMarkUI()`가 동적으로 그림(✕로 삭제). 업로드 때 "흰색·회색 배경 자동으로 지우기"(`clearBg`: 가장자리에서 밝은 단색만 flood-fill 투명). 시험: Playwright `setInputFiles`는 한글 파일명을 넘기지 못하니 영문 이름 사용. |
+| ✅7s | 홍보 영상 (2026-12-22) | 본편 2:48 + 50초판 제작(PROMO.md). 녹화용 훅: `G.hook(dt)`(매 프레임 스틱 대신 조작), `G.timeScale`(시간 배속), `SKY.applyDefects` 노출. 분석 리포트에서 `r.pre` 없는 기록으로 멈추던 오류 수정(`r.pre?.g`). 녹화 도구 `tools/video/`. |
 | ✅7a | 구간 연습 모드 | 2026-12-18: 원하는 단계부터 바로 비행(마법사 4단계 "시작" 선택 / 디브리핑 구간 표 ▶ 연습). 그 단계 시작 자세(정답 경로의 끝 위치·고도·기수·시동·GPS/ATTI)로 바로 놓고, 그 단계만 채점 → 결과 패널 [이 구간 다시]·[다음 구간]·[구간 고르기]·[처음 화면]. 연습 비행은 기록·리플레이에 저장 안 함 |
 | 7 | 정식 배포 | GitHub Pages 또는 자체 도메인, PWA 설치 |
 | 8 | 기록 서버 | 교육생 계정·성적 추이 저장 → 교육원 B2B 월 구독 |
