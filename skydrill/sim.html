@@ -460,6 +460,7 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
       <div id="fpvOpts" class="row2 hidden" style="margin-bottom:10px">
         <div><label class="f">FPV 코스</label><div class="seg" id="segFpvCourse"><button data-v="edu">기본 교육 코스</button><button data-v="field">실전 지형 코스</button></div></div>
         <div><label class="f">비행 모드</label><div class="seg" id="segFpvMode"><button data-v="angle">앵글 (자동 수평)</button><button data-v="acro">아크로 (수동)</button></div></div>
+        <div style="grid-column:1/-1"><label class="f">고스트 경쟁 (반투명 하늘색 기체와 같이 비행)</label><div class="seg" id="segFpvGhost"><button data-v="none">없음</button><button data-v="me">내 최고 기록</button><button data-v="inst">교관 기록</button><button data-v="beg">초급</button><button data-v="mid">중급</button><button data-v="adv">상급</button></div></div>
       </div>
       <label class="f" for="inName">이름</label>
       <input type="text" id="inName" placeholder="예: 문석훈" maxlength="20" autocomplete="off">
@@ -4613,7 +4614,7 @@ const wiz = {
     $('wizPrev').style.visibility = n ? 'visible' : 'hidden';
     $('wizNext').textContent = n === 4 ? '훈련 시작 ▶' : cfg.cat === 'fpv' && n === 1 ? 'FPV 비행 시작 ▶' : '다음';
     [...$('wizSteps').children].forEach((li, i) => li.classList.toggle('off', cfg.cat === 'fpv' && i > 1));
-    setSeg('segCat', cfg.cat || 'edu'); $('fpvOpts').classList.toggle('hidden', cfg.cat !== 'fpv'); setSeg('segFpvCourse', cfg.fpvCourse || 'edu'); setSeg('segFpvMode', cfg.fpvMode || 'angle');
+    setSeg('segCat', cfg.cat || 'edu'); $('fpvOpts').classList.toggle('hidden', cfg.cat !== 'fpv'); setSeg('segFpvCourse', cfg.fpvCourse || 'edu'); setSeg('segFpvMode', cfg.fpvMode || 'angle'); setSeg('segFpvGhost', cfg.fpvGhost || 'none');
     if (n === 0) { $('inName').value = cfg.name || ''; renderRecs(); setTimeout(() => $('inName').focus(), 50); }
     if (n === 4) { drawDial(); $('windV').textContent = cfg.windSpd.toFixed(1); $('inWind').value = cfg.windSpd; $('inGust').value = cfg.gust; $('inFHdg').value = String(cfg.fieldHdg || 0); setSeg('segRun', cfg.run); runDesc(); $('inEmg').value = cfg.emg || 'off'; $('inBase').value = cfg.baseAsk === false ? String(cfg.baseAlt ?? 3) : 'ask'; $('inCir').value = cfg.cirDir || 'cw'; $('inSeg').innerHTML = '<option value="-1">전체 코스 (비행 전 절차부터)</option>' + STEPS.map((x, k) => `<option value="${k}">구간 연습 · ${String(k + 1).padStart(2, '0')}. ${SHEET_BY[x.cat].n} · ${x.name}</option>`).join(''); }
   },
@@ -4625,7 +4626,7 @@ const wiz = {
     $('setup').classList.add('hidden'); const ps = +($('inSeg')?.value || -1); if (ps >= 0) { PRAC.fresh = true; startSegPractice(ps); } else { PRAC.on = false; PRAC.fresh = true; startSession(); }
   },
 };
-for (const [id, k] of [['segFpvCourse', 'fpvCourse'], ['segFpvMode', 'fpvMode']]) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg[k] = b.dataset.v; store.set('cfg', cfg); setSeg(id, b.dataset.v); };
+for (const [id, k] of [['segFpvCourse', 'fpvCourse'], ['segFpvMode', 'fpvMode'], ['segFpvGhost', 'fpvGhost']]) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg[k] = b.dataset.v; store.set('cfg', cfg); setSeg(id, b.dataset.v); };
 $('segCat').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.cat = b.dataset.v; store.set('cfg', cfg); wiz.go(wiz.s); };
 $('wizNext').onclick = () => wiz.next(); $('wizPrev').onclick = () => wiz.go(Math.max(0, wiz.s - 1));
 $('inName').addEventListener('keydown', e => { if (e.key === 'Enter') wiz.next(); });
@@ -4819,6 +4820,7 @@ const FPV = {
     this.ang = { p: 0, r: 0, y: 0 }; this.q.setFromEuler(new THREE.Euler(0, 0, 0, 'YXZ'));
     this.armed = false; this.landed = true; this.crashed = false; this.done = false; this.next = 0; this.t0 = -1; this.t = 0;
     this.splits = []; this.miss = 0; this.bat = 100; this.rpm = 0; this.flash = [];
+    this.track = []; this._lr = -1; this.ghostLoad();
     this.repaint(); $('fpvRes').classList.add('hidden'); $('fpvHud').classList.remove('hidden');
     this.msg(`<b>${this.course.n}</b> · 시동: Space 또는 CSC → 스로틀을 올려 이륙`, 4000);
   },
@@ -4826,6 +4828,7 @@ const FPV = {
   /* ---------- 코스 · 소품 ---------- */
   build() {
     if (this.grp) scene.remove(this.grp);
+    this.model = null; this.gm = null; this.bd = null;   // 기체·고스트·전광판은 새 장면에 다시 만든다
     const g = this.grp = new THREE.Group(); scene.add(g); this.gates = []; this.obs = [];
     const env = envRT?.texture, rnd = Math.random;
     const M = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: .8, metalness: .1, envMap: env, envMapIntensity: .35 }, o));
@@ -4968,6 +4971,7 @@ const FPV = {
     [[-4, 2, .5, 4], [14, -38, -1.0, 5], [-29, -32, .2, 4], [20, -10, 1.2, 3]].forEach(([x, z, r, n]) => this.sandWall(g, x, z, r, n, sandM));
     this.tent(g, -20, 30, .4); this.tent(g, 24, 32, -.3);
     for (const [x, z] of [[-3, 33], [3, 33]]) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 5, 8), steel); pole.position.set(x, 2.5, z); g.add(pole); }
+    this.boardBuild();
   },
   jeep(g, x, z, ry, olive, env) {
     const j = new THREE.Group(), m = olive;
@@ -5003,14 +5007,14 @@ const FPV = {
 
   /* ---------- 게이트 색 ---------- */
   paint(i) {
-    const gt = this.gates[i]; if (!gt) return;
+    const gt = this.gates[i]; if (!gt || this.sim) return;
     const st = i < this.next ? 'ok' : i === this.next && !this.done ? 'next' : i === this.next + 1 && !this.done ? 'soon' : 'wait';
     const col = { ok: 0x35e07a, next: 0xff8a1f, soon: 0xffd04a, wait: 0x8a96a0 }[st];
     gt.led.emissive.setHex(col); gt.led.emissiveIntensity = st === 'wait' ? .3 : st === 'soon' ? .6 : 1.6;
     gt.film.material.color.setHex(col); gt.film.material.opacity = st === 'next' ? .16 : st === 'ok' ? .05 : 0;
     gt.state = st;
   },
-  flashGate(i, hex, sec) { const gt = this.gates[i]; if (!gt) return; this.flash.push({ i, t: sec }); gt.led.emissive.setHex(hex); gt.led.emissiveIntensity = 2.4; gt.film.material.color.setHex(hex); gt.film.material.opacity = .35; },
+  flashGate(i, hex, sec) { const gt = this.gates[i]; if (!gt || this.sim) return; this.flash.push({ i, t: sec }); gt.led.emissive.setHex(hex); gt.led.emissiveIntensity = 2.4; gt.film.material.color.setHex(hex); gt.film.material.opacity = .35; },
   repaint() { this.gates.forEach((g, k) => this.paint(k)); },
 
   /* ---------- 입력 ---------- */
@@ -5023,13 +5027,14 @@ const FPV = {
   toggleArm() {
     if (this.crashed || this.done) return;
     if (!this.landed) { this.msg('공중에서는 시동을 끌 수 없습니다 — 착지 후 끄십시오.', 1800); return; }
-    this.armed = !this.armed; if (this.armed) { beep(660, 0, .08); beep(880, .12, .1); this.msg('시동 ON — 스로틀을 올려 이륙, <b>1번 게이트(주황)</b>부터 순서대로 통과', 3000); } else beep(440, 0, .15);
+    this.armed = !this.armed; if (this.armed) { this.bp(660, 0, .08); this.bp(880, .12, .1); this.msg('시동 ON — 스로틀을 올려 이륙, <b>1번 게이트(주황)</b>부터 순서대로 통과', 3000); } else this.bp(440, 0, .15);
   },
 
   /* ---------- 물리 ---------- */
   update(dt) {
     if (!this.on) return;
-    const s = stick;
+    if (G.paused && !this.sim) { this.camUpdate(0); this.sound(0, 0); return; }   // 메뉴(Esc) 일시정지: 기체·시간·고스트 멈춤
+    const s = this.sim ? this.simStick : stick;
     // CSC 시동/정지 (지상)
     if (this.landed && !this.crashed && !this.done) {
       const e = pad ? .85 : Math.min(.85, cfg.keySens * .9), csc = s.thr < -e && s.pit < -e && s.yaw > e && s.rol < -e;
@@ -5083,6 +5088,8 @@ const FPV = {
     // 게이트 깜빡임
     this.flash = this.flash.filter(f => { f.t -= dt; if (f.t <= 0) { this.paint(f.i); return false; } return true; });
     const nx = this.gates[this.next]; if (nx && nx.state === 'next' && !this.flash.some(f => f.i === this.next)) nx.led.emissiveIntensity = 1.2 + .8 * Math.sin(G.t * 6);
+    if (this.sim) return;
+    this.rec(); this.ghostTick();
     this.place(dt); this.camUpdate(dt); this.hud(); this.sound(this.rpm, tN);
   },
   bestKey() { return 'fpvBest_' + this.cKey; },
@@ -5121,23 +5128,23 @@ const FPV = {
       if (i !== this.next) { if (inside && i > this.next && gt.sid !== this.gates[this.next]?.sid) this.msg(`순서가 아닙니다 — <b>${this.gates[this.next].label}</b>(주황)부터`, 1800); continue; }
       if (inside) {
         this.splits.push(this.t); this.next++; this.flashGate(i, 0x35e07a, .5); this.repaint();
-        beep(880, 0, .07); beep(1320, .07, .08); beep(1760, .15, .12);
+        this.bp(880, 0, .07); this.bp(1320, .07, .08); this.bp(1760, .15, .12);
         if (this.next >= this.gates.length) this.finish();
-        else { const nx = this.gates[this.next], turn = nx.sid === gt.sid && nx.both; this.msg(`<b>${gt.label} 통과</b> · ${this.t.toFixed(2)}초${turn ? ` → 돌아서 <b>${nx.sub}</b>` : ''}`, turn ? 2200 : 1200); }
+        else { const nx = this.gates[this.next], turn = nx.sid === gt.sid && nx.both; this.msg(`<b>${gt.label} 통과</b> · ${this.t.toFixed(2)}초${this.gDiff(this.next - 1)}${turn ? ` → 돌아서 <b>${nx.sub}</b>` : ''}`, turn ? 2200 : 1200); }
         return;
       } else if (Math.abs(x - gt.ox) < 9 && y < gt.oy + 7) {
-        this.miss++; this.flashGate(i, 0xff3030, .7); beep(220, 0, .22); beep(170, .12, .3);
+        this.miss++; this.flashGate(i, 0xff3030, .7); this.bp(220, 0, .22); this.bp(170, .12, .3);
         this.msg(`<b>${gt.label} 빗나감</b> — 돌아와서 다시 통과하십시오`, 2000); return;
       }
     }
   },
   crash(why) {
-    if (this.crashed) return; this.crashed = true; this.armed = false;
-    beep(200, 0, .4); beep(120, .2, .5); this.vel.multiplyScalar(.15);
+    if (this.crashed) return; this.crashed = true; this.armed = false; if (this.sim) return;
+    this.bp(200, 0, .4); this.bp(120, .2, .5); this.vel.multiplyScalar(.15);
     this.result(false, why);
   },
   finish() {
-    this.done = true; beep(880, 0, .1); beep(1100, .12, .1); beep(1320, .24, .1); beep(1760, .36, .3);
+    this.done = true; if (this.sim) return; this.ghostSave(); this.bp(880, 0, .1); this.bp(1100, .12, .1); this.bp(1320, .24, .1); this.bp(1760, .36, .3);
     const best = store.get(this.bestKey(), null); const nb = !best || this.t < best.t;
     if (nb) store.set(this.bestKey(), { t: this.t, miss: this.miss, name: cfg.name || '', date: new Date().toISOString().slice(0, 10) });
     const rec = store.get('fpvRecs', []); rec.unshift({ c: this.cKey, t: +this.t.toFixed(2), miss: this.miss, name: cfg.name || '', date: new Date().toISOString().slice(0, 10), mode: this.mode }); store.set('fpvRecs', rec.slice(0, 30));
@@ -5149,9 +5156,123 @@ const FPV = {
       <div class="fr-big">${ok ? this.t.toFixed(2) + '<small>초</small>' : (this.next) + '<small> / ' + this.gates.length + ' 통과</small>'}</div>
       <div class="fr-row"><span>빗나감 <b>${this.miss}</b>회</span><span>최고 기록 <b>${best ? best.t.toFixed(2) + '초' : '—'}</b></span></div>
       ${sp ? `<table class="fr-tab"><tr><th>통과 지점</th><th>통과 시각</th><th>구간</th></tr>${sp}</table>` : ''}
-      <div class="fr-btns"><button class="pri" id="fpvAgain">다시 비행 (R)</button><button id="fpvBack">설정 화면으로</button></div>`;
+      ${ok && this.gh ? `<p class="fr-note">고스트(${this.gh.name}) ${this.gh.t.toFixed(2)}초 대비 <b>${(this.t - this.gh.t >= 0 ? '+' : '') + (this.t - this.gh.t).toFixed(2)}초</b></p>` : ''}<div class="fr-btns"><button class="pri" id="fpvAgain">다시 비행 (R)</button>${ok ? '<button id="fpvInst">교관 기록으로 저장</button>' : ''}<button id="fpvBack">설정 화면으로</button></div>`;
     $('fpvRes').classList.remove('hidden');
-    $('fpvAgain').onclick = () => this.reset(); $('fpvBack').onclick = () => this.exit();
+    $('fpvAgain').onclick = () => this.reset();
+    if ($('fpvInst')) $('fpvInst').onclick = () => { store.set('fpvGhostInst_' + this.cKey, this.pack('교관 ' + (cfg.name || ''))); $('fpvInst').textContent = '✓ 교관 고스트로 저장됨'; $('fpvInst').disabled = true; }; $('fpvBack').onclick = () => this.exit();
+  },
+
+
+  /* ---------- 고스트 경쟁 ---------- */
+  GL: { beg: { n: '초급 고스트', v: 3.2 }, mid: { n: '중급 고스트', v: 5 }, adv: { n: '상급 고스트', v: 7.5 } },
+  rec() {
+    if (this.t0 < 0 || this.done || this.crashed || this.t - this._lr < 1 / 15) return; this._lr = this.t;
+    const p = this.pos, q = this.q; this.track.push([+this.t.toFixed(3), +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +q.x.toFixed(3), +q.y.toFixed(3), +q.z.toFixed(3), +q.w.toFixed(3)]);
+  },
+  pack(name) { return { name, t: +this.t.toFixed(2), splits: this.splits.map(v => +v.toFixed(2)), mode: this.mode, date: new Date().toISOString().slice(0, 10), track: this.track.concat([[+this.t.toFixed(3), +this.pos.x.toFixed(2), +this.pos.y.toFixed(2), +this.pos.z.toFixed(2), +this.q.x.toFixed(3), +this.q.y.toFixed(3), +this.q.z.toFixed(3), +this.q.w.toFixed(3)]]) }; },
+  myKey() { return 'fpvGhost_' + this.cKey + '_' + (cfg.name || '-'); },
+  ghostSave() { const old = store.get(this.myKey(), null); if (!old || this.t < old.t) store.set(this.myKey(), this.pack((cfg.name || '나') + ' 최고 기록')); },
+  ghostLoad() {
+    const k = cfg.fpvGhost || 'none'; this.gh = null;
+    if (k === 'me') this.gh = store.get(this.myKey(), null);
+    else if (k === 'inst') this.gh = store.get('fpvGhostInst_' + this.cKey, null);
+    else if (this.GL[k]) { const ck = this.cKey + k; this._gc = this._gc || {}; this.gh = this._gc[ck] || (this._gc[ck] = this.makeGhost(k)); }
+    if (this.gm) this.gm.visible = false;
+    if (k !== 'none' && !this.gh) this.msg(k === 'me' ? '아직 내 완주 기록이 없습니다 — 첫 완주가 고스트가 됩니다' : '저장된 교관 기록이 없습니다 — 교관이 완주 후 [교관 기록으로 저장]', 3500);
+  },
+  ghostTick() {
+    const g = this.gh; if (!g || !g.track?.length) return;
+    if (!this.gm) { this.gm = this.makeModel(); this.gm.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = .4; o.material.color?.setHex(0x7fd8ff); o.material.emissive?.setHex(0x1d5f80); o.castShadow = false; o.material.depthWrite = false; } }); this.gm.userData.ghost = true; this.gm.scale.setScalar(2.4);
+      const tg = canvasTex(256, 64, (c, w, h) => { c.fillStyle = 'rgba(20,60,90,.75)'; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 26); c.fill(); c.fillStyle = '#bff0ff'; c.font = '800 34px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('고스트', w / 2, h / 2 + 2); }, [1, 1]); tg.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tg, transparent: true, depthWrite: false })); sp.scale.set(.26, .065, 1); sp.position.y = .1; this.gm.add(sp);
+      this.gm.traverse(o => { if (o.isMesh && o.material.emissive) { o.material.emissive.setHex(0x3fb6e8); o.material.emissiveIntensity = .8; } }); }
+    const T = this.t0 < 0 ? 0 : this.t, tr = g.track; let i = 0, j = tr.length - 1;
+    if (T <= tr[0][0]) j = 0; else if (T >= tr[j][0]) i = j; else { while (j - i > 1) { const m = (i + j) >> 1; if (tr[m][0] <= T) i = m; else j = m; } }
+    const A = tr[i], B = tr[j], u = B[0] > A[0] ? (T - A[0]) / (B[0] - A[0]) : 0;
+    this.gm.visible = true; this.gm.position.set(A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u, A[3] + (B[3] - A[3]) * u);
+    this.gm.quaternion.set(A[4], A[5], A[6], A[7]).slerp(new THREE.Quaternion(B[4], B[5], B[6], B[7]), u);
+    const sp = this.gm.userData.props; sp.forEach((p, k) => { p.material.opacity = T > 0 && T < g.t ? .25 : 0; });
+    this.gm.userData.blades.forEach(b => b.visible = !(T > 0 && T < g.t));
+  },
+  gDiff(k) { const g = this.gh; if (!g || g.splits?.[k] == null) return ''; const d = this.t - g.splits[k]; return ` <span class="${d <= 0 ? 'ok' : 'bad'}">(고스트 ${d <= 0 ? '' : '+'}${d.toFixed(2)})</span>`; },
+  // 기준 속도 고스트: 같은 물리로 자동 조종을 화면 없이 돌려 궤적을 만든다
+  makeGhost(k) {
+    const keep = ['pos', 'vel', 'prev', 'q'].map(n => [n, this[n].clone()]), keepV = ['ang', 'armed', 'landed', 'crashed', 'done', 'next', 't0', 't', 'splits', 'miss', 'bat', 'rpm', 'track', '_lr', 'mode', 'cscT', 'cscLock'].map(n => [n, this[n]]), gt0 = G.t;
+    this.sim = true; this.simStick = { thr: 0, yaw: 0, pit: 0, rol: 0 }; this.mode = 'angle';
+    this.pos.set(this.START[0], .06, this.START[1]); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.ang = { p: 0, r: 0, y: 0 }; this.q.identity();
+    this.armed = true; this.landed = true; this.crashed = false; this.done = false; this.next = 0; this.t0 = -1; this.t = 0; this.splits = []; this.miss = 0; this.bat = 100; this.track = []; this._lr = -1;
+    const vmax = this.GL[k].v, dt = 1 / 60, rec = [];
+    for (let n = 0; n < 60 * 300 && !this.done && !this.crashed; n++) {
+      this.autoStep(vmax); G.t += dt; this.update(dt);
+      if (this.t0 >= 0 && this.t - this._lr >= 1 / 15) { this._lr = this.t; const p = this.pos, q = this.q; rec.push([+this.t.toFixed(3), +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +q.x.toFixed(3), +q.y.toFixed(3), +q.z.toFixed(3), +q.w.toFixed(3)]); }
+    }
+    const out = this.done ? { name: this.GL[k].n, t: +this.t.toFixed(2), splits: this.splits.map(v => +v.toFixed(2)), mode: 'angle', track: rec } : null;
+    this.sim = false; G.t = gt0; keep.forEach(([n, v]) => this[n].copy(v)); keepV.forEach(([n, v]) => this[n] = v);
+    return out;
+  },
+  autoStep(vmax) {
+    const s = this.simStick, F = this, cl = (v, a) => Math.max(-a, Math.min(a, v));
+    const fwd = -Math.sin(F.ang.y) * F.vel.x - Math.cos(F.ang.y) * F.vel.z, lat = Math.cos(F.ang.y) * F.vel.x - Math.sin(F.ang.y) * F.vel.z;
+    const steer = (tx, tz, ty, vT, eR) => { const dx = tx - F.pos.x, dz = tz - F.pos.z, dy = Math.atan2(Math.sin(Math.atan2(-dx, -dz) - F.ang.y), Math.cos(Math.atan2(-dx, -dz) - F.ang.y));
+      s.yaw = cl(-dy * 2.5, 1); s.pit = cl((vT * Math.max(0, Math.cos(dy)) ** 2 - fwd) * .3, .8); s.rol = cl(-lat * .35 - eR * .5, .6); s.thr = cl((ty - F.pos.y) * .9 - F.vel.y * .5, 1); return Math.hypot(dx, dz); };
+    const g0 = F.gates[F.next - 1];
+    if (g0 && g0.pz > .2) { const L0 = F.local(g0, F.pos); if (L0.z > -g0.pz - 1.2) { const tz0 = -g0.pz - 3; steer(g0.x + g0.ox * g0.c + tz0 * g0.s, g0.z - g0.ox * g0.s + tz0 * g0.c, g0.oy, Math.min(3, vmax), (L0.x - g0.ox) * (g0.c * Math.cos(F.ang.y) + g0.s * Math.sin(F.ang.y)) * .6); return; } }
+    const g = F.gates[F.next]; if (!g) return;
+    const L = F.local(g, F.pos); L.z -= g.pz; const dir = g.both && L.z < 0 ? -1 : 1, sz = dir * L.z;
+    const lz = sz > 2.5 && Math.abs(L.x - g.ox) + Math.abs(L.y - g.oy) > .25 ? 3 + vmax * .25 : -4.5, tl = g.pz + dir * lz;
+    const tx = g.x + g.ox * g.c + tl * g.s, tz = g.z - g.ox * g.s + tl * g.c, dist = Math.hypot(tx - F.pos.x, tz - F.pos.z);
+    const tight = g.shape === 'circle' || g.w < 2 || g.h < 1.2 || g.pz > .2;
+    const vT = Math.min(tight ? Math.min(vmax, 2.5 + vmax * .35) : vmax, .8 + dist * .6) * (Math.abs(F.pos.y - g.oy) < .4 ? 1 : .3);
+    steer(tx, tz, g.oy, vT, (L.x - g.ox) * (g.c * Math.cos(F.ang.y) + g.s * Math.sin(F.ang.y)) * (sz < 6 ? 1 : 0));
+  },
+
+
+  /* ---------- 원형 속도계 · 비행장 전광판 ---------- */
+  gauge(kmh) {
+    const el = $('fpvGauge'); if (!el) return; const MAX = 100, a0 = 135, span = 270, R = 84, C = 100;
+    if (!el.dataset.ok) {
+      let t = `<circle cx="100" cy="100" r="96" fill="rgba(10,16,22,.78)" stroke="#3a4652" stroke-width="3"/>`;
+      const P = (deg, r) => [C + r * Math.cos(deg * Math.PI / 180), C + r * Math.sin(deg * Math.PI / 180)];
+      const arc = (d0, d1, r, col, w) => { const [x0, y0] = P(d0, r), [x1, y1] = P(d1, r); return `<path d="M${x0} ${y0} A${r} ${r} 0 ${d1 - d0 > 180 ? 1 : 0} 1 ${x1} ${y1}" fill="none" stroke="${col}" stroke-width="${w}"/>`; };
+      t += arc(a0, a0 + span * .7, R, '#5d6b77', 6) + arc(a0 + span * .7, a0 + span * .9, R, '#ffb066', 6) + arc(a0 + span * .9, a0 + span, R, '#ff5050', 6);
+      for (let v = 0; v <= MAX; v += 10) { const d = a0 + span * v / MAX, [x0, y0] = P(d, R - 8), [x1, y1] = P(d, R - (v % 20 ? 14 : 20)), [tx, ty] = P(d, R - 32);
+        t += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#dfe7ee" stroke-width="${v % 20 ? 1.5 : 3}"/>` + (v % 20 ? '' : `<text x="${tx}" y="${ty + 4}" fill="#c9d4dc" font-size="12" font-family="ui-monospace,monospace" text-anchor="middle">${v}</text>`); }
+      t += `<line id="fpvNeedle" x1="100" y1="100" x2="100" y2="30" stroke="#ff8a1f" stroke-width="4" stroke-linecap="round"/><circle cx="100" cy="100" r="8" fill="#ff8a1f"/>
+        <text id="fpvGSpd" x="100" y="138" fill="#fff" font-size="26" font-weight="800" font-family="ui-monospace,monospace" text-anchor="middle">0</text>
+        <text x="100" y="152" fill="#9fb0bd" font-size="11" font-family="ui-monospace,monospace" text-anchor="middle">km/h</text>
+        <text id="fpvGTime" x="100" y="176" fill="#ffd2a8" font-size="17" font-weight="700" font-family="ui-monospace,monospace" text-anchor="middle">0.00</text>`;
+      el.innerHTML = t; el.dataset.ok = 1;
+    }
+    const d = a0 + span * Math.min(kmh, MAX) / MAX + 90;   // 바늘은 위(−90°) 기준으로 그렸으므로 +90
+    $('fpvNeedle').setAttribute('transform', `rotate(${d.toFixed(1)} 100 100)`);
+    $('fpvGSpd').textContent = kmh.toFixed(0); $('fpvGTime').textContent = this.t.toFixed(2) + '초';
+  },
+  boardBuild() {
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 420; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0x3b4146, roughness: .6, metalness: .6 });
+    const W = 19, H = W * 420 / 1024, y0 = 5;
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); scr.position.set(0, y0 + H / 2, .16); g.add(scr);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(W + .6, H + .6, .3), steel); box.position.set(0, y0 + H / 2, 0); box.castShadow = true; g.add(box);
+    for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(.4, y0, .4), steel); leg.position.set(sx * W * .32, y0 / 2, 0); leg.castShadow = true; g.add(leg); }
+    g.position.set(0, 0, -73); this.grp.add(g);
+    this.bd = { cv, tex, k: '' };
+  },
+  board() {
+    if (!this.bd) return; const k = [this.t.toFixed(1), this.next, this.done, this.crashed, this.miss].join('|'); if (k === this.bd.k) return; this.bd.k = k;
+    const c = this.bd.cv.getContext('2d'), w = 1024, h = 420, gt = this.gates[this.next], best = store.get(this.bestKey(), null);
+    c.fillStyle = '#05080a'; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,255,255,.04)'; for (let y = 0; y < h; y += 6) c.fillRect(0, y, w, 2);   // LED 줄
+    c.textBaseline = 'middle'; c.font = '800 34px "Noto Sans KR",sans-serif'; c.fillStyle = '#ffb066'; c.textAlign = 'left'; c.fillText(this.course.n, 28, 40);
+    c.textAlign = 'right'; c.fillStyle = '#9fb0bd'; c.fillText(cfg.name || '', w - 28, 40);
+    c.textAlign = 'center'; c.font = '900 170px ui-monospace,Menlo,Consolas,monospace'; c.fillStyle = this.crashed ? '#ff5050' : this.done ? '#35e07a' : '#ffe9a8'; c.fillText(this.t.toFixed(2), w / 2, 165);
+    c.font = '800 38px "Noto Sans KR",sans-serif'; c.fillStyle = '#fff';
+    c.fillText(this.crashed ? '충돌' : this.done ? '완주!' : this.t0 < 0 ? '출발 대기' : `다음: ${gt ? gt.label : ''}  (${this.next + 1}/${this.gates.length})`, w / 2, 285);
+    c.font = '700 32px "Noto Sans KR",sans-serif'; c.textAlign = 'left'; c.fillStyle = '#c9d4dc'; c.fillText(`최고 기록 ${best ? best.t.toFixed(2) + '초' : '—'}`, 28, 370);
+    c.textAlign = 'center'; c.fillStyle = this.miss ? '#ff8080' : '#c9d4dc'; c.fillText(`빗나감 ${this.miss}`, w / 2, 370);
+    c.textAlign = 'right'; let gd = '고스트 없음';
+    if (this.gh) { const kk = this.next - 1, gs = this.gh.splits?.[kk]; gd = kk >= 0 && gs != null ? `고스트 ${(this.splits[kk] - gs >= 0 ? '+' : '') + (this.splits[kk] - gs).toFixed(2)}` : `고스트 ${this.gh.t.toFixed(2)}초`; c.fillStyle = kk >= 0 && gs != null && this.splits[kk] <= gs ? '#35e07a' : '#7fd8ff'; }
+    c.fillText(gd, w - 28, 370);
+    this.bd.tex.needsUpdate = true;
   },
 
   /* ---------- 표시 ---------- */
@@ -5207,6 +5328,7 @@ const FPV = {
 #fpvHud .msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font:700 20px "Noto Sans KR",sans-serif;background:rgba(8,14,20,.55);padding:8px 18px;border-radius:10px;opacity:0;transition:opacity .25s;white-space:nowrap}
 #fpvHud .msg.show{opacity:1} #fpvHud .ok{color:#35e07a} #fpvHud .warn{color:#ff8a1f} #fpvHud .bad{color:#ff5050}
 #fpvHud .hz{position:absolute;left:50%;top:50%;width:120px;height:2px;margin-left:-60px;background:rgba(255,255,255,.55);box-shadow:0 0 3px #000}
+#fpvGauge{position:absolute;right:18px;bottom:16px;width:min(23vh,190px);height:min(23vh,190px);filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
 #fpvArrow{position:fixed;z-index:21;pointer-events:none;width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-bottom:26px solid #ff8a1f;filter:drop-shadow(0 0 4px #000)}
 #fpvArrowD{position:fixed;z-index:21;pointer-events:none;font:700 14px ui-monospace,monospace;color:#ffb066;text-shadow:0 1px 2px #000}
 #fpvRes{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;min-width:340px;max-width:92vw;background:rgba(14,20,26,.94);border:1px solid #3a4652;border-radius:16px;padding:22px 26px;color:#e8eef2;font-family:"Noto Sans KR",sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -5219,21 +5341,22 @@ const FPV = {
     document.head.appendChild(st);
     const h = document.createElement('div'); h.id = 'fpvHud'; h.className = 'hidden';
     h.innerHTML = `<div class="tl" id="fpvTL"></div><div class="tr" id="fpvTR"></div><div class="tc"><div class="gt" id="fpvGate"></div><div class="tm" id="fpvTime">0.00</div></div>
-      <div class="hz" id="fpvHz"></div><div class="bc" id="fpvBC"></div><div class="msg" id="fpvMsg"></div>
+      <div class="hz" id="fpvHz"></div><div class="bc" id="fpvBC"></div><svg id="fpvGauge" viewBox="0 0 200 200"></svg><div class="msg" id="fpvMsg"></div>
       <div class="bl">스로틀 W/S · 요 A/D · 피치 ↑↓ · 롤 ←→ · 시동 Space(또는 CSC) · 앵글/아크로 G · 시점 K · 다시 R · 메뉴 Esc</div>`;
     document.body.appendChild(h);
     const r = document.createElement('div'); r.id = 'fpvRes'; r.className = 'hidden'; document.body.appendChild(r);
     const a = document.createElement('div'); a.id = 'fpvArrow'; a.className = 'hidden'; document.body.appendChild(a);
     const ad = document.createElement('div'); ad.id = 'fpvArrowD'; document.body.appendChild(ad);
   },
-  msg(html, ms = 1500) { const e = $('fpvMsg'); if (!e) return; e.innerHTML = html; e.classList.add('show'); clearTimeout(this._mt); this._mt = setTimeout(() => e.classList.remove('show'), ms); },
+  bp(...a) { if (!this.sim) beep(...a); },
+  msg(html, ms = 1500) { if (this.sim) return; const e = $('fpvMsg'); if (!e) return; e.innerHTML = html; e.classList.add('show'); clearTimeout(this._mt); this._mt = setTimeout(() => e.classList.remove('show'), ms); },
   hud() {
     const sp = this.vel.length() * 3.6, v = 14 + this.bat / 100 * 2.8;
     $('fpvTL').innerHTML = `<span class="${this.mode === 'angle' ? 'ok' : 'warn'}">${this.mode === 'angle' ? '앵글' : '아크로'}</span> · ${this.armed ? '<span class="bad">시동 ON</span>' : '시동 OFF'}`;
     $('fpvTR').innerHTML = `<span class="${this.bat < 25 ? 'bad' : ''}">${v.toFixed(1)}V</span> · ${Math.round(this.bat)}%`;
     const cg = this.gates[this.next]; $('fpvGate').innerHTML = this.done ? '완주' : `다음 <b>${cg ? cg.label : ''}</b> · ${this.next + 1} / ${this.gates.length}${this.miss ? ` · 빗나감 ${this.miss}` : ''}`;
     $('fpvTime').textContent = this.t.toFixed(2);
-    $('fpvBC').innerHTML = `<span>${sp.toFixed(0)} km/h</span><span>고도 ${this.pos.y.toFixed(1)} m</span>`;
+    $('fpvBC').innerHTML = `<span>고도 ${this.pos.y.toFixed(1)} m</span>`; this.gauge(sp); this.board();
     // 수평선(1인칭): 기체 롤에 맞춰 기울임
     $('fpvHz').style.transform = `rotate(${(-this.ang.r * 180 / Math.PI).toFixed(1)}deg)`; $('fpvHz').style.display = this.cam === 'fpv' ? '' : 'none';
     // 다음 게이트 방향 표시

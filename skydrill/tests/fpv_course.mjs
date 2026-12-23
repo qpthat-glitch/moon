@@ -7,7 +7,7 @@ await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(
 await p.screenshot({ path: O + course + '_0setup.png' });
 await p.fill('#inName', 'FPV'); await p.click('#wizNext'); await p.waitForTimeout(300); await p.click('#wizNext'); await p.waitForTimeout(1500);
 const res = await p.evaluate(() => {
-  const { FPV: F, G, stick } = SKY; G.paused = true; F.toggleArm();
+  const { FPV: F, G, stick } = SKY; F.toggleArm();
   const log = [];
   for (let k = 0; k < 60 * 240 && !F.done && !F.crashed; k++) {
     const g = F.gates[F.next];
