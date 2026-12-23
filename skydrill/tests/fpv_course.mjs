@@ -1,8 +1,8 @@
 import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
-const O = (process.env.OUT || '.') + '/', course = process.argv[2] || 'edu';
+const O = (process.env.OUT || '.') + '/', course = process.argv[2] || 'edu', ty = process.argv[3] || 'black';
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
 const errs = []; p.on('pageerror', e => errs.push(e.message));
-await p.addInitScript(c => localStorage.setItem('skydrill.cfg', JSON.stringify({ rules: false, gfx: 'low', bg: 'military', windSpd: 1, gust: 0, cat: 'fpv', fpvCourse: c })), course);
+await p.addInitScript(c => localStorage.setItem('skydrill.cfg', JSON.stringify({ rules: false, gfx: 'low', bg: 'military', windSpd: 1, gust: 0, cat: 'fpv', fpvCourse: c[0], fpvType: c[1] })), [course, ty]);
 await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(4000);
 await p.screenshot({ path: O + course + '_0setup.png' });
 await p.fill('#inName', 'FPV'); await p.click('#wizNext'); await p.waitForTimeout(300); await p.click('#wizNext'); await p.waitForTimeout(1500);
@@ -36,7 +36,7 @@ const res = await p.evaluate(() => {
   }
   return { pos: [F.pos.x, F.pos.y, F.pos.z].map(v => +v.toFixed(2)), ang: +F.ang.y.toFixed(2), done: F.done, crashed: F.crashed, why: F.crashed ? document.querySelector('#fpvRes .fr-note')?.textContent : '', t: +F.t.toFixed(2), next: F.next, n: F.gates.length, miss: F.miss, at: F.gates[F.next]?.label, log: log.join(',') };
 });
-console.log(course, JSON.stringify(res));
+console.log(course, ty, JSON.stringify(res)); console.log('ERR', errs.join() || '없음'); await b.close(); process.exit(0);
 await p.evaluate(() => SKY.G.paused = false); await p.waitForTimeout(1200); await p.screenshot({ path: O + course + '_9end.png' });
 // 장면 샷: 각 장애물 앞 1인칭
 const N = await p.evaluate(() => SKY.FPV.course.path.length);
