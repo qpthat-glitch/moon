@@ -5790,16 +5790,16 @@ const SAR = {
   reset() {
     this.pos.set(this.HOME[0], 0, this.HOME[1]); this.vel.set(0, 0, 0); this.yaw = 0; this.armed = false; this.landed = true; this.auto = null; this.wps = []; this.wpi = 0; this.crashed = false; this.homeLanded = false; this.batWarn = false; this.timeUp = false;
     this.tilt = -15; this.pan = 0; this.zoom = 1; this.ctl = 'fly'; this.bat = 100; this.t = 0; this.t0 = -1; this.found = []; this.wrong = 0; this.done = false; this.path = []; this.altSet = cfg.sarAlt ?? (this.far ? 60 : 35); this.spd = cfg.sarSpd ?? (this.far ? 15 : 8);
-    this.targets.forEach(t => t.found = false); this.rect = null; this.ask = null; this.cscT = 0; this._sw = null;
+    this.targets.forEach(t => t.found = false); this.rect = null; this.ask = null; this.cscT = 0; this.cscLock = false; this.armT = 0; this.lowT = 0; this.autoOffT = 0; this._sw = null;
     ['sarRes', 'sarAsk'].forEach(i => $(i).classList.add('hidden'));
-    this.msg(this.far ? '<b>산 너머 숲 속 흰 종이 번호판 1~5</b>를 찾으십시오 · [T] 자동 이륙 · 산은 약 1km 앞' : `<b>${this.mis === 'board' ? '숨겨진 번호판' : '실종자'} ${this.lv.N}${this.mis === 'board' ? '개' : '명'}</b>을 찾으십시오 · [T] 자동 이륙`, 6000);
+    this.msg(this.far ? '<b>산 너머 숲 속 흰 종이 번호판 1~5</b>를 찾으십시오 · 시동 CSC 후 스로틀 올려 이륙 (또는 [T] 자동 이륙) · 산은 약 1km 앞' : `<b>${this.mis === 'board' ? '숨겨진 번호판' : '실종자'} ${this.lv.N}${this.mis === 'board' ? '개' : '명'}</b>을 찾으십시오 · [T] 자동 이륙`, 6000);
     this.covInit(); this.drawMap();
   },
   msg(h, ms = 2500) { const m = $('sarMsg'); m.innerHTML = h; m.classList.add('show'); this.msgT = performance.now() + ms; },
   bp(f, d = 0, dur = .08) { try { beep(f, d, dur); } catch (e) {} },
   agl() { return this.pos.y - this.h(this.pos.x, this.pos.z); },
   // ---------- 비행 ----------
-  takeoff() { if (this.done) return; if (!this.armed) { this.armed = true; this.landed = false; if (this.t0 < 0) this.t0 = G.t; } this.auto = { k: 'alt' }; this.msg(`자동 이륙 — 지면 위 ${this.altSet}m`, 1800); this.bp(880); },
+  takeoff() { if (this.done || this.crashed) return; if (!this.armed) { this.armed = true; this.armT = 0; if (this.t0 < 0) this.t0 = G.t; } this.landed = false; this.auto = { k: 'alt' }; this.msg(`자동 이륙 — 지면 위 ${this.altSet}m`, 1800); this.bp(880); },
   land() { if (!this.armed) return; this.auto = { k: 'land' }; this.msg('착륙 중', 1500); },
   rth() { if (!this.armed) return; this.auto = { k: 'rth' }; this.msg('자동 귀환 — 지형을 따라 이륙장으로', 2000); this.bp(660); this.bp(880, .12); },
   setCtl(m, quiet) { if (this.ctl === m) return; this.ctl = m; if (!quiet) this.bp(m === 'cam' ? 1100 : 700); this.msg(m === 'cam' ? '🎥 <b>카메라 조작</b> — 스로틀 상하 · 러더 좌우 · 엘리베이터 확대/축소 (기체는 제자리)' : '✈ <b>기체 조종</b>', 1800); },
@@ -5825,8 +5825,22 @@ const SAR = {
       this.zoom = clamp(this.zoom * Math.exp(-s.pit * 1.4 * dt), 1, this.ZMAX);
     }
     const man = Math.abs(fs.pit) + Math.abs(fs.rol) + Math.abs(fs.yaw) + Math.abs(fs.thr) > .08;
-    if (!this.armed && !this.done && !camMode) { const csc = s.thr < -.8 && s.yaw > .7 && s.pit < -.7 && s.rol < -.7 || s.thr < -.8 && s.yaw < -.7 && s.pit < -.7 && s.rol > .7; this.cscT = csc ? this.cscT + dt : 0; if (this.cscT > .6) { this.armed = true; this.landed = true; this.cscT = 0; this.msg('시동 ON — 스로틀을 올려 이륙 (또는 [T] 자동 이륙)', 2500); this.bp(880); if (this.t0 < 0) this.t0 = G.t; } }
-    if (this.armed && this.landed && fs.thr > .3) this.landed = false;
+    // 시동: 1종 교육용 드론과 같음 — CSC(왼쪽 스틱 5시 + 오른쪽 스틱 7시, 아래 가운데로 모아 0.5초)로 켜고 끔,
+    // 시동 후 스로틀을 가운데 위로 올리면 이륙, 착지 후 스로틀 최하단 2초 또는 CSC로 시동 끔
+    if (this.landed && !this.done && !camMode && !this.crashed) {
+      const e = pad ? .85 : Math.min(.85, cfg.keySens * .9), csc = s.thr < -e && s.pit < -e && s.yaw > e && s.rol < -e;
+      this.cscT = csc ? this.cscT + dt : 0;
+      if (this.cscT > .5 && !this.cscLock) { this.cscLock = true;
+        if (!this.armed) { this.armed = true; this.armT = 0; this.bp(900); this.bp(1200, .15); this.msg('시동 ON — 프롭 회전 · 스로틀을 올려 이륙', 2500); if (this.t0 < 0) this.t0 = G.t; }
+        else { this.armed = false; this.bp(500); this.msg('시동 OFF', 1500); } }
+      if (!csc) this.cscLock = false;
+    }
+    if (this.armed) this.armT = (this.armT || 0) + dt;
+    if (this.armed && this.landed) {
+      if (fs.thr > .3 && !(this.auto?.k === 'land')) { this.landed = false; this.lowT = 0; }
+      else if ((s.thr < -.8 && this.armT > 3 && !camMode) || (this.autoOffT && G.t > this.autoOffT)) { this.lowT = (this.lowT || 0) + dt; if (this.lowT > 2 || this.autoOffT) { this.armed = false; this.autoOffT = 0; this.lowT = 0; this.bp(500); this.msg('시동 OFF', 1500); } }
+      else this.lowT = 0;
+    }
     if (this.t0 >= 0 && !this.done) this.t = G.t - this.t0;
     if (this.armed) this.bat = Math.max(0, this.bat - dt * (100 / 1800) * (1 + Math.hypot(this.vel.x, this.vel.z) / 40));   // 제자리 30분, 고속일수록 빨리
     const tv = new V3(), cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), vmax = this.far ? 18 : 12;
@@ -5866,7 +5880,8 @@ const SAR = {
       const hs = Math.hypot(this.vel.x, this.vel.z), vy = -this.vel.y; this.pos.y = gy;
       if (this.armed && !this.landed) {
         if (hs > 4 || vy > 4) this.hit(gy > 20 ? '산 사면 충돌' : '지면 충돌');
-        else if (this.auto?.k === 'land' || fs.thr < -.3) { this.landed = true; this.auto = null; this.armed = false; this.vel.set(0, 0, 0); this.msg('착륙 — 모터 정지', 1500); this.bp(440); if (Math.hypot(this.pos.x - this.HOME[0], this.pos.z - this.HOME[1]) < 3) this.homeLanded = true; }
+        else if (this.auto?.k === 'land' || fs.thr < -.3) { const al = this.auto?.k === 'land'; this.landed = true; this.auto = null; this.vel.set(0, 0, 0); this.armT = Math.max(this.armT, 3); this.autoOffT = al ? G.t + 2 : 0;
+          this.msg(al ? '착륙 — 2초 뒤 시동 OFF' : '착지 — 스로틀 최하단 2초 또는 CSC로 시동 OFF', 2000); this.bp(440); if (Math.hypot(this.pos.x - this.HOME[0], this.pos.z - this.HOME[1]) < 3) this.homeLanded = true; }
         else this.vel.y = Math.max(0, this.vel.y);
       } else this.vel.set(0, 0, 0);
     }
@@ -6076,7 +6091,7 @@ const SAR = {
 <div class="tl" id="sarTL"></div><div class="tc"><span id="sarTC"></span><br><span id="sarMode">✈ 기체 조종</span></div><div class="tr" id="sarTR"></div><div class="xh"></div>
 <div class="gb"><i id="sarGb"></i><b style="top:-6px">+20°</b><b style="bottom:-6px">−90°</b></div><div class="pb"><i id="sarPb"></i></div><div class="zb" id="sarZ"></div>
 <div id="sarMsg"></div>
-<div class="help"><b>C</b> 기체 조종 ↔ 카메라 조작 · 카메라 조작 중: 스로틀 = 카메라 상하 · 러더 = 좌우 · 엘리베이터 = 확대/축소 · V 정면 &nbsp;|&nbsp; <b>화면 클릭 / Enter = 식별 보고</b> · Z/X·휠 확대 · K 시점 · Esc 메뉴</div>
+<div class="help">시동·끄기 <b>CSC</b>(두 스틱 아래 가운데) · <b>C</b> 기체 조종 ↔ 카메라 조작 · 카메라 조작 중: 스로틀 = 카메라 상하 · 러더 = 좌우 · 엘리베이터 = 확대/축소 · V 정면 &nbsp;|&nbsp; <b>화면 클릭 / Enter = 식별 보고</b> · Z/X·휠 확대 · K 시점 · Esc 메뉴</div>
 <div id="sarPanel"><canvas id="sarMap" width="250" height="328"></canvas>
   <div class="bt"><button id="sarGrid">격자 수색 (B)</button><button id="sarWp">경유점 비행</button><button id="sarClr">지우기</button></div>
   <div style="opacity:.7;margin-top:4px;font-weight:500">지도 클릭 = 경유점 · 끌기 = 수색 구역</div></div>
