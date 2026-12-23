@@ -2,7 +2,7 @@ import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
 const O = (process.env.OUT || '.') + '/', course = process.argv[2] || 'edu', ty = process.argv[3] || 'black';
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
 const errs = []; p.on('pageerror', e => errs.push(e.message));
-await p.addInitScript(c => localStorage.setItem('skydrill.cfg', JSON.stringify({ rules: false, gfx: 'low', bg: 'military', windSpd: 1, gust: 0, cat: 'fpv', fpvThr: 'mid', fpvCourse: c[0], fpvColor: c[1] })), [course, ty]);
+await p.addInitScript(c => localStorage.setItem('skydrill.cfg', JSON.stringify({ rules: false, gfx: 'low', bg: 'military', windSpd: 1, gust: 0, cat: 'fpv', fpvThr: 'mid', fpvExpo: 0, fpvCourse: c[0], fpvColor: c[1] })), [course, ty]);
 await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(4000);
 await p.screenshot({ path: O + course + '_0setup.png' });
 await p.fill('#inName', 'FPV'); await p.click('#wizNext'); await p.waitForTimeout(300); await p.click('#wizNext'); await p.waitForTimeout(1500);

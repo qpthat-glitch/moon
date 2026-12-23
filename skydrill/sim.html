@@ -463,6 +463,7 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
         <div style="grid-column:1/-1"><label class="f">기체 색 (경쟁할 때 내 기체 구분 · 이름표 색)</label><div class="seg" id="segFpvColor"><button data-v="white"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#f2f2f2;border:1px solid #888;margin-right:6px;vertical-align:-1px"></i>흰색</button><button data-v="red"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#e03030;border:1px solid #888;margin-right:6px;vertical-align:-1px"></i>빨강</button><button data-v="black"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2a2a2e;border:1px solid #888;margin-right:6px;vertical-align:-1px"></i>검정</button><button data-v="blue"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2f6fe0;border:1px solid #888;margin-right:6px;vertical-align:-1px"></i>파랑</button><button data-v="yellow"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#f2c80f;border:1px solid #888;margin-right:6px;vertical-align:-1px"></i>노랑</button></div>
           <label class="f" style="margin-top:8px">기체 종류 (조종 특성)</label><div class="seg" id="segFpvType"><button data-v="std5">5인치 표준</button><button data-v="trainer">5인치 교육형</button><button data-v="racer">5인치 레이서</button><button data-v="lr7">7인치 장거리</button><button data-v="whoop">초소형 덕트</button></div><p class="d" id="fpvTypeD" style="margin:6px 0 0"></p></div>
         <div style="grid-column:1/-1"><label class="f">스로틀 방식</label><div class="seg" id="segFpvThr"><button data-v="lin">FPV 방식 (맨 아래 = 정지, 올릴수록 상승)</button><button data-v="mid">교육용 방식 (가운데 = 제자리)</button></div></div>
+        <div style="grid-column:1/-1;border:1px solid #3a4652;border-radius:12px;padding:10px 12px;margin-top:4px"><b>나만의 세팅</b> <span style="opacity:.7;font-size:12.5px">— 바로 저장됩니다</span> <button id="fpvSetReset" style="float:right;font-size:12px;padding:3px 8px">기본값</button><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvTilt" style="font-size:13.5px">카메라 각도</label><input type="range" id="in_fpvTilt" data-k="fpvTilt" data-d="0" data-u="°" min="0" max="45" step="1"><span class="num" id="v_fpvTilt" style="text-align:right"></span></div><div style="font-size:12px;opacity:.65;margin:2px 0 0 160px">0° = 수평(초보) → 실력이 늘면 1°씩 올려 최대 45°. 비행 중 [ ] 키로도 1°씩 조절</div><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvRp" style="font-size:13.5px">엘리베이터 감도</label><input type="range" id="in_fpvRp" data-k="fpvRp" data-d="100" data-u="%" min="30" max="150" step="5"><span class="num" id="v_fpvRp" style="text-align:right"></span></div><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvRr" style="font-size:13.5px">에일러론 감도</label><input type="range" id="in_fpvRr" data-k="fpvRr" data-d="100" data-u="%" min="30" max="150" step="5"><span class="num" id="v_fpvRr" style="text-align:right"></span></div><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvRy" style="font-size:13.5px">러더 감도</label><input type="range" id="in_fpvRy" data-k="fpvRy" data-d="100" data-u="%" min="30" max="150" step="5"><span class="num" id="v_fpvRy" style="text-align:right"></span></div><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvRt" style="font-size:13.5px">스로틀 감도(최대 출력)</label><input type="range" id="in_fpvRt" data-k="fpvRt" data-d="100" data-u="%" min="50" max="100" step="5"><span class="num" id="v_fpvRt" style="text-align:right"></span></div><div style="font-size:12px;opacity:.65;margin:2px 0 0 160px">FPV 방식 스로틀에 적용</div><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvExpo" style="font-size:13.5px">엑스포(가운데 부드럽게)</label><input type="range" id="in_fpvExpo" data-k="fpvExpo" data-d="30" data-u="%" min="0" max="70" step="5"><span class="num" id="v_fpvExpo" style="text-align:right"></span></div><div style="font-size:12px;opacity:.65;margin:2px 0 0 160px">높일수록 스틱 가운데 부근이 둔하고 끝에서 빨라짐</div></div>
         <div style="grid-column:1/-1"><label class="f">고스트 경쟁 (반투명 하늘색 기체와 같이 비행)</label><div class="seg" id="segFpvGhost"><button data-v="none">없음</button><button data-v="me">내 최고 기록</button><button data-v="inst">교관 기록</button><button data-v="beg">초급</button><button data-v="mid">중급</button><button data-v="adv">상급</button></div></div>
       </div>
       <label class="f" for="inName">이름</label>
@@ -4626,7 +4627,7 @@ const wiz = {
     $('wizPrev').style.visibility = n ? 'visible' : 'hidden';
     $('wizNext').textContent = n === 4 ? '훈련 시작 ▶' : cfg.cat === 'fpv' && n === 1 ? 'FPV 비행 시작 ▶' : '다음';
     [...$('wizSteps').children].forEach((li, i) => li.classList.toggle('off', cfg.cat === 'fpv' && i > 1));
-    setSeg('segCat', cfg.cat || 'edu'); $('fpvOpts').classList.toggle('hidden', cfg.cat !== 'fpv'); setSeg('segFpvCourse', cfg.fpvCourse || 'edu'); setSeg('segFpvMode', cfg.fpvMode || 'angle'); setSeg('segFpvGhost', cfg.fpvGhost || 'none'); setSeg('segFpvThr', cfg.fpvThr || 'lin'); const ftk = FPV.TYPES[cfg.fpvType] ? cfg.fpvType : 'std5'; setSeg('segFpvType', ftk); setSeg('segFpvColor', cfg.fpvColor || 'red'); $('fpvTypeD').textContent = FPV.TYPES[ftk].d;
+    setSeg('segCat', cfg.cat || 'edu'); $('fpvOpts').classList.toggle('hidden', cfg.cat !== 'fpv'); setSeg('segFpvCourse', cfg.fpvCourse || 'edu'); setSeg('segFpvMode', cfg.fpvMode || 'angle'); setSeg('segFpvGhost', cfg.fpvGhost || 'none'); fpvSetShow(); setSeg('segFpvThr', cfg.fpvThr || 'lin'); const ftk = FPV.TYPES[cfg.fpvType] ? cfg.fpvType : 'std5'; setSeg('segFpvType', ftk); setSeg('segFpvColor', cfg.fpvColor || 'red'); $('fpvTypeD').textContent = FPV.TYPES[ftk].d;
     if (n === 0) { $('inName').value = cfg.name || ''; renderRecs(); setTimeout(() => $('inName').focus(), 50); }
     if (n === 4) { drawDial(); $('windV').textContent = cfg.windSpd.toFixed(1); $('inWind').value = cfg.windSpd; $('inGust').value = cfg.gust; $('inFHdg').value = String(cfg.fieldHdg || 0); setSeg('segRun', cfg.run); runDesc(); $('inEmg').value = cfg.emg || 'off'; $('inBase').value = cfg.baseAsk === false ? String(cfg.baseAlt ?? 3) : 'ask'; $('inCir').value = cfg.cirDir || 'cw'; $('inSeg').innerHTML = '<option value="-1">전체 코스 (비행 전 절차부터)</option>' + STEPS.map((x, k) => `<option value="${k}">구간 연습 · ${String(k + 1).padStart(2, '0')}. ${SHEET_BY[x.cat].n} · ${x.name}</option>`).join(''); }
   },
@@ -4639,6 +4640,9 @@ const wiz = {
   },
 };
 for (const [id, k] of [['segFpvCourse', 'fpvCourse'], ['segFpvMode', 'fpvMode'], ['segFpvGhost', 'fpvGhost'], ['segFpvType', 'fpvType'], ['segFpvColor', 'fpvColor'], ['segFpvThr', 'fpvThr']]) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg[k] = b.dataset.v; store.set('cfg', cfg); setSeg(id, b.dataset.v); if (k === 'fpvType') $('fpvTypeD').textContent = FPV.TYPES[b.dataset.v].d; };
+function fpvSetShow() { document.querySelectorAll('#fpvOpts input[type=range]').forEach(r => { const k = r.dataset.k, v = cfg[k] ?? +r.dataset.d; r.value = v; $('v_' + k).textContent = v + r.dataset.u; }); }
+document.querySelectorAll('#fpvOpts input[type=range]').forEach(r => r.oninput = () => { cfg[r.dataset.k] = +r.value; store.set('cfg', cfg); $('v_' + r.dataset.k).textContent = r.value + r.dataset.u; });
+$('fpvSetReset').onclick = () => { ['fpvTilt', 'fpvRp', 'fpvRr', 'fpvRy', 'fpvRt', 'fpvExpo'].forEach(k => delete cfg[k]); store.set('cfg', cfg); fpvSetShow(); };
 $('segCat').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.cat = b.dataset.v; store.set('cfg', cfg); wiz.go(wiz.s); };
 $('wizNext').onclick = () => wiz.next(); $('wizPrev').onclick = () => wiz.go(Math.max(0, wiz.s - 1));
 $('inName').addEventListener('keydown', e => { if (e.key === 'Enter') wiz.next(); });
@@ -5150,6 +5154,7 @@ const FPV = {
     if (code === 'KeyK') { this.cam = this.cam === 'fpv' ? 'chase' : 'fpv'; this.msg(this.cam === 'fpv' ? '시점: <b>1인칭(FPV 카메라)</b>' : '시점: <b>3인칭(뒤에서)</b>', 1500); }
     if (code === 'KeyG') { this.mode = this.mode === 'angle' ? 'acro' : 'angle'; cfg.fpvMode = this.mode; store.set('cfg', cfg); this.msg(this.mode === 'angle' ? '<b>앵글 모드</b> — 스틱을 놓으면 자동 수평' : '<b>아크로 모드</b> — 스틱 = 회전 속도, 수평 자동 복귀 없음', 2500); }
     if (code === 'KeyR') this.reset();
+    if (code === 'BracketRight' || code === 'BracketLeft') { cfg.fpvTilt = clamp((cfg.fpvTilt ?? 0) + (code === 'BracketRight' ? 1 : -1), 0, 45); store.set('cfg', cfg); this.msg(`카메라 각도 <b>${cfg.fpvTilt}°</b>`, 1200); }
   },
   toggleArm() {
     if (this.crashed || this.done) return;
@@ -5192,7 +5197,10 @@ const FPV = {
       this.cscT = csc ? this.cscT + dt : 0; if (this.cscT > .5 && !this.cscLock) { this.cscLock = true; this.toggleArm(); } if (!csc) this.cscLock = false;
     }
     const powered = this.armed && this.bat > 0;
-    const tN = powered ? clamp(thrIn, 0, 1) : 0;
+    // 나만의 세팅: 감도(%)·엑스포 — 고스트 생성(sim)은 기본값
+    const R = this.sim ? { p: 1, r: 1, y: 1, t: 1, e: 0 } : { p: (cfg.fpvRp ?? 100) / 100, r: (cfg.fpvRr ?? 100) / 100, y: (cfg.fpvRy ?? 100) / 100, t: (cfg.fpvRt ?? 100) / 100, e: (cfg.fpvExpo ?? 30) / 100 };
+    const xp = v => v * (1 - R.e) + v * v * v * R.e, sp_ = xp(s.pit) * R.p, sr_ = xp(s.rol) * R.r, sy_ = xp(s.yaw) * R.y;
+    const tN = powered ? clamp(thrIn * (lin ? R.t : 1), 0, 1) : 0;
     this.rpm = lerp(this.rpm, powered ? .35 + tN * .65 : 0, 1 - Math.exp(-dt * (powered ? 6 : 1.5)));
     if (this.armed) this.bat = Math.max(0, this.bat - dt * (.12 + tN * .55));
     this.prev.copy(this.pos);
@@ -5200,13 +5208,13 @@ const FPV = {
       // 자세
       if (this.mode === 'angle') {
         const A = rad(this.ty.A), k = 1 - Math.exp(-dt * 9);
-        this.ang.y = wrapPi(this.ang.y - s.yaw * rad(180) * dt);
-        this.ang.p = lerp(this.ang.p, -s.pit * A, k); this.ang.r = lerp(this.ang.r, -s.rol * A, k);
+        this.ang.y = wrapPi(this.ang.y - sy_ * rad(180) * dt);
+        this.ang.p = lerp(this.ang.p, -clamp(sp_, -1.5, 1.5) * A, k); this.ang.r = lerp(this.ang.r, -clamp(sr_, -1.5, 1.5) * A, k);
         if (this.landed) { this.ang.p = 0; this.ang.r = 0; }
         this.q.setFromEuler(new THREE.Euler(this.ang.p, this.ang.y, this.ang.r, 'YXZ'));
       } else {
-        const ex = v => v * .45 + v * v * v * .55, R = rad(520);
-        const w = new V3(-ex(s.pit) * R, -ex(s.yaw) * rad(380), -ex(s.rol) * R);
+        const RR = rad(520);
+        const w = new V3(-sp_ * RR, -sy_ * rad(380), -sr_ * RR);
         if (this.landed) w.set(0, w.y, 0);
         const ang = w.length() * dt; if (ang > 1e-6) this.q.multiply(new THREE.Quaternion().setFromAxisAngle(w.normalize(), ang));
         if (this.landed) { const e = new THREE.Euler().setFromQuaternion(this.q, 'YXZ'); this.q.setFromEuler(new THREE.Euler(0, e.y, 0, 'YXZ')); }
@@ -5461,7 +5469,7 @@ const FPV = {
   },
   camUpdate(dt) {
     if (this.cam === 'fpv') {
-      const tilt = rad(cfg.fpvTilt ?? 20);
+      const tilt = rad(cfg.fpvTilt ?? 0);
       camera.position.copy(this.pos).add(new V3(0, .06, -.08).applyQuaternion(this.q)); if (camera.position.y < .32) camera.position.y = .32;
       camera.quaternion.copy(this.q).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), tilt));
       camera.fov = cfg.fpvFov || 100;
@@ -5499,7 +5507,7 @@ const FPV = {
     const h = document.createElement('div'); h.id = 'fpvHud'; h.className = 'hidden';
     h.innerHTML = `<div class="tl" id="fpvTL"></div><div class="tr" id="fpvTR"></div><div class="tc"><div class="gt" id="fpvGate"></div><div class="tm" id="fpvTime">0.00</div></div>
       <div class="hz" id="fpvHz"></div><div class="bc" id="fpvBC"></div><svg id="fpvGauge" viewBox="0 0 200 200"></svg><div class="msg" id="fpvMsg"></div>
-      <div class="bl">스로틀 W/S · 요 A/D · 피치 ↑↓ · 롤 ←→ · 시동 Space(또는 CSC) · 앵글/아크로 G · 시점 K · 다시 R · 메뉴 Esc</div>`;
+      <div class="bl">스로틀 W/S · 요 A/D · 피치 ↑↓ · 롤 ←→ · 시동 Space(또는 CSC) · 앵글/아크로 G · 시점 K · 카메라 각도 [ ] · 다시 R · 메뉴 Esc</div>`;
     document.body.appendChild(h);
     const r = document.createElement('div'); r.id = 'fpvRes'; r.className = 'hidden'; document.body.appendChild(r);
     const a = document.createElement('div'); a.id = 'fpvArrow'; a.className = 'hidden'; document.body.appendChild(a);
@@ -5510,7 +5518,7 @@ const FPV = {
   hud() {
     const sp = this.vel.length() * 3.6, v = 14 + this.bat / 100 * 2.8;
     $('fpvTL').innerHTML = `<i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${this.co.css};border:1px solid #fff;vertical-align:-1px"></i> ${cfg.name || '나'} · ${this.ty.n} · <span class="${this.mode === 'angle' ? 'ok' : 'warn'}">${this.mode === 'angle' ? '앵글' : '아크로'}</span> · ${this.armed ? '<span class="bad">시동 ON</span>' : '시동 OFF'}`;
-    $('fpvTR').innerHTML = `<span class="${this.bat < 25 ? 'bad' : ''}">${v.toFixed(1)}V</span> · ${Math.round(this.bat)}%`;
+    $('fpvTR').innerHTML = `카메라 ${cfg.fpvTilt ?? 0}° · <span class="${this.bat < 25 ? 'bad' : ''}">${v.toFixed(1)}V</span> · ${Math.round(this.bat)}%`;
     const cg = this.gates[this.next]; $('fpvGate').innerHTML = this.done ? '완주' : `다음 <b>${cg ? cg.label : ''}</b> · ${this.next + 1} / ${this.gates.length}${this.miss ? ` · 빗나감 ${this.miss}` : ''}`;
     $('fpvTime').textContent = this.t.toFixed(2);
     $('fpvBC').innerHTML = `<span>스로틀 ${Math.round((this.thrIn || 0) * 100)}%</span><span>고도 ${this.pos.y.toFixed(1)} m</span>`; this.gauge(sp); this.board();
