@@ -1,5 +1,5 @@
 import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
-const O = (process.env.OUT || '.') + '/', course = process.argv[2] || 'edu', ty = process.argv[3] || 'black';
+const O = (process.env.OUT || '.') + '/', course = process.argv[2] || 'e1', ty = process.argv[3] || 'black';
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
 const errs = []; p.on('pageerror', e => errs.push(e.message));
 await p.addInitScript(c => localStorage.setItem('skydrill.cfg', JSON.stringify({ rules: false, gfx: 'low', bg: 'military', windSpd: 1, gust: 0, cat: 'fpv', fpvThr: 'mid', fpvExpo: 0, fpvCourse: c[0], fpvColor: c[1] })), [course, ty]);
@@ -7,9 +7,9 @@ await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(
 await p.screenshot({ path: O + course + '_0setup.png' });
 await p.fill('#inName', 'FPV'); await p.click('#wizNext'); await p.waitForTimeout(300); await p.click('#wizNext'); await p.waitForTimeout(1500);
 const res = await p.evaluate(() => {
-  const { FPV: F, G, stick } = SKY; F.toggleArm();
+  const { FPV: F, G, stick } = SKY; F.tourEnd(); F.toggleArm();
   const log = [];
-  for (let k = 0; k < 60 * 240 && !F.done && !F.crashed; k++) {
+  for (let k = 0; k < 60 * 420 && !F.done && !F.crashed; k++) {
     const g = F.gates[F.next];
     const g0 = F.gates[F.next - 1];
     if (g0 && g0.pz > .2) { const L0 = F.local(g0, F.pos); if (L0.z > -g0.pz - 1.2) {   // 터널·하부: 끝까지 직진해서 빠져나감

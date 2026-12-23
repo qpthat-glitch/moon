@@ -171,6 +171,7 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 #advSum{font-weight:400;opacity:.7;margin-left:8px;font-size:.9em}#advSet[open]{padding-bottom:12px} @media (max-width:720px){.row2{grid-template-columns:1fr}}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:none;border-radius:0;background:transparent} .seg button.on{background:var(--cone);color:#1b1206;font-weight:700}
+.seg.segWrap{display:flex;flex-wrap:wrap} .seg.segWrap button{flex:0 0 auto;padding:6px 10px;font-size:13px;border-right:1px solid var(--line)}
 #stickPv{display:flex;gap:16px;margin-top:10px}
 #stickPv canvas{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px}
 #calMsg{font-size:15px;margin-top:10px;min-height:44px;line-height:1.5}
@@ -466,7 +467,10 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
         <div><label class="f">자동 비행 속도 <span class="num" id="v_sarSpd"></span></label><input type="range" id="in_sarSpd" min="3" max="18" step="1"></div>
       </div>
       <div id="fpvOpts" class="row2 hidden" style="margin-bottom:10px">
-        <div><label class="f">FPV 코스</label><div class="seg" id="segFpvCourse"><button data-v="edu">기본 교육 코스</button><button data-v="field">실전 지형 코스</button></div></div>
+        <div style="grid-column:1/-1"><label class="f">FPV 교육 코스</label><div class="seg segWrap" id="segFpvCourse"></div>
+          <label class="f" style="margin-top:6px">실전 지형 코스</label><div class="seg segWrap" id="segFpvCourse2"></div>
+          <div id="fpvCourseD" style="font-size:13px;opacity:.85;margin-top:6px"></div></div>
+        <div><label class="f">바퀴 수</label><div class="seg" id="segFpvLaps"><button data-v="1">1바퀴</button><button data-v="3">3바퀴</button><button data-v="5">5바퀴</button></div></div>
         <div><label class="f">비행 모드</label><div class="seg" id="segFpvMode"><button data-v="angle">앵글 (자동 수평)</button><button data-v="acro">아크로 (수동)</button></div></div>
         <div style="grid-column:1/-1"><label class="f">기체 색 (경쟁할 때 내 기체 구분 · 이름표 색)</label><div class="seg" id="segFpvColor"><button data-v="white"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#f2f2f2;border:1px solid #888;margin-right:6px;vertical-align:-1px"></i>흰색</button><button data-v="red"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#e03030;border:1px solid #888;margin-right:6px;vertical-align:-1px"></i>빨강</button><button data-v="black"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2a2a2e;border:1px solid #888;margin-right:6px;vertical-align:-1px"></i>검정</button><button data-v="blue"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2f6fe0;border:1px solid #888;margin-right:6px;vertical-align:-1px"></i>파랑</button><button data-v="yellow"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#f2c80f;border:1px solid #888;margin-right:6px;vertical-align:-1px"></i>노랑</button></div>
           <label class="f" style="margin-top:8px">기체 종류 (조종 특성)</label><div class="seg" id="segFpvType"><button data-v="std5">5인치 표준</button><button data-v="trainer">5인치 교육형</button><button data-v="racer">5인치 레이서</button><button data-v="lr7">7인치 장거리</button><button data-v="whoop">초소형 덕트</button></div><p class="d" id="fpvTypeD" style="margin:6px 0 0"></p></div>
@@ -4639,7 +4643,7 @@ const wiz = {
     $('wizPrev').style.visibility = n ? 'visible' : 'hidden';
     $('wizNext').textContent = n === 4 ? '훈련 시작 ▶' : cfg.cat === 'fpv' && n === 1 ? 'FPV 비행 시작 ▶' : cfg.cat === 'sar' && n === 1 ? '수색 시작 ▶' : '다음';
     [...$('wizSteps').children].forEach((li, i) => li.classList.toggle('off', (cfg.cat === 'fpv' || cfg.cat === 'sar') && i > 1));
-    setSeg('segCat', cfg.cat || 'edu'); $('fpvOpts').classList.toggle('hidden', cfg.cat !== 'fpv'); $('sarOpts').classList.toggle('hidden', cfg.cat !== 'sar'); setSeg('segSarMis', cfg.sarMis || 'far'); setSeg('segSarLv', cfg.sarLv || 'beg'); $('in_sarAlt').value = cfg.sarAlt ?? 35; $('v_sarAlt').textContent = (cfg.sarAlt ?? 35) + 'm'; $('in_sarSpd').value = cfg.sarSpd ?? 8; $('v_sarSpd').textContent = (cfg.sarSpd ?? 8) + 'm/s'; setSeg('segFpvCourse', cfg.fpvCourse || 'edu'); setSeg('segFpvMode', cfg.fpvMode || 'angle'); setSeg('segFpvGhost', cfg.fpvGhost || 'none'); fpvSetShow(); setSeg('segFpvThr', cfg.fpvThr || 'lin'); const ftk = FPV.TYPES[cfg.fpvType] ? cfg.fpvType : 'std5'; setSeg('segFpvType', ftk); setSeg('segFpvColor', cfg.fpvColor || 'red'); $('fpvTypeD').textContent = FPV.TYPES[ftk].d;
+    setSeg('segCat', cfg.cat || 'edu'); $('fpvOpts').classList.toggle('hidden', cfg.cat !== 'fpv'); $('sarOpts').classList.toggle('hidden', cfg.cat !== 'sar'); setSeg('segSarMis', cfg.sarMis || 'far'); setSeg('segSarLv', cfg.sarLv || 'beg'); $('in_sarAlt').value = cfg.sarAlt ?? 35; $('v_sarAlt').textContent = (cfg.sarAlt ?? 35) + 'm'; $('in_sarSpd').value = cfg.sarSpd ?? 8; $('v_sarSpd').textContent = (cfg.sarSpd ?? 8) + 'm/s'; fpvCourseShow(); setSeg('segFpvMode', cfg.fpvMode || 'angle'); setSeg('segFpvGhost', cfg.fpvGhost || 'none'); fpvSetShow(); setSeg('segFpvThr', cfg.fpvThr || 'lin'); const ftk = FPV.TYPES[cfg.fpvType] ? cfg.fpvType : 'std5'; setSeg('segFpvType', ftk); setSeg('segFpvColor', cfg.fpvColor || 'red'); $('fpvTypeD').textContent = FPV.TYPES[ftk].d;
     if (n === 0) { $('inName').value = cfg.name || ''; renderRecs(); setTimeout(() => $('inName').focus(), 50); }
     if (n === 4) { drawDial(); $('windV').textContent = cfg.windSpd.toFixed(1); $('inWind').value = cfg.windSpd; $('inGust').value = cfg.gust; $('inFHdg').value = String(cfg.fieldHdg || 0); setSeg('segRun', cfg.run); runDesc(); $('inEmg').value = cfg.emg || 'off'; $('inBase').value = cfg.baseAsk === false ? String(cfg.baseAlt ?? 3) : 'ask'; $('inCir').value = cfg.cirDir || 'cw'; $('inSeg').innerHTML = '<option value="-1">전체 코스 (비행 전 절차부터)</option>' + STEPS.map((x, k) => `<option value="${k}">구간 연습 · ${String(k + 1).padStart(2, '0')}. ${SHEET_BY[x.cat].n} · ${x.name}</option>`).join(''); }
   },
@@ -4652,7 +4656,17 @@ const wiz = {
     $('setup').classList.add('hidden'); const ps = +($('inSeg')?.value || -1); if (ps >= 0) { PRAC.fresh = true; startSegPractice(ps); } else { PRAC.on = false; PRAC.fresh = true; startSession(); }
   },
 };
-for (const [id, k] of [['segFpvCourse', 'fpvCourse'], ['segFpvMode', 'fpvMode'], ['segFpvGhost', 'fpvGhost'], ['segFpvType', 'fpvType'], ['segFpvColor', 'fpvColor'], ['segFpvThr', 'fpvThr']]) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg[k] = b.dataset.v; store.set('cfg', cfg); setSeg(id, b.dataset.v); if (k === 'fpvType') $('fpvTypeD').textContent = FPV.TYPES[b.dataset.v].d; };
+function fpvCourseShow() {
+  try { FPV.COURSES; } catch (e) { return; }
+  if (!$('segFpvCourse').children.length) { const E = FPV.COURSES, b = k => `<button data-v="${k}">${E[k].n.replace(/^(교육|실전) /, '')}</button>`;
+    $('segFpvCourse').innerHTML = Object.keys(E).filter(k => /^e\d/.test(k)).map(b).join(''); $('segFpvCourse2').innerHTML = Object.keys(E).filter(k => !/^e\d/.test(k)).map(b).join(''); }
+  const k = FPV.COURSES[cfg.fpvCourse] ? cfg.fpvCourse : 'e1', c = FPV.COURSES[k], P = [c.start, ...c.path, c.start]; let L = 0; for (let i = 0; i < P.length - 1; i++) L += Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
+  setSeg('segFpvCourse', k); setSeg('segFpvCourse2', k); setSeg('segFpvLaps', cfg.fpvLaps || 1);
+  $('fpvCourseD').innerHTML = `<b>${c.n}</b> — ${c.d}<br>맵: ${FPV.ENVS[c.env].n} · 장애물·게이트 ${c.path.length}곳 · 한 바퀴 약 ${Math.round(L)} m · 난이도 ${'★'.repeat(c.lv)}${'☆'.repeat(4 - c.lv)} · 시작하면 고스트가 코스를 먼저 보여 줍니다`;
+}
+for (const id of ['segFpvCourse', 'segFpvCourse2']) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.fpvCourse = b.dataset.v; store.set('cfg', cfg); fpvCourseShow(); };
+$('segFpvLaps').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.fpvLaps = +b.dataset.v; store.set('cfg', cfg); fpvCourseShow(); };
+for (const [id, k] of [['segFpvMode', 'fpvMode'], ['segFpvGhost', 'fpvGhost'], ['segFpvType', 'fpvType'], ['segFpvColor', 'fpvColor'], ['segFpvThr', 'fpvThr']]) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg[k] = b.dataset.v; store.set('cfg', cfg); setSeg(id, b.dataset.v); if (k === 'fpvType') $('fpvTypeD').textContent = FPV.TYPES[b.dataset.v].d; };
 function fpvSetShow() { document.querySelectorAll('#fpvOpts input[type=range]').forEach(r => { const k = r.dataset.k, v = cfg[k] ?? +r.dataset.d; r.value = v; $('v_' + k).textContent = v + r.dataset.u; }); }
 document.querySelectorAll('#fpvOpts input[type=range]').forEach(r => r.oninput = () => { cfg[r.dataset.k] = +r.value; store.set('cfg', cfg); $('v_' + r.dataset.k).textContent = r.value + r.dataset.u; });
 $('fpvSetReset').onclick = () => { ['fpvTilt', 'fpvRp', 'fpvRr', 'fpvRy', 'fpvRt', 'fpvExpo'].forEach(k => delete cfg[k]); store.set('cfg', cfg); fpvSetShow(); };
@@ -4938,20 +4952,167 @@ const FPV = {
     blue: { n: '파랑', col: 0x1f5fd0, acc: 0xffffff, css: '#2f6fe0' },
     yellow: { n: '노랑', col: 0xf2c80f, acc: 0x222222, css: '#f2c80f' },
   },
-  // 코스: [x, z, 종류, 바닥 높이] — s 단일 · v2/v3 세로 2·3층 · h3 가로 3칸 · tire 타이어 · log 통나무 · under 전차 하부 · house 집 창문 · steel 철골 · bus 버스 창문 · box 컨테이너
-  COURSES: {
-    edu: { n: '기본 교육 코스', d: '단일 게이트 · 세로 2·3층 게이트 · 가로 3칸 게이트',
-      path: [[0, 16, 's', .6], [-10, 0, 's', 1.5], [-24, -18, 'v3', .4], [-16, -42, 's', 1.0], [2, -56, 'h3', .6], [22, -44, 's', .8], [27, -20, 'v2', .6], [16, 0, 's', 1.2], [8, 16, 's', .6]] },
-    field: { n: '실전 지형 코스', d: '타이어 · 통나무 · 전차 하부 · 집 창문 · 철골 구조물 · 버스 창문 · 컨테이너',
-      path: [[0, 16, 'tire'], [-12, 2, 'log'], [-25, -16, 'under'], [-20, -40, 'house'], [-2, -56, 'steel'], [18, -48, 'bus'], [28, -26, 'box'], [22, -4, 'tire'], [8, 14, 'steel']] },
+  // 코스: [x, z, 종류, 바닥 높이·층, {h: 진행 방위°, f: 지형 바닥 높이}] — 시작점 → 통과 지점 → 시작점(한 바퀴)
+  COURSES: {"e1": {"n": "교육 ① 기초 — 큰 타원", "d": "단일 게이트 8개, 완만한 왼쪽 선회 — 스로틀 일정하게 유지하며 크게 돌기", "env": "range", "lv": 1, "start": [0, 0], "path": [[0, -45, "s", 1.0], [-30, -105, "s", 1.2], [-85, -125, "s", 1.0], [-130, -85, "s", 1.4], [-130, -25, "s", 1.0], [-95, 30, "s", 1.2], [-45, 50, "s", 1.0], [0, 30, "s", 1.0]]}, "e2": {"n": "교육 ② 깃발 슬라럼", "d": "좌우로 엇갈린 깃발 사이를 지그재그로 — 러더·에일러론 협응", "env": "range", "lv": 1, "start": [0, 0], "path": [[9, -35, "flag"], [-9, -65, "flag"], [9, -95, "flag"], [-9, -125, "flag"], [9, -155, "flag"], [-25, -195, "s", 1.0], [-52, -155, "flag"], [-36, -125, "flag"], [-52, -95, "flag"], [-36, -65, "flag"], [-52, -35, "flag"], [-25, 25, "s", 1.0]]}, "e3": {"n": "교육 ③ 높낮이 변화", "d": "높은 게이트와 낮은 게이트가 번갈아 — 스로틀로 고도 조절", "env": "range", "lv": 2, "start": [0, 0], "path": [[0, -45, "s", 0.4], [-25, -100, "s", 5.0], [-75, -125, "s", 0.4], [-125, -95, "s", 6.5], [-135, -35, "s", 0.5], [-100, 20, "s", 4.0], [-50, 45, "s", 0.4], [0, 30, "s", 2.5]]}, "e4": {"n": "교육 ④ 세로 다층 게이트", "d": "2층·3층 게이트 — 1층 통과 → 돌아서 2층 → 돌아서 3층", "env": "range", "lv": 2, "start": [0, 0], "path": [[0, -45, "s", 1.0], [-20, -110, "v2", 0.5], [-75, -140, "s", 1.0], [-125, -100, "v3", 0.4], [-120, -30, "s", 1.2], [-75, 25, "v2", 0.5], [-25, 50, "s", 1.0], [0, 30, "s", 1.0]]}, "e5": {"n": "교육 ⑤ 가로 3칸 게이트", "d": "3칸 게이트 — 1칸 → 돌아서 2칸 → 돌아서 3칸", "env": "range", "lv": 2, "start": [0, 0], "path": [[0, -45, "s", 1.0], [-25, -115, "h3", 0.6], [-90, -140, "s", 1.2], [-135, -80, "h3", 0.6], [-120, -10, "s", 1.0], [-65, 40, "s", 1.0], [0, 30, "s", 1.0]]}, "e6": {"n": "교육 ⑥ 헤어핀 회전", "d": "나란히 선 게이트를 180° 돌아 반대로 통과 — 짧은 반경 선회", "env": "range", "lv": 3, "start": [0, 0], "path": [[0, -45, "s", 1.0, {"h": 0}], [0, -110, "s", 1.0, {"h": 0}], [24, -110, "s", 1.0, {"h": 180}], [24, -50, "s", 1.0, {"h": 180}], [48, -50, "s", 1.0, {"h": 0}], [48, -110, "s", 1.0, {"h": 0}], [72, -110, "s", 1.0, {"h": 180}], [72, -30, "s", 1.0, {"h": 180}], [40, 25, "s", 1.0, {"h": 270}], [0, 30, "s", 1.0]]}, "e7": {"n": "교육 ⑦ 스피드 직선", "d": "넓은 게이트와 긴 직선 — 속도를 내고 미리 감속해 선회", "env": "range", "lv": 2, "start": [0, 0], "path": [[0, -50, "w", 1.0], [0, -140, "w", 1.5], [-50, -200, "w", 1.0], [-130, -195, "w", 2.0], [-170, -130, "w", 1.0], [-170, -40, "w", 1.5], [-125, 30, "w", 1.0], [-50, 55, "w", 1.5], [0, 30, "w", 1.0]]}, "e8": {"n": "교육 ⑧ 타이어·통나무 정밀", "d": "작은 원형 통과 지점 — 속도를 줄이고 정확하게", "env": "range", "lv": 3, "start": [0, 0], "path": [[0, -40, "tire"], [-25, -90, "log"], [-70, -115, "tire"], [-115, -90, "log"], [-125, -35, "tire"], [-95, 15, "log"], [-50, 40, "tire"], [0, 28, "s", 1.0]]}, "e9": {"n": "교육 ⑨ 다이브·클라임", "d": "10m 높이 게이트에서 바닥 게이트로 내리꽂고 다시 상승", "env": "range", "lv": 3, "start": [0, 0], "path": [[0, -40, "s", 1.0], [-10, -90, "s", 9.0], [-30, -125, "s", 0.3], [-80, -140, "s", 10.0], [-120, -115, "s", 0.3], [-135, -60, "s", 8.0], [-125, -15, "s", 0.3], [-85, 35, "s", 9.0], [-40, 50, "s", 0.3], [0, 30, "s", 1.0]]}, "e10": {"n": "교육 ⑩ 종합 평가", "d": "모든 게이트 종류를 한 코스에 — 교육 과정 마무리", "env": "range", "lv": 4, "start": [0, 0], "path": [[0, -40, "s", 1.0], [-15, -90, "flag"], [-45, -130, "v3", 0.4], [-105, -150, "tire"], [-150, -115, "s", 7.0], [-165, -55, "h3", 0.6], [-140, 5, "log"], [-95, 45, "house"], [-45, 60, "w", 1.0], [0, 30, "s", 1.0]]}, "field": {"n": "실전 ① 훈련장 장애물", "d": "타이어 · 통나무 · 전차 하부 · 집 창문 · 철골 · 버스 창문 · 컨테이너", "env": "range", "lv": 3, "start": [0, 0], "path": [[0, -40, "tire"], [-20, -85, "log"], [-45, -125, "under"], [-95, -140, "house"], [-140, -110, "steel"], [-150, -55, "bus"], [-130, 0, "box"], [-85, 40, "tire"], [-40, 55, "steel"], [0, 30, "s", 1.0]]}, "urban": {"n": "실전 ② 도심 시가지", "d": "빌딩 사이 도로 · 육교 밑 · 건물 1층 통로 · 버스 창문", "env": "urban", "lv": 3, "start": [0, 0], "path": [[0, -45, "s", 1.5], [0, -110, "bridge"], [-30, -160, "bldg"], [-90, -165, "bus"], [-140, -130, "bridge"], [-150, -70, "s", 6.0], [-140, -10, "bldg"], [-95, 35, "under"], [-45, 55, "bridge"], [0, 30, "s", 1.5]]}, "site": {"n": "실전 ③ 폐건물·공사장", "d": "짓다 만 건물 안으로 들어가 층 사이를 통과 · 철골 · 컨테이너", "env": "site", "lv": 4, "start": [0, 0], "path": [[0, -45, "s", 1.0], [-10, -105, "ruin", 0], [-55, -150, "steel"], [-110, -150, "ruin", 2], [-145, -100, "box"], [-140, -40, "ruin", 1], [-100, 15, "pipe"], [-50, 45, "steel"], [0, 30, "s", 1.0]]}, "mtn": {"n": "실전 ④ 산악 계곡", "d": "계곡을 따라 고개를 넘고 바위 아치 통과 — 지형 고도 변화", "env": "mtn", "lv": 4, "start": [0, 0], "path": [[0, -50, "s", 1.0, {"f": 0}], [-20, -120, "arch", 0, {"f": 6}], [-70, -175, "s", 2.0, {"f": 18}], [-135, -185, "arch", 0, {"f": 30}], [-185, -135, "s", 1.5, {"f": 24}], [-195, -60, "treegap", 0, {"f": 12}], [-160, 5, "arch", 0, {"f": 6}], [-100, 45, "s", 1.5, {"f": 2}], [-45, 55, "treegap", 0, {"f": 0}], [0, 30, "s", 1.0, {"f": 0}]]}, "forest": {"n": "실전 ⑤ 숲·수풀", "d": "빽빽한 나무 사이 · 쓰러진 통나무 · 낮은 비행", "env": "forest", "lv": 4, "start": [0, 0], "path": [[0, -40, "treegap"], [-15, -85, "log"], [-45, -120, "treegap"], [-90, -130, "treegap"], [-130, -100, "log"], [-140, -50, "treegap"], [-115, 0, "tire"], [-75, 35, "treegap"], [-35, 50, "log"], [0, 30, "treegap"]]}, "desert": {"n": "실전 ⑥ 사막", "d": "모래 언덕 · 바위 아치 · 폐허 · 고장 난 전차 · 배수관", "env": "desert", "lv": 3, "start": [0, 0], "path": [[0, -50, "arch"], [-25, -115, "pipe"], [-80, -150, "house"], [-140, -140, "under"], [-175, -80, "arch"], [-165, -15, "s", 4.0], [-120, 35, "pipe"], [-60, 55, "arch"], [0, 30, "s", 1.0]]}, "sky": {"n": "실전 ⑦ 공중 링 코스", "d": "높이 15~45m 공중에 떠 있는 링 — 3차원 비행 · 고도 감각", "env": "sky", "lv": 4, "start": [0, 0], "path": [[0, -50, "ring", 8], [-20, -120, "ring", 18], [-75, -170, "ring", 30], [-145, -165, "ring", 42], [-190, -110, "ring", 30], [-195, -40, "ring", 18], [-160, 20, "ring", 28], [-100, 55, "ring", 14], [-40, 60, "ring", 8], [0, 30, "s", 1.0]]}},
+  // ---------- 맵(환경) ----------
+  ENVS: {
+    range: { n: '훈련장', ground: '#5d7838', g2: '#4c6a2f', fog: [160, 1100], cw: 9 },
+    urban: { n: '도심', ground: '#55585c', g2: '#4a4d51', fog: [150, 1000], cw: 12 },
+    site: { n: '공사장', ground: '#7a6a52', g2: '#6a5a44', fog: [130, 900], cw: 11 },
+    mtn: { n: '산악', ground: '#5e7440', g2: '#7a7562', fog: [220, 1500], cw: 11 },
+    forest: { n: '숲', ground: '#3f5a2a', g2: '#33491f', fog: [70, 520], cw: 6.5 },
+    desert: { n: '사막', ground: '#c9a46a', g2: '#b8925a', fog: [180, 1300], cw: 10 },
+    sky: { n: '공중', ground: '#5d7838', g2: '#6f8a44', fog: [300, 1800], cw: 9 },
+  },
+  // 경로(시작 → 통과 지점들 → 시작) 위 가장 가까운 점까지 거리와 그 점의 바닥 높이(f)
+  pathD(x, z) {
+    const L = this.loop; let best = 1e9, fl = 0;
+    for (let i = 0; i < L.length - 1; i++) { const a = L[i], b = L[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz, u = l2 ? clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l2, 0, 1) : 0, d = Math.hypot(x - a[0] - u * dx, z - a[1] - u * dz); if (d < best) { best = d; fl = a[2] + (b[2] - a[2]) * u; } }
+    return [best, fl];
+  },
+  // 지형 높이 — 평지 맵은 0, 산악·사막·숲은 미리 계산한 높이 격자를 보간
+  gy(x, z) {
+    const m = this.hm; if (!m) return 0;
+    const fx = (x - m.x0) / m.st, fz = (z - m.z0) / m.st; if (fx < 0 || fz < 0 || fx >= m.n - 1 || fz >= m.n - 1) return 0;
+    const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, d = m.d, n = m.n;
+    return (d[j * n + i] * (1 - u) + d[j * n + i + 1] * u) * (1 - v) + (d[(j + 1) * n + i] * (1 - u) + d[(j + 1) * n + i + 1] * u) * v;
+  },
+  setupCourse() {
+    const c = this.course, P = c.path; this.S = c.start.slice(); this.env = c.env; this.E = this.ENVS[c.env];
+    this.loop = [[this.S[0], this.S[1], 0], ...P.map(p => [p[0], p[1], p[4]?.f || 0]), [this.S[0], this.S[1], 0]];
+    const xs = this.loop.map(p => p[0]), zs = this.loop.map(p => p[1]);
+    this.bb = { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
+    this.bnd = { x0: this.bb.x0 - 90, x1: this.bb.x1 + 90, z0: this.bb.z0 - 90, z1: this.bb.z1 + 90, y: c.env === 'sky' ? 130 : 80 };
+    this.hm = null;
+    if (['mtn', 'desert', 'forest'].includes(c.env)) {
+      const st = c.env === 'forest' ? 5 : 4, x0 = this.bb.x0 - 220, z0 = this.bb.z0 - 220, span = Math.max(this.bb.x1 - this.bb.x0, this.bb.z1 - this.bb.z0) + 440, n = Math.ceil(span / st) + 1, d = new Float32Array(n * n);
+      const cx = (this.bb.x0 + this.bb.x1) / 2, cz = (this.bb.z0 + this.bb.z1) / 2, cw = this.E.cw;
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const x = x0 + i * st, z = z0 + j * st, [dd, fl] = this.pathD(x, z), edge = clamp(Math.min(i, j, n - 1 - i, n - 1 - j) * st / 120, 0, 1);
+        let h;
+        if (c.env === 'mtn') {
+          const base = 30 + 26 * Math.sin(x / 47 + 1) * Math.cos(z / 59) + 18 * Math.sin(x / 23 - z / 31) + 10 * Math.cos(x / 13 + z / 17) + 35 * clamp(1 - Math.hypot(x - cx, z - cz) / 260, 0, 1);
+          const s = clamp((dd - cw) / 55, 0, 1), sm = s * s * (3 - 2 * s), fv = fl + .8 * Math.sin(x / 9) * Math.cos(z / 11);
+          h = fv + Math.max(0, base + fl * .6 - fv) * sm; h *= edge > 0 ? 1 : 1; h = h * Math.min(1, edge * 1.5 + .05) ;
+        } else if (c.env === 'desert') {
+          const dune = 4 + 3.5 * Math.sin(x / 21 + Math.sin(z / 37) * 2) + 2.2 * Math.cos(z / 15 + x / 41) + 1.5 * Math.sin((x + z) / 9);
+          const s = clamp((dd - cw) / 18, 0, 1); h = Math.max(0, dune) * (.12 + .88 * s * s) * edge;
+        } else { h = (1.1 + .9 * Math.sin(x / 17) * Math.cos(z / 13)) * clamp((dd - 3) / 10, 0, 1) * edge; }
+        d[j * n + i] = Math.max(0, h);
+      }
+      this.hm = { x0, z0, st, n, d };
+    }
+  },
+  envBuild(g, M) {
+    const E = this.E, env = this.env, rnd = Math.random, bb = this.bb, cw = E.cw;
+    // ---- 바닥 ----
+    const gT = canvasTex(256, 256, (cc, w, h) => { cc.fillStyle = E.ground; cc.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2600; i++) { cc.fillStyle = rnd() < .5 ? E.g2 : 'rgba(255,255,255,.07)'; cc.globalAlpha = .25 + rnd() * .35; const s = 1 + rnd() * (env === 'urban' ? 2 : 4); cc.fillRect(rnd() * w, rnd() * h, s, s); }
+      if (env === 'desert') { cc.globalAlpha = .18; cc.strokeStyle = '#8f6c3a'; for (let y = 0; y < h; y += 9) { cc.beginPath(); cc.moveTo(0, y); for (let x = 0; x <= w; x += 16) cc.lineTo(x, y + Math.sin(x / 20 + y) * 3); cc.stroke(); } }
+      cc.globalAlpha = 1; });
+    gT.wrapS = gT.wrapT = THREE.RepeatWrapping;
+    const flat = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ map: gT, roughness: 1 })); gT.repeat.set(700, 700);
+    flat.rotation.x = -Math.PI / 2; flat.position.y = this.hm ? -.05 : 0; flat.receiveShadow = true; g.add(flat);
+    if (this.hm) {
+      const m = this.hm, seg = m.n - 1, geo = new THREE.PlaneGeometry(seg * m.st, seg * m.st, seg, seg); geo.rotateX(-Math.PI / 2); geo.translate(m.x0 + seg * m.st / 2, 0, m.z0 + seg * m.st / 2);
+      const Pp = geo.attributes.position, col = new Float32Array(Pp.count * 3), c0 = new THREE.Color(E.ground), c1 = new THREE.Color(env === 'mtn' ? '#7d7766' : E.g2), c2 = new THREE.Color(env === 'mtn' ? '#9b9686' : '#d6b780'), cc = new THREE.Color();
+      for (let k = 0; k < Pp.count; k++) { const x = Pp.getX(k), z = Pp.getZ(k), y = this.gy(x, z); Pp.setY(k, y); const sl = Math.min(1, Math.hypot(this.gy(x + 3, z) - y, this.gy(x, z + 3) - y) / 2.5);
+        cc.set(0xffffff).lerp(c1, sl * .9); if (env === 'mtn') cc.lerp(c2, clamp((y - 55) / 30, 0, 1)); if (env === 'desert') cc.lerp(c2, clamp(y / 9, 0, 1) * .6); col.set([cc.r, cc.g, cc.b], k * 3); }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+      const tT = gT.clone(); tT.needsUpdate = true; tT.repeat.set(seg / 3, seg / 3);
+      const terr = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tT, vertexColors: true, roughness: 1 })); terr.receiveShadow = true; g.add(terr);
+    }
+    const free = (x, z, m) => this.pathD(x, z)[0] > m && Math.hypot(x - this.S[0], z - this.S[1]) > m + 6;
+    const box = (x, z, ry, hx, hy, hz, mat, y0 = this.gy(x, z), why = '장애물 충돌') => { const o = new THREE.Mesh(new THREE.BoxGeometry(hx * 2, hy * 2, hz * 2), mat); o.position.set(x, y0 + hy, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; g.add(o);
+      this.obs.push({ x, z, c: Math.cos(ry), s: Math.sin(ry), by: y0, R: Math.hypot(hx, hz) + 2, why, boxes: [[0, hy, 0, hx, hy, hz]] }); return o; };
+    const span = Math.max(bb.x1 - bb.x0, bb.z1 - bb.z0), cx = (bb.x0 + bb.x1) / 2, cz = (bb.z0 + bb.z1) / 2;
+    const scatter = (n, m, fn, R = span / 2 + 90) => { for (let k = 0, t = 0; k < n && t < n * 30; t++) { const x = cx + (rnd() * 2 - 1) * R, z = cz + (rnd() * 2 - 1) * R; if (free(x, z, m)) { fn(x, z); k++; } } };
+    // ---- 나무(인스턴스 + 충돌 원기둥) ----
+    this.trees = []; this.tgrid = new Map();
+    const trees = (n, m, R, kind) => {
+      const pts = []; scatter(n, m, (x, z) => pts.push([x, z]), R); if (!pts.length) return;
+      const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.18, .3, 1, 6), M({ color: 0x4a3626, roughness: 1, metalness: 0 }), pts.length);
+      const crown = new THREE.InstancedMesh(kind === 'palm' ? new THREE.ConeGeometry(1, .35, 7) : kind === 'broad' ? new THREE.IcosahedronGeometry(1, 1) : new THREE.ConeGeometry(1, 1, 8), M({ color: kind === 'palm' ? 0x5f7d34 : kind === 'broad' ? 0x3d5f2c : 0x2a4a2c, roughness: .95, metalness: 0 }), pts.length);
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new V3(0, 1, 0);
+      pts.forEach(([x, z], i) => {
+        const y0 = this.gy(x, z), H = kind === 'palm' ? 6 + rnd() * 3 : 8 + rnd() * 8, Rc = kind === 'broad' ? 2.4 + rnd() * 1.6 : kind === 'palm' ? 2.6 : 1.8 + rnd() * 1.2, cb = kind === 'broad' ? H * .45 : kind === 'palm' ? H : H * .22;
+        m4.compose(new V3(x, y0 + cb / 2, z), q.identity(), new V3(1, cb + .2, 1)); trunk.setMatrixAt(i, m4);
+        m4.compose(new V3(x, y0 + (kind === 'broad' ? cb + Rc * .8 : kind === 'palm' ? H : cb + (H - cb) / 2), z), q.setFromAxisAngle(Y, rnd() * 6), kind === 'broad' ? new V3(Rc, Rc * .9, Rc) : kind === 'palm' ? new V3(Rc, 1, Rc) : new V3(Rc, H - cb, Rc)); crown.setMatrixAt(i, m4);
+        const t = { x, z, y0, r: .35, h: y0 + H, cr: Rc * .8, cy: y0 + cb }; this.trees.push(t); const k = Math.floor(x / 20) + ',' + Math.floor(z / 20); (this.tgrid.get(k) || this.tgrid.set(k, []).get(k)).push(t);
+      });
+      for (const im of [trunk, crown]) { im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; g.add(im); }
+    };
+    // ---- 맵별 소품 ----
+    const olive = M({ color: 0x4a5330, roughness: .75, metalness: .15 }), sandM = M({ color: 0x8b7b55, roughness: 1 }), env2 = envRT?.texture;
+    if (env === 'range' || env === 'sky') {
+      for (let k = 0; k < 16; k++) scatter(1, 12, (x, z) => this.jeep(g, x, z, rnd() * 6.28, olive, env2), span / 2 + 40);
+      for (let k = 0; k < 10; k++) scatter(1, 10, (x, z) => this.sandWall(g, x, z, rnd() * 3, 3 + (rnd() * 3 | 0), sandM), span / 2 + 30);
+      for (let k = 0; k < 5; k++) scatter(1, 14, (x, z) => this.tent(g, x, z, rnd() * 3), span / 2 + 40);
+      trees(env === 'sky' ? 160 : 110, 40, span / 2 + 200, 'broad');
+      if (env === 'sky') for (let k = 0; k < 26; k++) { const cl = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: .55, depthWrite: false })); cl.scale.set(14 + rnd() * 16, 3 + rnd() * 3, 9 + rnd() * 10); cl.position.set(cx + (rnd() * 2 - 1) * 450, 70 + rnd() * 50, cz + (rnd() * 2 - 1) * 450); g.add(cl); }
+    }
+    if (env === 'urban') {
+      const winT = canvasTex(128, 256, (cc, w, h) => { cc.fillStyle = '#8e9298'; cc.fillRect(0, 0, w, h); for (let y = 6; y < h; y += 16) for (let x = 6; x < w; x += 20) { cc.fillStyle = rnd() < .25 ? '#e8d9a0' : rnd() < .5 ? '#2c3640' : '#3c4a58'; cc.fillRect(x, y, 13, 10); } });
+      winT.wrapS = winT.wrapT = THREE.RepeatWrapping;
+      const cols = [0x9aa0a6, 0xb8ad9c, 0x7d858c, 0xa89a8a, 0x6f7780];
+      for (let gx = Math.floor((bb.x0 - 120) / 34); gx <= Math.ceil((bb.x1 + 120) / 34); gx++) for (let gz = Math.floor((bb.z0 - 120) / 34); gz <= Math.ceil((bb.z1 + 120) / 34); gz++) {
+        const x = gx * 34 + (rnd() - .5) * 4, z = gz * 34 + (rnd() - .5) * 4, hx = 7 + rnd() * 5, hz = 7 + rnd() * 5; if (!free(x, z, Math.hypot(hx, hz) + 7)) continue;
+        const hy = 6 + rnd() * rnd() * 30, t = winT.clone(); t.needsUpdate = true; t.repeat.set(hx / 5, hy / 6);
+        box(x, z, 0, hx, hy, hz, M({ map: t, color: cols[(rnd() * cols.length) | 0], roughness: .7, metalness: .2 }), 0, '건물 충돌');
+      }
+      // 도로 표시(경로를 따라 아스팔트 띠)
+      const road = M({ color: 0x2f3236, roughness: .95, metalness: 0 });
+      for (let i = 0; i < this.loop.length - 1; i++) { const a = this.loop[i], b = this.loop[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); const r = new THREE.Mesh(new THREE.PlaneGeometry(14, L + 14), road); r.rotation.x = -Math.PI / 2; r.rotation.z = Math.atan2(b[0] - a[0], b[1] - a[1]); r.position.set((a[0] + b[0]) / 2, .02 + i * .001, (a[1] + b[1]) / 2); r.receiveShadow = true; g.add(r);
+        const ln = new THREE.Mesh(new THREE.PlaneGeometry(.2, L), M({ color: 0xe8e2c8, roughness: .9 })); ln.rotation.copy(r.rotation); ln.position.set(r.position.x, .03 + i * .001, r.position.z); g.add(ln); }
+      scatter(26, 9, (x, z) => { const cc = [0xb02a2a, 0xdedede, 0x2a2a2e, 0x2f5fa0, 0x8a8f94][(rnd() * 5) | 0]; box(x, z, rnd() * 6, .9, .7, 2.1, M({ color: cc, roughness: .4, metalness: .5 }), 0, '차량 충돌'); }, span / 2 + 60);
+      scatter(30, 8, (x, z) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, 7, 6), M({ color: 0x55595e, metalness: .6, roughness: .5 })); p.position.set(x, 3.5, z); g.add(p); }, span / 2 + 40);
+    }
+    if (env === 'site') {
+      const conc = M({ color: 0x9a978f, roughness: .95, metalness: 0 });
+      scatter(9, 22, (x, z) => { const fl = 2 + (rnd() * 3 | 0), hx = 7, hz = 6; for (let k = 1; k <= fl; k++) { const s = new THREE.Mesh(new THREE.BoxGeometry(hx * 2, .3, hz * 2), conc); s.position.set(x, k * 3.6, z); s.castShadow = s.receiveShadow = true; g.add(s); }
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const c = new THREE.Mesh(new THREE.BoxGeometry(.4, fl * 3.6, .4), conc); c.position.set(x + sx * (hx - .3), fl * 1.8, z + sz * (hz - .3)); c.castShadow = true; g.add(c); }
+        this.obs.push({ x, z, c: 1, s: 0, by: 0, R: 12, why: '건물 충돌', boxes: [[0, fl * 1.8, 0, hx, fl * 1.8, hz]] }); }, span / 2 + 60);
+      // 타워 크레인
+      scatter(2, 30, (x, z) => { const yl = M({ color: 0xe0b020, roughness: .6, metalness: .5 }); const mast = new THREE.Mesh(new THREE.BoxGeometry(1.6, 42, 1.6), yl); mast.position.set(x, 21, z); mast.castShadow = true; g.add(mast);
+        const jib = new THREE.Mesh(new THREE.BoxGeometry(46, 1.2, 1.2), yl); jib.position.set(x + 14, 42, z); jib.castShadow = true; g.add(jib); const cab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 2.4), yl); cab.position.set(x, 40.5, z); g.add(cab);
+        this.obs.push({ x, z, c: 1, s: 0, by: 0, R: 4, why: '크레인 충돌', boxes: [[0, 21, 0, .8, 21, .8]] }); }, span / 2 + 30);
+      scatter(18, 9, (x, z) => box(x, z, rnd() * 6, 1 + rnd() * 2, .3 + rnd() * .8, 1 + rnd() * 2, M({ color: [0x6b5a44, 0x8a8a8a, 0x5a3a2a][(rnd() * 3) | 0], roughness: 1 }), 0, '자재 더미 충돌'), span / 2 + 30);
+      scatter(8, 10, (x, z) => box(x, z, rnd() * 6, 1.22, 1.3, 3, M({ color: [0x2f5f8a, 0x8a3a2a, 0x4a5530][(rnd() * 3) | 0], roughness: .7, metalness: .35 }), 0, '컨테이너 충돌'), span / 2 + 40);
+    }
+    if (env === 'mtn') {
+      trees(650, cw + 7, span / 2 + 200, 'pine');
+      scatter(90, cw + 3, (x, z) => { const s = .6 + rnd() * 2.2, r = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), M({ color: 0x7c7a72, roughness: 1 })); r.position.set(x, this.gy(x, z) + s * .3, z); r.rotation.set(rnd(), rnd(), 0); r.castShadow = true; g.add(r); }, span / 2 + 100);
+    }
+    if (env === 'forest') {
+      trees(1700, cw, span / 2 + 130, rnd() < .5 ? 'broad' : 'pine');
+      trees(500, cw + 2, span / 2 + 60, 'broad');
+      const bushM = M({ color: 0x4d6a33, roughness: 1 }); scatter(260, 3, (x, z) => { const s = .5 + rnd() * .9, b = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), bushM); b.position.set(x, this.gy(x, z) + s * .5, z); b.scale.y = .7; g.add(b); }, span / 2 + 40);
+    }
+    if (env === 'desert') {
+      trees(40, 18, span / 2 + 90, 'palm');
+      scatter(110, cw + 3, (x, z) => { const s = .5 + rnd() * 2.5, r = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), M({ color: 0xa47a4c, roughness: 1 })); r.position.set(x, this.gy(x, z) + s * .25, z); r.scale.y = .6; r.rotation.y = rnd() * 6; r.castShadow = true; g.add(r); }, span / 2 + 120);
+      const sandO = M({ color: 0x9a8457, roughness: .8, metalness: .2 });
+      for (let k = 0; k < 8; k++) scatter(1, 14, (x, z) => this.jeep(g, x, z, rnd() * 6.28, sandO, env2), span / 2 + 40);
+    }
+  },
+  treeHit(r) {
+    const p = this.pos, k0 = Math.floor((p.x - 4) / 20), k1 = Math.floor((p.x + 4) / 20), j0 = Math.floor((p.z - 4) / 20), j1 = Math.floor((p.z + 4) / 20);
+    for (let a = k0; a <= k1; a++) for (let b = j0; b <= j1; b++) for (const t of this.tgrid?.get(a + ',' + b) || []) {
+      if (p.y > t.h + r) continue; const d = Math.hypot(p.x - t.x, p.z - t.z);
+      if (d < t.r + r || (p.y > t.cy && d < t.cr * clamp(1 - (p.y - t.cy) / Math.max(1, t.h - t.cy), .25, 1) + r)) return t;
+    }
+    return false;
   },
   start() {
     this.on = true; G.phase = 'fpv'; hideHUD(); $('setup').classList.add('hidden'); audioInit();
-    this.mode = cfg.fpvMode || 'angle'; this.cam = 'fpv'; this.tyKey = this.TYPES[cfg.fpvType] ? cfg.fpvType : 'std5'; this.ty = this.TYPES[this.tyKey]; this.colKey = this.COLORS[cfg.fpvColor] ? cfg.fpvColor : 'red'; this.co = this.COLORS[this.colKey]; this.cKey = cfg.fpvCourse === 'field' ? 'field' : 'edu'; this.course = this.COURSES[this.cKey];
+    this.mode = cfg.fpvMode || 'angle'; this.cam = 'fpv'; this.tyKey = this.TYPES[cfg.fpvType] ? cfg.fpvType : 'std5'; this.ty = this.TYPES[this.tyKey]; this.colKey = this.COLORS[cfg.fpvColor] ? cfg.fpvColor : 'red'; this.co = this.COLORS[this.colKey]; this.courseKey = this.COURSES[cfg.fpvCourse] ? cfg.fpvCourse : 'e1'; this.course = this.COURSES[this.courseKey]; this.laps = [1, 3, 5].includes(+cfg.fpvLaps) ? +cfg.fpvLaps : 1; this.cKey = this.courseKey + (this.laps > 1 ? '_x' + this.laps : '');
     if (typeof course !== 'undefined' && course) { this._courseVis = course.visible; course.visible = false; }
     if (drone) drone.g.visible = false;
     if (typeof CORR !== 'undefined' && CORR.grp) CORR.grp.visible = false;
-    this.build(); this.ui(); this.reset();
+    this.setupCourse();
+    if (bgGroup) bgGroup.visible = false;
+    this._env = { far: camera.far, fn: scene.fog?.near, ff: scene.fog?.far }; camera.far = 4000; if (scene.fog) { scene.fog.near = this.E.fog[0]; scene.fog.far = this.E.fog[1]; }
+    this.build(); this.ui(); this.reset(); this.tourStart();
   },
   exit() {
     this.cleanup(); goSetup();
@@ -4961,13 +5122,15 @@ const FPV = {
     if (this.grp) { scene.remove(this.grp); this.grp.traverse(o => { o.geometry?.dispose(); }); this.grp = null; }
     if (typeof course !== 'undefined' && course) course.visible = this._courseVis ?? true;
     if (drone) drone.g.visible = true;
-    ['fpvHud', 'fpvRes', 'fpvArrow'].forEach(i => $(i)?.classList.add('hidden'));
+    if (bgGroup) bgGroup.visible = true; this.tour = null; this.route = null; this.hm = null; this.tgrid = null;
+    if (this._env) { camera.far = this._env.far; if (scene.fog) { scene.fog.near = this._env.fn; scene.fog.far = this._env.ff; } camera.updateProjectionMatrix(); }
+    ['fpvHud', 'fpvRes', 'fpvArrow', 'fpvTour'].forEach(i => $(i)?.classList.add('hidden'));
     this.sound(0, 0); camera.fov = G.fov || 55; camera.updateProjectionMatrix();
   },
   reset() {
     for (const f of this.debris || []) { this.grp?.remove(f.o); f.o.geometry?.dispose(); } this.debris = []; this.spin = null;
     if (this.model) { this.model.userData.blades.forEach(b => b.visible = true); this.model.userData.lost = []; }
-    this.pos.set(this.START[0], .06, this.START[1]); this.prev.copy(this.pos); this.vel.set(0, 0, 0);
+    this.pos.set(this.S[0], this.gy(this.S[0], this.S[1]) + .06, this.S[1]); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.lapT = [];
     this.ang = { p: 0, r: 0, y: 0 }; this.q.setFromEuler(new THREE.Euler(0, 0, 0, 'YXZ'));
     this.armed = false; this.landed = true; this.crashed = false; this.done = false; this.next = 0; this.t0 = -1; this.t = 0;
     this.splits = []; this.miss = 0; this.bat = 100; this.rpm = 0; this.flash = []; this.aswLast = null; this.aswBlock = false; this.kThr = 0; this.thrR = null;
@@ -5000,13 +5163,13 @@ const FPV = {
     const plaster = M({ map: plasterT, roughness: .95, metalness: 0 });
     const roofM = M({ color: 0x5a3b30, roughness: .7, metalness: .3, side: THREE.DoubleSide });
     const glass = M({ color: 0x1d2a36, roughness: .08, metalness: .7, transparent: true, opacity: .75 });
-    const W = this.W, H = this.H, T = this.T, P = this.course.path, S = this.START;
-    const NAMES = { s: '게이트', v2: '2층 게이트', v3: '3층 게이트', h3: '3칸 게이트', tire: '타이어', log: '통나무', box: '컨테이너', house: '집 창문', under: '전차 하부', steel: '철골 구조물', bus: '버스 창문' };
-    P.forEach(([x, z, type, b0], i) => {
-      const pv = i ? P[i - 1] : [S[0], S[1]], nx = i < P.length - 1 ? P[i + 1] : [x + (x - pv[0]), z + (z - pv[1])];
-      const yaw = Math.atan2(-(nx[0] - pv[0]), -(nx[1] - pv[1])), c = Math.cos(yaw), sn = Math.sin(yaw), num = i + 1, last = i === P.length - 1;
-      const gr = new THREE.Group(); gr.position.set(x, 0, z); gr.rotation.y = yaw; g.add(gr);
-      const ob = { x, z, c, s: sn, boxes: [], rings: [], R: 8, why: NAMES[type] + ' 충돌' }; this.obs.push(ob);
+    const W = this.W, H = this.H, T = this.T, P = this.course.path, S = this.S;
+    const NAMES = { s: '게이트', v2: '2층 게이트', v3: '3층 게이트', h3: '3칸 게이트', tire: '타이어', log: '통나무', box: '컨테이너', house: '집 창문', under: '전차 하부', steel: '철골 구조물', bus: '버스 창문', flag: '깃발', w: '스피드 게이트', ring: '공중 링', arch: '바위 아치', treegap: '나무 사이', pipe: '배수관', bldg: '건물 통로', bridge: '육교 밑', ruin: '폐건물' };
+    P.forEach(([x, z, type, b0, opt], i) => {
+      const pv = i ? P[i - 1] : [S[0], S[1]], nx = i < P.length - 1 ? P[i + 1] : [S[0], S[1]];
+      const yaw = opt?.h != null ? -rad(opt.h) : Math.atan2(-(nx[0] - pv[0]), -(nx[1] - pv[1])), c = Math.cos(yaw), sn = Math.sin(yaw), num = i + 1, last = i === P.length - 1, by = this.gy(x, z);
+      const gr = new THREE.Group(); gr.position.set(x, by, z); gr.rotation.y = yaw; g.add(gr);
+      const ob = { x, z, c, s: sn, by, boxes: [], rings: [], R: { bridge: 17, bldg: 11, ruin: 13, h3: 9, ring: 6 }[type] || 8, why: NAMES[type] + ' 충돌' }; this.obs.push(ob);
       const B = (w, h, d, m, px, py, pz, ry = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(px, py, pz); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; gr.add(o); return o; };
       const C = (cx, cy, cz, hx, hy, hz) => ob.boxes.push([cx, cy, cz, hx, hy, hz]);
       const BC = (w, h, d, m, px, py, pz) => { C(px, py, pz, w / 2, h / 2, d / 2); return B(w, h, d, m, px, py, pz); };
@@ -5020,8 +5183,8 @@ const FPV = {
         else for (const [cx, cy, w, h] of [[0, o.h / 2 - L / 2, o.w, L], [0, -o.h / 2 + L / 2, o.w, L], [-o.w / 2 + L / 2, 0, L, o.h], [o.w / 2 - L / 2, 0, L, o.h]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), led); m.position.set(o.ox + cx, o.oy + cy, fz); gr.add(m); }
         const film = new THREE.Mesh(o.shape === 'circle' ? new THREE.CircleGeometry(o.r, 32) : new THREE.PlaneGeometry(o.w, o.h), new THREE.MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
         film.position.set(o.ox, o.oy, fz); gr.add(film);
-        const fz0 = o.fz ?? 0, wp = new V3(x + o.ox * c + fz0 * sn, o.oy, z - o.ox * sn + fz0 * c);
-        this.gates.push(Object.assign({ x, z, c, s: sn, yaw, pz: fz0, both: false, sid: i, led, film, wp, label: `${num}번 ${o.sub || NAMES[type]}`, sub: o.sub || NAMES[type] }, o));
+        const fz0 = o.fz ?? 0, wp = new V3(x + o.ox * c + fz0 * sn, o.oy + by, z - o.ox * sn + fz0 * c);
+        this.gates.push(Object.assign({ x, z, c, s: sn, by, yaw, pz: fz0, both: false, sid: i, led, film, wp, label: `${num}번 ${o.sub || NAMES[type]}`, sub: o.sub || NAMES[type] }, o));
       };
       const H2 = H / 2;
       if (type === 's' || type === 'v2' || type === 'v3') {
@@ -5115,17 +5278,85 @@ const FPV = {
         const junk = B(1.8, .5, 1.1, rust, 3.6, .25, 1.5, .5); const pipe = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, 3, 12), rust); pipe.rotation.z = Math.PI / 2; pipe.rotation.y = .3; pipe.position.set(-3.6, .25, -1.2); gr.add(pipe);
         open({ ox: 0, oy: 2.2, w: 2.5, h: 2.2 });
         sign(String(num), .9, .45, 0, Ht + .5, 0); post(0, Ht + .25, 0);
+      } else if (type === 'flag') {   // 깃발 두 개 사이 (폭 4m · 높이 5.5m)
+        const pole = M({ color: 0xd8d8d8, roughness: .4, metalness: .6 }), cl = num % 2 ? '#ff8a1f' : '#f2f2f2';
+        const ft = canvasTex(64, 256, (cc, w, h) => { cc.fillStyle = cl; cc.fillRect(0, 0, w, h); cc.fillStyle = cl === '#f2f2f2' ? '#ff8a1f' : '#fff'; cc.font = '900 46px sans-serif'; cc.textAlign = 'center'; cc.fillText(String(num), w / 2, 70); });
+        for (const sx of [-1, 1]) { BC(.09, 6.2, .09, pole, sx * 2.1, 3.1, 0);
+          const fl = new THREE.Mesh(new THREE.PlaneGeometry(.75, 3.2, 1, 6), new THREE.MeshStandardMaterial({ map: ft, side: THREE.DoubleSide, roughness: .8 })); const pp = fl.geometry.attributes.position; for (let k = 0; k < pp.count; k++) pp.setZ(k, Math.sin(pp.getY(k) * 1.3) * .12 * (pp.getX(k) + .375));
+          fl.position.set(sx * 2.1 + sx * .4, 4.4, 0); fl.castShadow = true; gr.add(fl); B(.6, .12, .6, rubber, sx * 2.1, .06, 0); }
+        open({ ox: 0, oy: 2.85, w: 4.0, h: 5.5, sub: last ? '결승 깃발' : '깃발' });
+      } else if (type === 'w') {   // 넓은 스피드 게이트 6 × 3.5m
+        const Wl = 6, Hl = 3.5, b = b0 ?? 1, top = b + Hl, pst = top + T;
+        BC(T, pst, T, frameM, -(Wl / 2 + T / 2), pst / 2, 0); BC(T, pst, T, frameM, Wl / 2 + T / 2, pst / 2, 0); BC(Wl + 2 * T, T, T, frameM, 0, top + T / 2, 0); if (b > .35) BC(Wl + 2 * T, T, T, frameM, 0, b - T / 2, 0);
+        for (const sx of [-1, 1]) B(.8, .3, 1.0, sandM, sx * (Wl / 2 + T / 2), .15, 0);
+        open({ ox: 0, oy: b + Hl / 2, w: Wl, h: Hl, sub: last ? '결승' : '스피드 게이트' }); sign(last ? '결승 ' + num : String(num), 1.6, .8, 0, pst + .55, 0); post(0, pst + .15, 0);
+      } else if (type === 'ring') {   // 공중 링 — 풍선에 매달림
+        const cy = b0 ?? 10, R = 2.3, ri = 1.95, ringM = M({ color: 0xff8a1f, roughness: .45, metalness: .3, emissive: 0x401800 });
+        const t = new THREE.Mesh(new THREE.TorusGeometry((R + ri) / 2, (R - ri) / 2, 10, 40), ringM); t.position.y = cy; t.castShadow = true; gr.add(t);
+        ob.rings.push([0, cy, 0, ri, R, .25]);
+        const bt = canvasTex(128, 128, (cc, w, h) => { cc.fillStyle = '#f2f2f2'; cc.fillRect(0, 0, w, h); cc.fillStyle = '#d42222'; cc.font = '900 80px sans-serif'; cc.textAlign = 'center'; cc.textBaseline = 'middle'; cc.fillText(String(num), w / 2, h / 2 + 4); });
+        const bal = new THREE.Mesh(new THREE.SphereGeometry(1.5, 20, 14), new THREE.MeshStandardMaterial({ map: bt, roughness: .5 })); bal.scale.y = 1.15; bal.position.y = cy + R + 6.5; bal.castShadow = true; gr.add(bal); C(0, cy + R + 6.5, 0, 1.6, 1.8, 1.6);
+        for (const sx of [-1, 1]) { const ln = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 5.2, 4), steel); ln.position.set(sx * .9, cy + R + 2.6, 0); ln.rotation.z = sx * .18; gr.add(ln); }
+        const teth = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, cy - R, 4), steel); teth.position.y = (cy - R) / 2; gr.add(teth); B(.5, .25, .5, sandM, 0, .12, 0);
+        open({ ox: 0, oy: cy, shape: 'circle', r: ri - .05, sub: last ? '결승 링' : '공중 링' });
+      } else if (type === 'arch') {   // 바위 아치 (폭 4.4 · 높이 4m)
+        const rk = M({ color: this.env === 'desert' ? 0xb07a4a : 0x807d74, roughness: 1, metalness: 0 });
+        for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4, 1), rk); p.scale.set(.85, 2.1, 1); p.position.set(sx * 3.1, 2.6, 0); p.castShadow = true; gr.add(p); C(sx * 3.1, 2.5, 0, 1.0, 2.5, 1.1); }
+        const top = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4, 1), rk); top.scale.set(3.2, .75, 1); top.position.set(0, 5.0, 0); top.castShadow = true; gr.add(top); C(0, 5.0, 0, 4.2, .8, 1.1);
+        open({ ox: 0, oy: 2.1, w: 4.0, h: 3.6, sub: '바위 아치' }); sign(String(num), .9, .45, -4.6, 2.0, 0); post(-4.6, 1.75, 0);
+      } else if (type === 'treegap') {   // 큰 나무 두 그루 사이 — 위에 번호 띠
+        const trunkM = M({ map: barkT, roughness: 1, metalness: 0 }), crM = M({ color: 0x2f5a2a, roughness: .95, metalness: 0 });
+        for (const sx of [-1, 1]) { BC(.8, 7, .8, trunkM, sx * 2.2, 3.5, 0); const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(2.6, 1), crM); cr.position.set(sx * 2.6, 8.2, 0); cr.castShadow = true; gr.add(cr); C(sx * 2.6, 8.2, 0, 2.3, 2.2, 2.3); }
+        const bn = new THREE.Mesh(new THREE.BoxGeometry(3.6, .5, .05), M({ color: 0xff8a1f, emissive: 0x401800 })); bn.position.y = 4.4; gr.add(bn); C(0, 4.4, 0, 1.8, .25, .05);
+        open({ ox: 0, oy: 2.05, w: 3.4, h: 3.7, sub: '나무 사이' }); sign(String(num), .8, .4, 0, 4.4, .06);
+      } else if (type === 'pipe') {   // 콘크리트 배수관 (안지름 2.5m · 길이 8m)
+        const ro = 1.5, ri = 1.25, Lg = 8, cm = M({ color: 0x9c9a94, roughness: .95, metalness: 0 });
+        const sh = new THREE.Mesh(new THREE.CylinderGeometry(ro, ro, Lg, 28, 1, true), cm); sh.rotation.x = Math.PI / 2; sh.position.y = ro; sh.castShadow = true; gr.add(sh);
+        const inn = new THREE.Mesh(new THREE.CylinderGeometry(ri, ri, Lg, 28, 1, true), M({ color: 0x55534e, roughness: 1, side: THREE.BackSide })); inn.rotation.x = Math.PI / 2; inn.position.y = ro; gr.add(inn);
+        for (const sz of [-1, 1]) { const e = new THREE.Mesh(new THREE.RingGeometry(ri, ro, 28), M({ color: 0xb2b0a8, side: THREE.DoubleSide })); e.position.set(0, ro, sz * Lg / 2); gr.add(e); }
+        ob.rings.push([0, ro, 0, ri, ro, Lg / 2]);
+        open({ ox: 0, oy: ro, shape: 'circle', r: ri - .05, fz: Lg / 2 + .02, sub: '배수관' }); sign(String(num), .9, .45, -2.4, 2.2, Lg / 2); post(-2.4, 1.95, Lg / 2);
+      } else if (type === 'bldg') {   // 건물 1층 관통 통로 (폭 3.6 · 높이 3.2)
+        const winT = canvasTex(128, 256, (cc, w, h) => { cc.fillStyle = '#a49a8a'; cc.fillRect(0, 0, w, h); for (let y = 8; y < h; y += 18) for (let xx = 6; xx < w; xx += 20) { cc.fillStyle = rnd() < .3 ? '#e8d9a0' : '#34404c'; cc.fillRect(xx, y, 13, 11); } }); winT.wrapS = winT.wrapT = THREE.RepeatWrapping; winT.repeat.set(2, 4);
+        const fac = M({ map: winT, roughness: .7, metalness: .15 }), hh = 18, hd = 6;
+        for (const sx of [-1, 1]) BC(5, hh, 2 * hd, fac, sx * 4.5, hh / 2, 0);
+        BC(4, hh - 3.5, 2 * hd, fac, 0, 3.5 + (hh - 3.5) / 2, 0);
+        B(4, .05, 2 * hd, M({ color: 0x3a3a3a }), 0, .03, 0);
+        const lamp = M({ color: 0xffe9b0, emissive: 0xffd27a, emissiveIntensity: 1.2 }); for (const lz of [-3, 0, 3]) B(.8, .05, .2, lamp, 0, 3.45, lz);
+        open({ ox: 0, oy: 1.75, w: 3.6, h: 3.2, fz: hd + .05, ld: .05, sub: '건물 통로(입구)' }); open({ ox: 0, oy: 1.75, w: 3.6, h: 3.2, fz: -hd - .05, ld: .05, sub: '건물 통로(출구)' });
+        sign(String(num), 1.2, .6, 0, 4.4, hd + .1);
+      } else if (type === 'bridge') {   // 육교 밑 (폭 7.6 · 높이 5.2)
+        const cm = M({ color: 0x8d8f91, roughness: .8, metalness: .2 }), rail = M({ color: 0x3d6a8a, roughness: .5, metalness: .6 });
+        BC(22, .7, 3, cm, 0, 5.9, 0); for (const sz of [-1, 1]) BC(22, 1.1, .08, rail, 0, 6.8, sz * 1.45);
+        for (const sx of [-1, 1]) { BC(.6, 5.6, .6, cm, sx * 4.1, 2.8, 0); BC(3, 7.4, 4, cm, sx * 12.5, 3.7, 0); }
+        const bt = canvasTex(512, 64, (cc, w, h) => { cc.fillStyle = '#1f4f7a'; cc.fillRect(0, 0, w, h); cc.fillStyle = '#fff'; cc.font = '800 40px "Noto Sans KR",sans-serif'; cc.textAlign = 'center'; cc.textBaseline = 'middle'; cc.fillText(`${num}  육교`, w / 2, h / 2 + 2); });
+        for (const sz of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 1), new THREE.MeshBasicMaterial({ map: bt })); m.position.set(0, 5.9, sz * 1.52); m.rotation.y = sz > 0 ? 0 : Math.PI; gr.add(m); }
+        open({ ox: 0, oy: 2.7, w: 7.6, h: 5.2, sub: '육교 밑' });
+      } else if (type === 'ruin') {   // 짓다 만 3층 건물 — 지정한 층(0~2)의 앞 창으로 들어가 뒤 창으로 나감
+        const f = b0 || 0, conc = M({ color: 0x9a978f, roughness: .95, metalness: 0 }), brick = M({ color: 0x8a5a44, roughness: .95, metalness: 0 }), FH = 3.6, hx = 8, hz = 7;
+        for (let k = 1; k <= 3; k++) BC(2 * hx, .3, 2 * hz, conc, 0, k * FH, 0);
+        for (const x of [-7.6, -2.6, 2.6, 7.6]) for (const z of [-6.6, 0, 6.6]) BC(.4, 3 * FH, .4, conc, x, 1.5 * FH, z);
+        const y0 = f * FH + .15, oy = y0 + .5 + 1.2;
+        for (const sz of [-1, 1]) {   // 통과 층 앞·뒤 벽(가운데 창)
+          for (const sx of [-1, 1]) BC(hx - 1.7, FH - .3, .25, brick, sx * (1.7 + (hx - 1.7) / 2), y0 + (FH - .3) / 2, sz * hz);
+          BC(3.4, oy - 1.2 - y0, .25, brick, 0, y0 + (oy - 1.2 - y0) / 2, sz * hz); BC(3.4, (f + 1) * FH - .15 - (oy + 1.2), .25, brick, 0, (oy + 1.2 + (f + 1) * FH - .15) / 2, sz * hz);
+        }
+        for (let k = 0; k < 3; k++) if (k !== f) for (const sz of [-1, 1]) BC(2 * hx, 1.0, .2, brick, 0, k * FH + .65, sz * hz);   // 다른 층 난간 벽
+        for (const sx of [-1, 1]) BC(.25, 1.0, 2 * hz, brick, sx * hx, f * FH + .65, 0);
+        for (let k = 0; k < 14; k++) { const rb = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.6, 4), rust); rb.position.set((rnd() - .5) * 15, 3 * FH + .8, (rnd() - .5) * 13); gr.add(rb); }
+        for (let k = 0; k < 5; k++) B(.8 + rnd(), .4, .8 + rnd(), conc, (rnd() < .5 ? -1 : 1) * (4.5 + rnd() * 2), y0 + .2, (rnd() - .5) * 10);
+        open({ ox: 0, oy, w: 3.4, h: 2.4, fz: hz + .14, ld: .05, sub: `폐건물 ${f + 1}층(들어감)` }); open({ ox: 0, oy, w: 3.4, h: 2.4, fz: -hz - .14, ld: .05, sub: `폐건물 ${f + 1}층(나감)` });
+        sign(`${num}  ${f + 1}층`, 1.6, .7, 0, oy + 1.75, hz + .2, 70);
       }
     });
     // 이륙 패드
     const padT = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#30352a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e8c21a'; c.lineWidth = 14; c.strokeRect(10, 10, w - 20, h - 20); c.fillStyle = '#e8c21a'; c.font = '900 70px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('START', w / 2, h / 2); }, [1, 1]);
     padT.colorSpace = THREE.SRGBColorSpace;
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(2.2, .05, 2.2), new THREE.MeshStandardMaterial({ map: padT, roughness: .9 })); pad.position.set(S[0], .025, S[1]); pad.receiveShadow = true; g.add(pad);
-    // 군용 지프 · 진지 · 천막
-    [[-27, 10, .3], [-30, -52, 1.2], [12, -65, 1.57], [30, -58, -.4], [31, 6, 2.8], [-6, -26, .9], [-12, 26, -.2], [14, 28, .4]].forEach(([x, z, r]) => this.jeep(g, x, z, r, olive, env));
-    [[-4, 2, .5, 4], [14, -38, -1.0, 5], [-29, -32, .2, 4], [20, -10, 1.2, 3]].forEach(([x, z, r, n]) => this.sandWall(g, x, z, r, n, sandM));
-    this.tent(g, -20, 30, .4); this.tent(g, 24, 32, -.3);
-    for (const [x, z] of [[-3, 33], [3, 33]]) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 5, 8), steel); pole.position.set(x, 2.5, z); g.add(pole); }
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(2.2, .05, 2.2), new THREE.MeshStandardMaterial({ map: padT, roughness: .9 })); pad.position.set(S[0], this.gy(S[0], S[1]) + .025, S[1]); pad.receiveShadow = true; g.add(pad);
+    // 연습장 바퀴 수: 같은 통과 지점을 바퀴마다 다시 씀
+    this.n1 = this.gates.length; const P2 = this.loop; this.len = 0; for (let k = 0; k < P2.length - 1; k++) this.len += Math.hypot(P2[k + 1][0] - P2[k][0], P2[k + 1][1] - P2[k][1]);
+    if (this.laps > 1) { const base = this.gates.slice(); base.forEach(gt => { gt.lap = 1; gt.label0 = gt.label; gt.label = `1바퀴 ${gt.label0}`; }); for (let l = 2; l <= this.laps; l++) base.forEach(gt => this.gates.push(Object.assign({}, gt, { lap: l, label: `${l}바퀴 ${gt.label0}` }))); }
+    this.envBuild(g, M);
     this.boardBuild();
   },
   jeep(g, x, z, ry, olive, env) {
@@ -5170,10 +5401,16 @@ const FPV = {
     gt.state = st;
   },
   flashGate(i, hex, sec) { const gt = this.gates[i]; if (!gt || this.sim) return; this.flash.push({ i, t: sec }); gt.led.emissive.setHex(hex); gt.led.emissiveIntensity = 2.4; gt.film.material.color.setHex(hex); gt.film.material.opacity = .35; },
-  repaint() { this.gates.forEach((g, k) => this.paint(k)); },
+  repaint() {   // 지금 바퀴의 통과 지점만 칠함(바퀴마다 같은 구조물을 다시 씀)
+    const n = this.n1 || this.gates.length, L = Math.min(Math.floor(this.next / n), (this.laps || 1) - 1), a = this.done ? this.gates.length - n : L * n;
+    for (let k = a; k < a + n; k++) this.paint(k); if (!this.done && this.next + 1 < this.gates.length && this.next + 1 >= a + n) this.paint(this.next + 1);
+  },
 
   /* ---------- 입력 ---------- */
   key(code) {
+    if (this.tour) { if (code === 'Space' || code === 'Enter' || code === 'KeyI') this.tourEnd(); return; }
+    if (code === 'KeyI') { this.tourStart(); return; }
+    if (code === 'KeyL') { cfg.fpvRoute = !cfg.fpvRoute; store.set('cfg', cfg); if (this.route) this.route.visible = cfg.fpvRoute; else if (cfg.fpvRoute) { const t = this._tg?.[this.courseKey]; if (t) { this.routeLine(t.track); this.route.visible = true; } } this.msg(cfg.fpvRoute ? '경로선 <b>표시</b> (L)' : '경로선 숨김 (L)', 1200); return; }
     if (code === 'Space') this.toggleArm();
     if (code === 'KeyK') { this.cam = this.cam === 'fpv' ? 'chase' : 'fpv'; this.msg(this.cam === 'fpv' ? '시점: <b>1인칭(FPV 카메라)</b>' : '시점: <b>3인칭(뒤에서)</b>', 1500); }
     if (code === 'KeyG') { this.mode = this.mode === 'angle' ? 'acro' : 'angle'; cfg.fpvMode = this.mode; store.set('cfg', cfg); this.msg(this.mode === 'angle' ? '<b>앵글 모드</b> — 스틱을 놓으면 자동 수평' : '<b>아크로 모드</b> — 스틱 = 회전 속도, 수평 자동 복귀 없음', 2500); }
@@ -5189,7 +5426,8 @@ const FPV = {
   /* ---------- 물리 ---------- */
   update(dt) {
     if (!this.on) return;
-    if (G.paused && !this.sim) { this.camUpdate(0); this.sound(0, 0); return; }   // 메뉴(Esc) 일시정지: 기체·시간·고스트 멈춤
+    if (G.paused && !this.sim) { if (!this.tour) this.camUpdate(0); this.sound(0, 0); return; }
+    if (this.tour && !this.sim) { this.tourTick(dt); this.sound(0, 0); return; }   // 메뉴(Esc) 일시정지: 기체·시간·고스트 멈춤
     const s = this.sim ? this.simStick : stick;
     // 스로틀: FPV 방식(기본) = 스틱 맨 아래 0% ~ 맨 위 100% 직선(호버는 약 30%) / 교육용 방식 = 가운데가 제자리
     const lin = cfg.fpvThr !== 'mid' && !this.sim;
@@ -5226,7 +5464,7 @@ const FPV = {
     const xp = v => v * (1 - R.e) + v * v * v * R.e, sp_ = xp(s.pit) * R.p, sr_ = xp(s.rol) * R.r, sy_ = xp(s.yaw) * R.y;   // 100% = 기본, 300%까지
     const tN = powered ? clamp(thrIn, 0, 1) : 0;
     this.rpm = lerp(this.rpm, powered ? .35 + tN * .65 : 0, 1 - Math.exp(-dt * (powered ? 6 : 1.5)));
-    if (this.armed) this.bat = Math.max(0, this.bat - dt * (.12 + tN * .55));
+    if (this.armed && !this.sim) this.bat = Math.max(0, this.bat - dt * (.12 + tN * .55) / (this.laps > 1 ? this.laps * .7 : 1));   // 여러 바퀴 연습은 배터리를 바퀴 수만큼 크게(연습용)
     this.prev.copy(this.pos);
     if (!this.crashed) {
       // 자세
@@ -5256,10 +5494,11 @@ const FPV = {
       if (this.landed) { if (a.y > .3) { this.landed = false; if (this.t0 < 0) { this.t0 = G.t; this.msg('출발!', 1200); } } else { v.set(0, 0, 0); a.set(0, 0, 0); } }
       v.addScaledVector(a, dt); this.pos.addScaledVector(v, dt);
       // 지면
-      if (this.pos.y <= .06) {   // 살짝 닿거나 내려앉는 것은 괜찮음 — 세게 떨어지거나 고속으로 긁거나 뒤집히면 파손
+      const gy0 = this.gy(this.pos.x, this.pos.z);
+      if (this.pos.y <= gy0 + .06) {   // 살짝 닿거나 내려앉는 것은 괜찮음 — 세게 떨어지거나 고속으로 긁거나 뒤집히면 파손
         const vy = -v.y, hs = Math.hypot(v.x, v.z);
         if (!this.landed && (vy > 7 || hs > 15 || upY < -.2)) this.crash(vy > 7 ? `지면 충돌 — 세게 떨어짐 (${vy.toFixed(1)} m/s)` : hs > 15 ? `지면 충돌 — 고속으로 긁힘 (${Math.round(hs * 3.6)} km/h)` : '지면 충돌 — 뒤집힘');
-        this.pos.y = .06;
+        this.pos.y = gy0 + .06;
         if (!this.crashed && !this.landed) {
           if (hs < 1.2 && vy < 3) { this.landed = true; v.set(0, 0, 0); }
           else { v.y = Math.max(0, vy * .2); v.x *= .9; v.z *= .9; if (vy > 1.5 && G.t - (this._tk || 0) > .25) { this._tk = G.t; this.bp(150, 0, .05); } }
@@ -5267,49 +5506,53 @@ const FPV = {
       }
       this.collide();
       this.gateCheck();
-      if (Math.abs(this.pos.x) > 70 || this.pos.z < -100 || this.pos.z > 70 || this.pos.y > 60) this.crash('비행 구역 이탈');
+      const bn = this.bnd; if (this.pos.x < bn.x0 || this.pos.x > bn.x1 || this.pos.z < bn.z0 || this.pos.z > bn.z1 || this.pos.y > gy0 + bn.y) this.crash('비행 구역 이탈');
       if (this.armed && this.bat <= 0 && !this.landed) this.msg('배터리 방전 — 전원 차단', 2000);
     } else {
       this.vel.y -= 9.81 * dt; this.pos.addScaledVector(this.vel, dt);
       if (this.spin && this.spin.lengthSq() > .01) { const w = this.spin.clone(), a2 = w.length() * dt; this.q.premultiply(new THREE.Quaternion().setFromAxisAngle(w.normalize(), a2)); }
-      if (this.pos.y < .08) { this.pos.y = .08; if (this.vel.y < -2) { this.vel.y *= -.3; this.vel.x *= .6; this.vel.z *= .6; } else { this.vel.y = 0; this.vel.x *= .9; this.vel.z *= .9; } this.spin?.multiplyScalar(.85);
+      const gyc = this.gy(this.pos.x, this.pos.z); if (this.pos.y < gyc + .08) { this.pos.y = gyc + .08; if (this.vel.y < -2) { this.vel.y *= -.3; this.vel.x *= .6; this.vel.z *= .6; } else { this.vel.y = 0; this.vel.x *= .9; this.vel.z *= .9; } this.spin?.multiplyScalar(.85);
         if (this.spin && this.spin.length() < 1.5) { const e = new THREE.Euler().setFromQuaternion(this.q, 'YXZ'); this.q.setFromEuler(new THREE.Euler(clamp(e.x, -.35, .35), e.y, Math.abs(e.z) > 1 ? Math.sign(e.z) * Math.PI / 2.2 : e.z, 'YXZ')); this.spin.set(0, 0, 0); } }
     }
     if (this.debris?.length) for (const f of this.debris) {   // 파편
-      if (f.o.position.y > .02 || f.v.lengthSq() > .01) { f.v.y -= 9.81 * dt; f.o.position.addScaledVector(f.v, dt); f.o.rotation.x += f.w.x * dt; f.o.rotation.y += f.w.y * dt; f.o.rotation.z += f.w.z * dt;
-        if (f.o.position.y < .015) { f.o.position.y = .015; f.v.y = Math.abs(f.v.y) > 1.5 ? -f.v.y * .3 : 0; f.v.x *= .6; f.v.z *= .6; f.w.multiplyScalar(.5); if (f.v.lengthSq() < .05) f.v.set(0, 0, 0); } } }
+      if (f.o.position.y > this.gy(f.o.position.x, f.o.position.z) + .02 || f.v.lengthSq() > .01) { f.v.y -= 9.81 * dt; f.o.position.addScaledVector(f.v, dt); f.o.rotation.x += f.w.x * dt; f.o.rotation.y += f.w.y * dt; f.o.rotation.z += f.w.z * dt;
+        const gyf = this.gy(f.o.position.x, f.o.position.z); if (f.o.position.y < gyf + .015) { f.o.position.y = gyf + .015; f.v.y = Math.abs(f.v.y) > 1.5 ? -f.v.y * .3 : 0; f.v.x *= .6; f.v.z *= .6; f.w.multiplyScalar(.5); if (f.v.lengthSq() < .05) f.v.set(0, 0, 0); } } }
     if (this.t0 >= 0 && !this.done && !this.crashed) this.t = G.t - this.t0;
     // 게이트 깜빡임
     this.flash = this.flash.filter(f => { f.t -= dt; if (f.t <= 0) { this.paint(f.i); return false; } return true; });
     const nx = this.gates[this.next]; if (nx && nx.state === 'next' && !this.flash.some(f => f.i === this.next)) nx.led.emissiveIntensity = 1.2 + .8 * Math.sin(G.t * 6);
     if (this.sim) return;
     this.rec(); this.ghostTick();
-    this.place(dt); this.camUpdate(dt); this.hud(); this.sound(this.rpm, tN);
+    this.place(dt); this.camUpdate(dt); this.hud(); this.sound(this.rpm, tN); if (G.t - (this._mt2 || 0) > .1) { this._mt2 = G.t; this.drawMini(); }
   },
   bestKey() { return 'fpvBest_' + this.cKey; },
-  local(o, p) { const dx = p.x - o.x, dz = p.z - o.z; return { x: dx * o.c - dz * o.s, y: p.y, z: dx * o.s + dz * o.c }; },
+  local(o, p) { const dx = p.x - o.x, dz = p.z - o.z; return { x: dx * o.c - dz * o.s, y: p.y - (o.by || 0), z: dx * o.s + dz * o.c }; },
   collide() {
     const r = .13 * this.ty.sc / 1.6;
+    const th = this.tgrid && this.treeHit(r); if (th) { if (this.vel.length() > 6) return this.crash('나무 충돌'); return this.soft(null, this.pos.x - th.x, 0, this.pos.z - th.z); }
     for (const o of this.obs) {
       if (Math.abs(this.pos.x - o.x) > (o.R || 6) || Math.abs(this.pos.z - o.z) > (o.R || 6)) continue;
       const L = this.local(o, this.pos);
       for (const [cx, cy, cz, hx, hy, hz] of o.boxes) {
         if (Math.abs(L.x - cx) < hx + r && Math.abs(L.y - cy) < hy + r && Math.abs(L.z - cz) < hz + r) {
           if (this.vel.length() > 6) return this.crash(o.why || '장애물 충돌');
-          this.pos.copy(this.prev); this.vel.multiplyScalar(-.3); this.tick(); return;
+          const px = hx + r - Math.abs(L.x - cx), py = hy + r - Math.abs(L.y - cy), pz = hz + r - Math.abs(L.z - cz), m = Math.min(px, py, pz);   // 가장 얕게 파고든 쪽으로 밀어냄
+          return this.soft(o, m === px ? Math.sign(L.x - cx) || 1 : 0, m === py ? Math.sign(L.y - cy) || 1 : 0, m === pz ? Math.sign(L.z - cz) || 1 : 0);
         }
       }
       for (const [cx, cy, cz, ri, ro, hz] of o.rings || []) {
         const d = Math.hypot(L.x - cx, L.y - cy);
         if (Math.abs(L.z - cz) < hz + r && d > ri - r && d < ro + r) {
           if (this.vel.length() > 6) return this.crash(o.why);
-          this.pos.copy(this.prev); this.vel.multiplyScalar(-.3); this.tick(); return;
+          const inw = d < (ri + ro) / 2 ? -1 : 1; return this.soft(o, (L.x - cx) * inw, (L.y - cy) * inw, 0);
         }
       }
     }
-    // 비행장 펜스(높이 1.9m)
-    const fx = [-34, 34], fz = [-68, 38];
-    if (this.pos.y < 1.9 && !this.landed && (fx.some(v => Math.abs(this.pos.x - v) < .2 && this.pos.z > fz[0] && this.pos.z < fz[1]) || fz.some(v => Math.abs(this.pos.z - v) < .2 && Math.abs(this.pos.x) < 34))) this.crash('펜스 충돌');
+  },
+  // 살짝 부딪힘: 이전 위치로 되돌리고 장애물 반대쪽으로 조금 밀어 속도의 파고드는 성분을 튕겨냄(같은 자리에 갇히지 않게)
+  soft(o, lx, ly, lz) {
+    const n = Math.hypot(lx, ly, lz) || 1, c = o ? o.c : 1, s = o ? o.s : 0, w = new V3((lx * c + lz * s) / n, ly / n, (-lx * s + lz * c) / n);
+    this.pos.copy(this.prev).addScaledVector(w, .08); const vn = this.vel.dot(w); if (vn < 0) this.vel.addScaledVector(w, -1.3 * vn); this.vel.multiplyScalar(.7); this.tick();
   },
   inOpen(gt, x, y) { return gt.shape === 'circle' ? Math.hypot(x - gt.ox, y - gt.oy) < gt.r : Math.abs(x - gt.ox) < gt.w / 2 && Math.abs(y - gt.oy) < gt.h / 2; },
   gateCheck() {
@@ -5323,7 +5566,9 @@ const FPV = {
       if (inside) {
         this.splits.push(this.t); this.next++; this.flashGate(i, 0x35e07a, .5); this.repaint();
         this.bp(880, 0, .07); this.bp(1320, .07, .08); this.bp(1760, .15, .12);
+        const n1 = this.n1 || this.gates.length; if (this.next % n1 === 0) this.lapT.push(this.t);
         if (this.next >= this.gates.length) this.finish();
+        else if (this.next % n1 === 0) { const lp = this.lapT.length, lt = this.t - (this.lapT[lp - 2] || 0); this.msg(`<b>${lp}바퀴 완료</b> · 랩 ${lt.toFixed(2)}초 — ${lp + 1}바퀴째`, 2200); this.bp(1760, .3, .15); }
         else { const nx = this.gates[this.next], turn = nx.sid === gt.sid && nx.both; this.msg(`<b>${gt.label} 통과</b> · ${this.t.toFixed(2)}초${this.gDiff(this.next - 1)}${turn ? ` → 돌아서 <b>${nx.sub}</b>` : ''}`, turn ? 2200 : 1200); }
         return;
       } else if (Math.abs(x - gt.ox) < 9 && y < gt.oy + 7) {
@@ -5334,7 +5579,7 @@ const FPV = {
   },
   tick() { if (this.sim || G.t - (this._tk || 0) < .25) return; this._tk = G.t; this.bp(240, 0, .05); this.msg('살짝 부딪힘 — 계속 비행', 900); },
   crash(why) {
-    if (this.crashed) return; this.crashed = true; this.armed = false; if (this.sim) return;
+    if (this.crashed) return; this.crashed = true; this.armed = false; this._why = why; if (this.sim) return;
     this.bp(200, 0, .4); this.bp(120, .2, .5); this.bp(90, .05, .25);
     // 프롭 1~2개와 파편이 튀어 나가고 기체는 굴러감
     const sp = this.vel.length(), d = this.model; this.debris = this.debris || [];
@@ -5364,11 +5609,11 @@ const FPV = {
     setTimeout(() => this.result(true, nb ? '최고 기록!' : ''), 900);
   },
   result(ok, note) {
-    const best = store.get(this.bestKey(), null), sp = this.splits.map((t, i) => `<tr><td>${this.gates[i].label}${i === this.gates.length - 1 ? ' (결승)' : ''}</td><td>${t.toFixed(2)}초</td><td>${i ? '+' + (t - this.splits[i - 1]).toFixed(2) : ''}</td></tr>`).join('');
-    $('fpvRes').innerHTML = `<h2>${ok ? '🏁 코스 완주' : '💥 충돌'}</h2><p class="fr-note">${ok ? (note ? '<b>' + note + '</b> · ' : '') : note + ' · '}${this.course.n} · ${this.co.n} ${this.ty.n} · ${this.mode === 'angle' ? '앵글 모드' : '아크로 모드'}</p>
+    const best = store.get(this.bestKey(), null), sp = this.laps > 1 ? this.lapT.map((t, i) => `<tr><td>${i + 1}바퀴</td><td>${t.toFixed(2)}초</td><td>랩 ${(t - (this.lapT[i - 1] || 0)).toFixed(2)}</td></tr>`).join('') + (this.done ? '' : `<tr><td colspan=3>${this.lapT.length + 1}바퀴째 ${(this.next % this.n1)}/${this.n1} 통과 지점에서 멈춤</td></tr>`) : this.splits.map((t, i) => `<tr><td>${this.gates[i].label}${i === this.gates.length - 1 ? ' (결승)' : ''}</td><td>${t.toFixed(2)}초</td><td>${i ? '+' + (t - this.splits[i - 1]).toFixed(2) : ''}</td></tr>`).join('');
+    $('fpvRes').innerHTML = `<h2>${ok ? '🏁 코스 완주' : '💥 충돌'}</h2><p class="fr-note">${ok ? (note ? '<b>' + note + '</b> · ' : '') : note + ' · '}${this.course.n}${this.laps > 1 ? ` · ${this.laps}바퀴` : ''} · ${this.co.n} ${this.ty.n} · ${this.mode === 'angle' ? '앵글 모드' : '아크로 모드'}</p>
       <div class="fr-big">${ok ? this.t.toFixed(2) + '<small>초</small>' : (this.next) + '<small> / ' + this.gates.length + ' 통과</small>'}</div>
       <div class="fr-row"><span>빗나감 <b>${this.miss}</b>회</span><span>최고 기록 <b>${best ? best.t.toFixed(2) + '초' : '—'}</b></span></div>
-      ${sp ? `<table class="fr-tab"><tr><th>통과 지점</th><th>통과 시각</th><th>구간</th></tr>${sp}</table>` : ''}
+      ${sp ? `<table class="fr-tab"><tr><th>${this.laps > 1 ? "바퀴" : "통과 지점"}</th><th>통과 시각</th><th>${this.laps > 1 ? "랩 시간" : "구간"}</th></tr>${sp}</table>` : ''}
       ${ok && this.gh ? `<p class="fr-note">고스트(${this.gh.name}) ${this.gh.t.toFixed(2)}초 대비 <b>${(this.t - this.gh.t >= 0 ? '+' : '') + (this.t - this.gh.t).toFixed(2)}초</b></p>` : ''}<div class="fr-btns"><button class="pri" id="fpvAgain">다시 비행 (R)</button>${ok ? '<button id="fpvInst">교관 기록으로 저장</button>' : ''}<button id="fpvBack">설정 화면으로</button></div>`;
     $('fpvRes').classList.remove('hidden');
     $('fpvAgain').onclick = () => this.reset();
@@ -5411,14 +5656,15 @@ const FPV = {
   // 기준 속도 고스트: 같은 물리로 자동 조종을 화면 없이 돌려 궤적을 만든다
   makeGhost(k) {
     const keep = ['pos', 'vel', 'prev', 'q'].map(n => [n, this[n].clone()]), keepV = ['ang', 'armed', 'landed', 'crashed', 'done', 'next', 't0', 't', 'splits', 'miss', 'bat', 'rpm', 'track', '_lr', 'mode', 'cscT', 'cscLock'].map(n => [n, this[n]]), gt0 = G.t;
-    this.sim = true; this.simStick = { thr: 0, yaw: 0, pit: 0, rol: 0 }; this.mode = 'angle'; const ty0 = this.ty; this.ty = this.TYPES.std5;
-    this.pos.set(this.START[0], .06, this.START[1]); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.ang = { p: 0, r: 0, y: 0 }; this.q.identity();
+    this.sim = true; this.simStick = { thr: 0, yaw: 0, pit: 0, rol: 0 }; this._ap = null; this.mode = 'angle'; const ty0 = this.ty; this.ty = this.TYPES.std5;
+    this.pos.set(this.S[0], this.gy(this.S[0], this.S[1]) + .06, this.S[1]); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.ang = { p: 0, r: 0, y: 0 }; this.q.identity(); this.lapT = [];
     this.armed = true; this.landed = true; this.crashed = false; this.done = false; this.next = 0; this.t0 = -1; this.t = 0; this.splits = []; this.miss = 0; this.bat = 100; this.track = []; this._lr = -1;
     const vmax = this.GL[k].v, dt = 1 / 60, rec = [];
-    for (let n = 0; n < 60 * 300 && !this.done && !this.crashed; n++) {
+    for (let n = 0; n < 60 * 1500 && !this.done && !this.crashed; n++) {
       this.autoStep(vmax); G.t += dt; this.update(dt);
       if (this.t0 >= 0 && this.t - this._lr >= 1 / 15) { this._lr = this.t; const p = this.pos, q = this.q; rec.push([+this.t.toFixed(3), +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +q.x.toFixed(3), +q.y.toFixed(3), +q.z.toFixed(3), +q.w.toFixed(3)]); }
     }
+    this._dbgNext = this.next; this._dbgWhy = this.crashed ? this._why + ' @' + this.pos.toArray().map(v => v.toFixed(1)).join(',') : 'timeout'; this._dbgCrash = null;
     const out = this.done ? { name: this.GL[k].n, t: +this.t.toFixed(2), splits: this.splits.map(v => +v.toFixed(2)), mode: 'angle', track: rec } : null;
     this.sim = false; this.ty = ty0; G.t = gt0; keep.forEach(([n, v]) => this[n].copy(v)); keepV.forEach(([n, v]) => this[n] = v);
     return out;
@@ -5427,16 +5673,19 @@ const FPV = {
     const s = this.simStick, F = this, cl = (v, a) => Math.max(-a, Math.min(a, v));
     const fwd = -Math.sin(F.ang.y) * F.vel.x - Math.cos(F.ang.y) * F.vel.z, lat = Math.cos(F.ang.y) * F.vel.x - Math.sin(F.ang.y) * F.vel.z;
     const steer = (tx, tz, ty, vT, eR) => { const dx = tx - F.pos.x, dz = tz - F.pos.z, dy = Math.atan2(Math.sin(Math.atan2(-dx, -dz) - F.ang.y), Math.cos(Math.atan2(-dx, -dz) - F.ang.y));
-      s.yaw = cl(-dy * 2.5, 1); s.pit = cl((vT * Math.max(0, Math.cos(dy)) ** 2 - fwd) * .3, .8); s.rol = cl(-lat * .35 - eR * .5, .6); s.thr = cl((ty - F.pos.y) * .9 - F.vel.y * .5, 1); return Math.hypot(dx, dz); };
+      s.yaw = cl(-dy * 2.5, 1); s.pit = cl((vT * Math.max(0, Math.cos(dy)) ** 2 - fwd) * .3, .8); s.rol = cl(-lat * .35 - eR * .5, .6); const gA = F.gy(F.pos.x + F.vel.x * .9, F.pos.z + F.vel.z * .9); ty = Math.max(ty, gA + 1.0); s.thr = cl(cl(ty - F.pos.y, 2.5) * .9 - F.vel.y * .6, 1); return Math.hypot(dx, dz); };
     const g0 = F.gates[F.next - 1];
-    if (g0 && g0.pz > .2) { const L0 = F.local(g0, F.pos); if (L0.z > -g0.pz - 1.2) { const tz0 = -g0.pz - 3; steer(g0.x + g0.ox * g0.c + tz0 * g0.s, g0.z - g0.ox * g0.s + tz0 * g0.c, g0.oy, Math.min(3, vmax), (L0.x - g0.ox) * (g0.c * Math.cos(F.ang.y) + g0.s * Math.sin(F.ang.y)) * .6); return; } }
+    if (g0 && g0.pz > .2) { const L0 = F.local(g0, F.pos); if (L0.z > -g0.pz - 1.2) { const tz0 = -g0.pz - 3; steer(g0.x + g0.ox * g0.c + tz0 * g0.s, g0.z - g0.ox * g0.s + tz0 * g0.c, g0.oy + (g0.by || 0), Math.min(3, vmax), (L0.x - g0.ox) * (g0.c * Math.cos(F.ang.y) + g0.s * Math.sin(F.ang.y)) * .6); return; } }
     const g = F.gates[F.next]; if (!g) return;
+    if (!F._ap || F._ap.n !== F.next) F._ap = { n: F.next, t: F.t, r: 0 };
+    if (F.t - F._ap.t > 25 && !F._ap.r) F._ap.r = F.t;   // 막힘: 통과 지점 앞 14m로 물러났다가 다시 시도
+    if (F._ap.r) { if (F.t - F._ap.r > 5) { F._ap.t = F.t; F._ap.r = 0; } else { const L0 = F.local(g, F.pos), sd = g.both && L0.z - g.pz < 0 ? -1 : 1, d = g.pz + sd * 14; steer(g.x + g.ox * g.c + d * g.s, g.z - g.ox * g.s + d * g.c, g.oy + (g.by || 0) + .5, 3, 0); return; } }
     const L = F.local(g, F.pos); L.z -= g.pz; const dir = g.both && L.z < 0 ? -1 : 1, sz = dir * L.z;
     const lz = sz > 2.5 && Math.abs(L.x - g.ox) + Math.abs(L.y - g.oy) > .25 ? 3 + vmax * .25 : -4.5, tl = g.pz + dir * lz;
     const tx = g.x + g.ox * g.c + tl * g.s, tz = g.z - g.ox * g.s + tl * g.c, dist = Math.hypot(tx - F.pos.x, tz - F.pos.z);
     const tight = g.shape === 'circle' || g.w < 2 || g.h < 1.2 || g.pz > .2;
-    const vT = Math.min(tight ? Math.min(vmax, 2.5 + vmax * .35) : vmax, .8 + dist * .6) * (Math.abs(F.pos.y - g.oy) < .4 ? 1 : .3);
-    steer(tx, tz, g.oy, vT, (L.x - g.ox) * (g.c * Math.cos(F.ang.y) + g.s * Math.sin(F.ang.y)) * (sz < 6 ? 1 : 0));
+    const gyy = g.oy + (g.by || 0), vT = Math.min(tight ? Math.min(vmax, 2.5 + vmax * .35) : vmax, .8 + dist * .6) * (Math.abs(F.pos.y - gyy) < .4 || sz > 14 ? 1 : .3);
+    steer(tx, tz, gyy, vT, (L.x - g.ox) * (g.c * Math.cos(F.ang.y) + g.s * Math.sin(F.ang.y)) * (sz < 6 ? 1 : 0));
   },
 
 
@@ -5460,6 +5709,64 @@ const FPV = {
     $('fpvNeedle').setAttribute('transform', `rotate(${d.toFixed(1)} 100 100)`);
     $('fpvGSpd').textContent = kmh.toFixed(0); $('fpvGTime').textContent = this.t.toFixed(2) + '초';
   },
+  /* ---------- 코스 소개(고스트 시범 비행) · 경로선 · 미니맵 ---------- */
+  routeLine(tr) {
+    if (this.route) { this.grp.remove(this.route); this.route.traverse(o => o.geometry?.dispose()); }
+    const g = this.route = new THREE.Group(), pts = tr.map(p => new V3(p[1], p[2], p[3]));
+    const curve = new THREE.CatmullRomCurve3(pts), tube = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(1600, pts.length * 2), .12, 5, false), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .75, toneMapped: false }));
+    g.add(tube); const am = new THREE.MeshBasicMaterial({ color: 0xffd060, toneMapped: false });
+    for (let d = 8, L = curve.getLength(); d < L; d += 12) { const u = d / L, p = curve.getPointAt(u), t = curve.getTangentAt(u), a = new THREE.Mesh(new THREE.ConeGeometry(.22, .6, 8), am); a.position.copy(p); a.quaternion.setFromUnitVectors(new V3(0, 1, 0), t); g.add(a); }
+    g.visible = false; this.grp.add(g);
+  },
+  tourStart() {
+    if (this.sim) return; const n = this.n1, keep = this.gates; this.gates = keep.slice(0, n);
+    this._tg = this._tg || {}; const tr = this._tg[this.courseKey] || (this._tg[this.courseKey] = this.makeGhost('mid')); this.gates = keep;
+    if (!tr) { this.msg('코스 소개 비행을 만들지 못했습니다', 2500); return; }
+    this.routeLine(tr.track); this.route.visible = true;
+    this.tour = { tr, t: -4, sp: 1.5, k: -1 }; $('fpvTour').classList.remove('hidden'); this.armed = false;
+    this.bp(660); this.bp(880, .12);
+  },
+  tourEnd() {
+    if (!this.tour) return; this.tour = null; $('fpvTour').classList.add('hidden'); if (this.gm) this.gm.visible = false;
+    if (this.route) this.route.visible = !!cfg.fpvRoute; this._cp = null; this.reset();
+  },
+  tourTick(dt) {
+    const T = this.tour, tr = T.tr.track, n = this.n1; T.t += dt * (T.t < 0 ? 1 : T.sp);
+    if (T.t < 0) {   // 1) 코스 전체를 위에서
+      const bb = this.bb, cx = (bb.x0 + bb.x1) / 2, cz = (bb.z0 + bb.z1) / 2, sp = Math.max(bb.x1 - bb.x0, bb.z1 - bb.z0), a = (T.t + 4) / 4 * .5;
+      camera.position.set(cx + Math.sin(a) * sp * .25, sp * .85 + 20, bb.z1 + sp * .45 - a * 20); camera.up.set(0, 1, 0); camera.lookAt(cx, 0, cz); camera.fov = 60; camera.updateProjectionMatrix();
+      $('fpvTourT').innerHTML = `<b>코스 소개 — ${this.course.n}</b><br>주황 선을 따라 <b>통과 지점 ${n}개</b>를 순서대로 지나 출발점으로 돌아오면 한 바퀴 (약 ${Math.round(this.len)} m)${this.laps > 1 ? ` · 이번 비행은 <b>${this.laps}바퀴</b>` : ''}`;
+      if (this.next !== 0) { this.next = 0; this.repaint(); } this.hud(); this.drawMini(); return;
+    }
+    const tt = Math.min(T.t, T.tr.t); let i = 0, j = tr.length - 1;
+    if (tt <= tr[0][0]) j = 0; else if (tt >= tr[j][0]) i = j; else { while (j - i > 1) { const m = (i + j) >> 1; if (tr[m][0] <= tt) i = m; else j = m; } }
+    const A = tr[i], B = tr[j], u = B[0] > A[0] ? (tt - A[0]) / (B[0] - A[0]) : 0;
+    if (!this.gm) { this.gh = this.gh || null; const g0 = this.gh; this.gh = { track: [[0, 0, 0, 0, 0, 0, 0, 1]], t: 1 }; this.ghostTick(); this.gh = g0; }
+    const p = new V3(A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u, A[3] + (B[3] - A[3]) * u), q = new THREE.Quaternion(A[4], A[5], A[6], A[7]).slerp(new THREE.Quaternion(B[4], B[5], B[6], B[7]), u);
+    this.gm.visible = true; this.gm.position.copy(p); this.gm.quaternion.copy(q); this.gm.userData.props.forEach(pp => pp.material.opacity = .25); this.gm.userData.blades.forEach(b => b.visible = false);
+    // 2) 고스트 뒤를 따라가며
+    const C = tr[Math.min(tr.length - 1, j + 6)], dir = new V3(C[1] - p.x, 0, C[3] - p.z); if (dir.lengthSq() < .01) dir.set(0, 0, -1); dir.normalize();
+    const want = p.clone().addScaledVector(dir, -7).add(new V3(0, 3.2, 0)); want.y = Math.max(want.y, this.gy(want.x, want.z) + 1.5);
+    if (!this._cp) this._cp = want.clone(); this._cp.lerp(want, 1 - Math.exp(-dt * 3)); camera.position.copy(this._cp); camera.up.set(0, 1, 0); camera.lookAt(p.clone().addScaledVector(dir, 4)); camera.fov = 70; camera.updateProjectionMatrix();
+    const k = Math.min(n - 1, T.tr.splits.filter(s => s <= tt).length);
+    if (k !== T.k) { T.k = k; this.next = k; this.repaint(); if (k > 0) this.bp(1320, 0, .06); }
+    const gt = this.gates[k], nx = this.gates[k + 1], turn = nx && nx.sid === gt.sid && nx.both;
+    $('fpvTourT').innerHTML = `<b>코스 소개</b> · 고스트 시범 비행 ×${T.sp} &nbsp; <b>${k + 1} / ${n}</b><br>다음 → <b>${(gt.label || '').replace(/^\d+바퀴 /, '')}</b>${turn ? ` <span style="color:#ffd060">(통과 후 돌아서 ${nx.sub})</span>` : ''}${gt.both && k && this.gates[k - 1].sid === gt.sid ? ' <span style="color:#ffd060">(반대 방향으로 통과)</span>' : ''}`;
+    this.hud(); this.drawMini(); if (this.gm) this._mini = [this.gm.position.x, this.gm.position.z];
+    if (T.t > T.tr.t + 1.2) this.tourEnd();
+  },
+  drawMini() {
+    const cv = $('fpvMini'); if (!cv) return; const x = cv.getContext('2d'), W = cv.width, H = cv.height, bb = this.bb, sp = Math.max(bb.x1 - bb.x0, bb.z1 - bb.z0) + 30, sc = (W - 16) / sp, cx = (bb.x0 + bb.x1) / 2, cz = (bb.z0 + bb.z1) / 2;
+    const f = (px, pz) => [W / 2 + (px - cx) * sc, H / 2 + (pz - cz) * sc];
+    x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(10,16,22,.55)'; x.beginPath(); x.roundRect(0, 0, W, H, 10); x.fill();
+    x.strokeStyle = 'rgba(255,176,32,.55)'; x.lineWidth = 2; x.setLineDash([4, 3]); x.beginPath(); this.loop.forEach((p, i) => { const [a, b] = f(p[0], p[1]); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke(); x.setLineDash([]);
+    const n = this.n1; for (let i = 0; i < n; i++) { const L = Math.min(Math.floor(this.next / n), this.laps - 1), gi = L * n + i, g = this.gates[gi]; if (!g) continue; const [a, b] = f(g.wp.x, g.wp.z);
+      x.fillStyle = gi < this.next || this.done ? '#35e07a' : gi === this.next ? '#ff8a1f' : '#cfd6dc'; x.beginPath(); x.arc(a, b, gi === this.next ? 4.5 : 3, 0, 7); x.fill(); }
+    const [sx, sz] = f(this.S[0], this.S[1]); x.fillStyle = '#e8c21a'; x.fillRect(sx - 3, sz - 3, 6, 6);
+    if (this.gm?.visible) { const [a, b] = f(this.gm.position.x, this.gm.position.z); x.fillStyle = '#7fd8ff'; x.beginPath(); x.arc(a, b, 3.5, 0, 7); x.fill(); }
+    if (!this.tour) { const [a, b] = f(this.pos.x, this.pos.z); x.save(); x.translate(a, b); x.rotate(-this.ang.y); x.fillStyle = this.co.css; x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(0, -7); x.lineTo(5, 5); x.lineTo(-5, 5); x.closePath(); x.fill(); x.stroke(); x.restore(); }
+    x.fillStyle = 'rgba(255,255,255,.8)'; x.font = '700 11px "Noto Sans KR",sans-serif'; x.fillText(this.laps > 1 ? `${Math.min(this.laps, Math.floor(this.next / n) + 1)} / ${this.laps}바퀴` : '코스 지도', 8, 15);
+  },
   boardBuild() {
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 420; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0x3b4146, roughness: .6, metalness: .6 });
@@ -5467,7 +5774,7 @@ const FPV = {
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); scr.position.set(0, y0 + H / 2, .16); g.add(scr);
     const box = new THREE.Mesh(new THREE.BoxGeometry(W + .6, H + .6, .3), steel); box.position.set(0, y0 + H / 2, 0); box.castShadow = true; g.add(box);
     for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(.4, y0, .4), steel); leg.position.set(sx * W * .32, y0 / 2, 0); leg.castShadow = true; g.add(leg); }
-    g.position.set(0, 0, -73); this.grp.add(g);
+    { const bx = (this.bb.x0 + this.bb.x1) / 2, bz = this.bb.z0 - 30; g.position.set(bx, this.gy(bx, bz), bz); } this.grp.add(g);
     this.bd = { cv, tex, k: '' };
   },
   board() {
@@ -5524,12 +5831,12 @@ const FPV = {
   camUpdate(dt) {
     if (this.cam === 'fpv') {
       const tilt = rad(cfg.fpvTilt ?? 0);
-      camera.position.copy(this.pos).add(new V3(0, .06, -.08).applyQuaternion(this.q)); if (camera.position.y < .32) camera.position.y = .32;
+      camera.position.copy(this.pos).add(new V3(0, .06, -.08).applyQuaternion(this.q)); { const gc = this.gy(camera.position.x, camera.position.z) + .32; if (camera.position.y < gc) camera.position.y = gc; }
       camera.quaternion.copy(this.q).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), tilt));
       camera.fov = cfg.fpvFov || 100;
     } else {
       const fw = new V3(-Math.sin(this.ang.y), 0, -Math.cos(this.ang.y)), want = this.pos.clone().addScaledVector(fw, -3.2).add(new V3(0, 1.3, 0));
-      if (!this._cp) this._cp = want.clone(); this._cp.lerp(want, 1 - Math.exp(-dt * 5)); if (this._cp.y < .3) this._cp.y = .3;
+      if (!this._cp) this._cp = want.clone(); this._cp.lerp(want, 1 - Math.exp(-dt * 5)); { const gc = this.gy(this._cp.x, this._cp.z) + .3; if (this._cp.y < gc) this._cp.y = gc; }
       camera.position.copy(this._cp); camera.up.set(0, 1, 0); camera.lookAt(this.pos.clone().addScaledVector(fw, 2).add(new V3(0, .3, 0)));
       camera.fov = 70;
     }
@@ -5556,14 +5863,20 @@ const FPV = {
 #fpvRes .fr-row{display:flex;gap:22px;margin-bottom:10px;color:#c5d0d8} #fpvRes .fr-tab{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px}
 #fpvRes .fr-tab td,#fpvRes .fr-tab th{padding:3px 6px;border-bottom:1px solid #26313a;text-align:left} #fpvRes .fr-btns{display:flex;gap:10px}
 #fpvRes button{font:700 15px "Noto Sans KR",sans-serif;padding:10px 16px;border-radius:10px;border:1px solid #3a4652;background:#1e2a33;color:#e8eef2;cursor:pointer}
-#fpvRes button.pri{background:#ff8a1f;border-color:#ff8a1f;color:#1a1208}`;
+#fpvRes button.pri{background:#ff8a1f;border-color:#ff8a1f;color:#1a1208}
+#fpvMini{position:absolute;left:18px;bottom:58px;width:min(22vh,180px);height:min(22vh,180px)}
+#fpvTour{position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);z-index:25;background:rgba(10,16,22,.78);border:1px solid #ff8a1f;border-radius:14px;padding:12px 18px;color:#fff;font:600 17px/1.5 "Noto Sans KR",sans-serif;text-align:center;max-width:80vw}
+#fpvTour button{margin-top:8px;font:700 14px "Noto Sans KR",sans-serif;padding:7px 16px;border-radius:9px;border:1px solid #ff8a1f;background:#ff8a1f;color:#1a1208;cursor:pointer}`;
     document.head.appendChild(st);
     const h = document.createElement('div'); h.id = 'fpvHud'; h.className = 'hidden';
     h.innerHTML = `<div class="tl" id="fpvTL"></div><div class="tr" id="fpvTR"></div><div class="tc"><div class="gt" id="fpvGate"></div><div class="tm" id="fpvTime">0.00</div></div>
       <div class="hz" id="fpvHz"></div><div class="bc" id="fpvBC"></div><svg id="fpvGauge" viewBox="0 0 200 200"></svg><div class="msg" id="fpvMsg"></div>
-      <div class="bl">스로틀 W/S · 요 A/D · 피치 ↑↓ · 롤 ←→ · 시동 Space(또는 CSC) · 앵글/아크로 G · 시점 K · 카메라 각도 [ ] · 다시 R · 메뉴 Esc</div>`;
+      <canvas id="fpvMini" width="180" height="180"></canvas>
+      <div class="bl">스로틀 W/S · 요 A/D · 피치 ↑↓ · 롤 ←→ · 시동 Space(또는 CSC) · 앵글/아크로 G · 시점 K · 카메라 각도 [ ] · 코스 소개 I · 경로선 L · 다시 R · 메뉴 Esc</div>`;
     document.body.appendChild(h);
     const r = document.createElement('div'); r.id = 'fpvRes'; r.className = 'hidden'; document.body.appendChild(r);
+    const tu = document.createElement('div'); tu.id = 'fpvTour'; tu.className = 'hidden'; tu.innerHTML = '<div id="fpvTourT"></div><button id="fpvTourSkip">건너뛰기 (Space)</button>'; document.body.appendChild(tu);
+    $('fpvTourSkip').onclick = e => { e.stopPropagation(); this.tourEnd(); };
     const a = document.createElement('div'); a.id = 'fpvArrow'; a.className = 'hidden'; document.body.appendChild(a);
     const ad = document.createElement('div'); ad.id = 'fpvArrowD'; document.body.appendChild(ad);
   },
@@ -6223,7 +6536,7 @@ buildCourse(); setWind(); buildBackground(cfg.bg);
 drone = makeDrone(AIRCRAFT[cfg.ac]); scene.add(drone.g); battery = makeBattery(drone.ac); resetFlight(); placeDrone();
 wiz.go(0);
 frame();
-window.SKY = { CORR, FPV, SAR, applyDefects, SPRAY, MELT, MARK, setMark, startPreflight, fieldTruth, heardField, skipPreflight, showRules, windCompass, fenceCollide, FLOW, renderFlow, flowCall, flowStop, flowBase, flowCheckDone, cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
+window.SKY = { CORR, FPV, SAR, cfg, G, applyDefects, SPRAY, MELT, MARK, setMark, startPreflight, fieldTruth, heardField, skipPreflight, showRules, windCompass, fenceCollide, FLOW, renderFlow, flowCall, flowStop, flowBase, flowCheckDone, cam: () => camera, drone: () => drone, tx: () => tx, txPowerOn, doCheck, CC, ccConnect, ccBtn, chkDone, autoCheck: k => { const N = chkNeed(k); for (let i = 0; i < N; i++) { (G.pre.chk[k] ??= new Set()).add(i); } }, scene, battery: () => battery, setTrack, batAnim: () => batAnim, openCoach, analyze, saveRun, G, F, EX, REC, cfg, STEPS, PTS, stick, keys, startSession, beginFlight, openDebrief, markPart, toggleArm, toggleMode, onHeard, wiz, DB, IDEAL, buildIdeal, idealAt, segPoseAt, playSeg, EM, EMG, physicsStep: updatePhysics, applyAtmos, setFlightCam, setTasselKind, pickAt, selectPart, openReplay, setDbView, RPL, startPostflight, fieldStage, gpsConfirmed,
   // 테스트용: 배터리 장착(애니메이션 생략) / 조종기 ON 까지 건너뛰고 기체점검으로
   startSegPractice, PRAC, segStartPose,
   skipMount: () => { if (G.phase === 'battery') { batAnim = null; batteryMounted(); } },
