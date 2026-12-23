@@ -490,7 +490,7 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
         <div id="fpvCalRes" class="num" style="margin-top:8px;font-size:13px;line-height:1.6"></div>
       </div>
       <div id="swBox" class="hidden"><b>자세모드(ATTI) 전환 스위치</b> <span id="swState" class="num">미지정 — 키보드 G 키로 전환</span><br><button id="btnSw" style="margin-top:6px">스위치 지정하기</button> <button id="btnSwClr" style="margin-top:6px">지정 해제</button></div>
-      <div id="armSwBox" class="hidden" style="margin-top:10px"><b>FPV 시동(ARM) 스위치</b> <span id="armSwState" class="num">미지정 — CSC(두 스틱 아래 가운데) 또는 Space</span><br><button id="btnArmSw" style="margin-top:6px">시동 스위치 지정하기</button> <button id="btnArmSwClr" style="margin-top:6px">지정 해제</button></div>
+      <div id="armSwBox" class="hidden" style="margin-top:10px"><b>FPV 시동(ARM) 스위치</b> <span id="armSwState" class="num">미지정 — CSC(두 스틱 아래 가운데) 또는 Space</span><br><button id="btnArmSw" style="margin-top:6px">시동 스위치 지정하기</button> <button id="btnArmSwClr" style="margin-top:6px">지정 해제</button><div id="armSwMsg" style="margin-top:6px;font-size:14px;line-height:1.5"></div></div>
       <div id="axMap" class="hidden"><div class="axh">축 직접 지정 <span>스틱을 움직여 막대가 따라 움직이는지, 방향(+/−)이 맞는지 확인하세요. 반대면 '반전'.</span></div><div id="axRows"></div><div id="axRaw" class="num"></div><button id="axCenter" style="margin-top:6px">손 뗀 상태로 중립 다시 잡기</button> <button id="axSlack" style="margin-top:6px">스틱 유격 측정 (4초)</button> <button id="axFpvThr" style="margin-top:6px">FPV 조종기 맞추기 (위로 이동)</button> <button id="axReset" style="margin-top:6px">기본 배치로 되돌리기</button><div id="fpvThrState" class="num" style="margin-top:4px"></div></div>
       <div id="stickPv"><canvas id="stL" width="120" height="120"></canvas><canvas id="stR" width="120" height="120"></canvas></div>
       <p class="d" style="margin-top:10px">키보드 조작(모드 2): 스로틀 <b>W/S</b> · 러더 <b>A/D</b> · 엘리베이터 <b>↑/↓</b> · 에일러론 <b>←/→</b>. 키보드로 비행할 때는 <b>Tab</b>으로 비행 ↔ 걷기를 전환합니다.</p>
@@ -4826,17 +4826,36 @@ $('btnSwClr').onclick = () => { if (cal?.modeSw) { delete cal.modeSw; store.set(
 const ASW = { step: -1 };
 function armPos(p) { const m = cal && p && cal.id === p.id ? cal.armSw : null; if (!m) return null;
   const v = m.t === 'ax' ? p.axes[m.i] : p.buttons[m.i]?.value; if (v == null) return null; return Math.abs(v - m.on) < Math.abs(v - m.off) ? 'on' : 'off'; }
-$('btnArmSw').onclick = () => { const pp = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean)[0] : null; if (!pp) return;
-  if (ASW.step < 0) { ASW.step = 0; $('btnArmSw').textContent = '확인'; $('calMsg').innerHTML = '시동으로 쓸 토글 스위치를 <b>끔(DISARM) 위치</b>에 두고 <b>[확인]</b>을 누르세요.'; return; }
-  if (ASW.step === 0) { ASW.off = padSnap(pp); ASW.step = 1; $('calMsg').innerHTML = '이제 그 스위치를 <b>켬(ARM) 위치</b>로 올리고 <b>[확인]</b>을 누르세요.'; return; }
-  const a = padSnap(pp), used = new Set(AX_CH.map(([k]) => padMap(pp)[k].i)), ms = cal?.id === pp.id ? cal.modeSw : null; let best = null;
-  a.ax.forEach((v, i) => { const d = Math.abs(v - ASW.off.ax[i]); if (!used.has(i) && !(ms && ms.t === 'ax' && ms.i === i) && d > .3 && (!best || d > best.d)) best = { t: 'ax', i, off: ASW.off.ax[i], on: v, d }; });
-  a.bt.forEach((v, i) => { const d = Math.abs(v - ASW.off.bt[i]); if (!(ms && ms.t === 'btn' && ms.i === i) && d > .3 && (!best || d > best.d)) best = { t: 'btn', i, off: ASW.off.bt[i], on: v, d }; });
-  ASW.step = -1; $('btnArmSw').textContent = '시동 스위치 다시 지정';
-  if (!best) { $('calMsg').innerHTML = '스위치 변화가 감지되지 않았습니다. 스틱이 아닌 <b>토글 스위치</b>를 바꿨는지 확인하고 다시 해 주세요.'; return; }
-  delete best.d; const mm = JSON.parse(JSON.stringify(padMap(pp))); delete mm.def; cal = { ...mm, id: pp.id, modeSw: ms || undefined, armSw: best }; store.set('cal', cal); axBuilt = '';
-  $('calMsg').innerHTML = `✓ FPV 시동 스위치 지정 완료 — ${best.t === 'ax' ? '축 ' + best.i : '버튼 ' + best.i}. 스로틀을 내린 상태에서 켜면 시동, 끄면 즉시 정지합니다.`; };
-$('btnArmSwClr').onclick = () => { if (cal?.armSw) { delete cal.armSw; store.set('cal', cal); } $('btnArmSw').textContent = '시동 스위치 지정하기'; ASW.step = -1; $('calMsg').innerHTML = '시동 스위치 지정을 해제했습니다. CSC 또는 Space로 시동합니다.'; };
+$('btnArmSw').onclick = () => { const pp = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean)[0] : null;
+  const say = h => { $('armSwMsg').innerHTML = h; };
+  if (!pp) { say('조종기가 감지되지 않습니다. USB를 연결하고 스틱을 한 번 움직인 뒤 다시 누르세요.'); return; }
+  if (ASW.step < 0) { ASW.step = 0; clearInterval(ASW.iv); $('btnArmSw').textContent = '확인 (끔 위치)'; say('① 시동으로 쓸 토글 스위치를 <b>끔(DISARM) 위치</b>에 두고 <b>[확인]</b>을 누르세요.'); return; }
+  if (ASW.step !== 0) return;
+  // ② 끔 위치를 기억한 뒤, 스위치를 올리면 버튼 없이 자동으로 잡음(가장 크게 바뀐 축·버튼). 스틱 축은 제외
+  ASW.off = padSnap(pp); ASW.step = 1; ASW.t0 = performance.now(); ASW.seen = null; $('btnArmSw').textContent = '감지 중…';
+  say('② 이제 그 스위치를 <b>켬(ARM) 위치로 올리세요</b> — 움직이면 저절로 잡힙니다.');
+  ASW.iv = setInterval(() => {
+    const q = [...navigator.getGamepads()].filter(Boolean)[0]; if (!q) return;
+    const a = padSnap(q), used = new Set(AX_CH.map(([k]) => padMap(q)[k].i)); let best = null;
+    a.ax.forEach((v, i) => { const d = Math.abs(v - (ASW.off.ax[i] ?? v)); if (!used.has(i) && d > .3 && (!best || d > best.d)) best = { t: 'ax', i, off: ASW.off.ax[i], on: v, d }; });
+    a.bt.forEach((v, i) => { const d = Math.abs(v - (ASW.off.bt[i] ?? v)); if (d > .3 && (!best || d > best.d)) best = { t: 'btn', i, off: ASW.off.bt[i], on: v, d }; });
+    const stickMoved = [...used].some(i => Math.abs((a.ax[i] ?? 0) - (ASW.off.ax[i] ?? 0)) > .3);
+    const el = performance.now() - ASW.t0;
+    if (!best) {
+      if (el > 20000) { clearInterval(ASW.iv); ASW.step = -1; $('btnArmSw').textContent = '시동 스위치 지정하기';
+        say(`스위치 변화가 감지되지 않았습니다.${stickMoved ? ' <b>스틱 축</b>만 움직였습니다 — 스틱이 아닌 토글 스위치를 바꿔 주세요.' : ''}<br>조종기에서 그 스위치가 USB 조이스틱 채널로 나가도록 설정돼 있는지 확인해 주세요(EdgeTX: 모델 설정 → USB Joystick 또는 믹서에 스위치 채널 추가). 아래 '원래 축 값'에서 스위치를 바꿀 때 숫자가 변하는 축이 있어야 합니다.`); }
+      else say(`② 스위치를 <b>켬(ARM) 위치로 올리세요</b> — 감지 중 ${Math.ceil((20000 - el) / 1000)}초${stickMoved ? ' · <span style="color:#ff8080">스틱 축이 움직였습니다(스틱은 제외됨)</span>' : ''}`);
+      ASW.seen = null; return;
+    }
+    if (!ASW.seen || ASW.seen.t !== best.t || ASW.seen.i !== best.i) { ASW.seen = { ...best, at: performance.now() }; say(`감지됨: <b>${best.t === 'ax' ? '축 ' + best.i : '버튼 ' + best.i}</b> (${best.off.toFixed(2)} → ${best.on.toFixed(2)}) — 그대로 두세요…`); return; }
+    if (performance.now() - ASW.seen.at < 400) return;
+    clearInterval(ASW.iv); ASW.step = -1; delete best.d; $('btnArmSw').textContent = '시동 스위치 다시 지정';
+    const mm = JSON.parse(JSON.stringify(padMap(q))); delete mm.def; cal = { ...(cal || {}), ...mm, id: q.id, armSw: best }; store.set('cal', cal); axBuilt = '';
+    const same = cal.modeSw && cal.modeSw.t === best.t && cal.modeSw.i === best.i;
+    say(`✓ 시동 스위치 지정 완료 — <b>${best.t === 'ax' ? '축 ' + best.i : '버튼 ' + best.i}</b>. 스로틀을 맨 아래에 두고 켜면 시동, 끄면 즉시 정지합니다.${same ? '<br>(1종 교육훈련의 자세모드 스위치와 같은 스위치입니다. FPV에서는 시동으로만 쓰입니다.)' : ''}`); beep(1320, 0, .12);
+  }, 100);
+};
+$('btnArmSwClr').onclick = () => { clearInterval(ASW.iv); if (cal?.armSw) { delete cal.armSw; store.set('cal', cal); } $('btnArmSw').textContent = '시동 스위치 지정하기'; ASW.step = -1; $('armSwMsg').innerHTML = '시동 스위치 지정을 해제했습니다. CSC 또는 Space로 시동합니다.'; };
 function updateModeSwitch() {
   if (!pad) return; const pos = swPos(pad); if (!pos) { SW.last = null; return; }
   if (pos !== SW.last) { const was = SW.last; SW.last = pos;
