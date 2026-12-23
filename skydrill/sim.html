@@ -1334,21 +1334,22 @@ function buildBackground(kind) {
 const TOD = { day: '한낮', morning: '아침', sunset: '노을' };
 const WX = { clear: '맑음', fog: '안개(시정 불량)', rain: '비' };
 let ATM = null, rain = null;
-function applyAtmos() {
+function applyAtmos(ov) {   // ov: FPV 맵이 정하는 시간대·날씨(설정값은 바꾸지 않음)
   if (!ATM) return;
-  const tod = cfg.tod || 'day', wx = cfg.wx || 'clear';
+  const tod = ov?.tod || cfg.tod || 'day', wx = ov?.wx || cfg.wx || 'clear';
   const [top, hor, bot] = ATM.sky.map(c => C(c)), fogC = C(ATM.fog[0]);
   let near = ATM.fog[1], far = ATM.fog[2], sunI = ATM.sunI, hemiI = ATM.hemiI, exp = 1.15, cloud = ATM.cloud, sp = [-40, 80, 30];
   const sunC = C(0xfff3e0), hSky = C(0xdde6ff), hGnd = C(0x5a6a3a);
   if (tod === 'morning') { sp = [75, 26, -25]; sunC.set(0xffcf96); sunI *= .8; hemiI *= .82; top.lerp(C(0x7a94d4), .5); hor.lerp(C(0xf7d2b0), .7); fogC.lerp(C(0xe9d6c6), .5); hSky.set(0xf2e2d2); }
   if (tod === 'sunset') { sp = [-85, 13, -45]; sunC.set(0xff8f4a); sunI *= .66; hemiI *= .72; top.set(0x34457e); hor.set(0xf39a62); bot.lerp(C(0x8a6a60), .6); fogC.set(0xd99a7c); hSky.set(0xffb08a); hGnd.set(0x5a4a36); exp = 1.1; }
+  if (tod === 'night') { sp = [40, 55, -30]; sunC.set(0xc4d2ff); sunI *= .32; hemiI *= .5; top.set(0x02040b); hor.set(0x18223a); bot.set(0x080b12); fogC.set(0x0d1324); hSky.set(0x3a4a78); hGnd.set(0x141a10); exp = 1.05; cloud = 0; }
   if (wx === 'fog') { const g = C(0xb9c0c4); top.lerp(g, .85); hor.lerp(g, .92); bot.lerp(g, .92); fogC.copy(hor); near = 6; far = 105; sunI *= .3; cloud = 1; }
   if (wx === 'rain') { const g = C(0x7a838b); top.lerp(g, .88); hor.lerp(C(0xa1a9af), .85); bot.lerp(g, .8); fogC.set(0x969ea5).lerp(hor, .3); near = 25; far = 360; sunI *= .22; hemiI *= .85; cloud = 1; exp *= .95; }
   skyMat.uniforms.top.value.copy(top); skyMat.uniforms.hor.value.copy(hor); skyMat.uniforms.bot.value.copy(bot); skyMat.uniforms.uCloud.value = cloud;
   scene.fog.color.copy(fogC); scene.fog.near = near; scene.fog.far = far;
   sun.color.copy(sunC); sun.intensity = sunI; sun.position.set(sp[0], sp[1], sp[2]).add(sun.target.position);
   hemi.color.copy(hSky); hemi.groundColor.copy(hGnd); hemi.intensity = hemiI; renderer.toneMappingExposure = exp;
-  const snowy = cfg.bg === 'snow';
+  const snowy = ov ? !!ov.snow : cfg.bg === 'snow';
   if (rain && rain.userData.snow !== snowy) { scene.remove(rain); rain.geometry.dispose(); rain = null; }
   if (wx === 'rain' && !rain) rain = makeRain(snowy);
   if (rain) rain.visible = wx === 'rain';
@@ -4953,16 +4954,21 @@ const FPV = {
     yellow: { n: '노랑', col: 0xf2c80f, acc: 0x222222, css: '#f2c80f' },
   },
   // 코스: [x, z, 종류, 바닥 높이·층, {h: 진행 방위°, f: 지형 바닥 높이}] — 시작점 → 통과 지점 → 시작점(한 바퀴)
-  COURSES: {"e1": {"n": "교육 ① 기초 — 큰 타원", "d": "단일 게이트 8개, 완만한 왼쪽 선회 — 스로틀 일정하게 유지하며 크게 돌기", "env": "range", "lv": 1, "start": [0, 0], "path": [[0, -45, "s", 1.0], [-30, -105, "s", 1.2], [-85, -125, "s", 1.0], [-130, -85, "s", 1.4], [-130, -25, "s", 1.0], [-95, 30, "s", 1.2], [-45, 50, "s", 1.0], [0, 30, "s", 1.0]]}, "e2": {"n": "교육 ② 깃발 슬라럼", "d": "좌우로 엇갈린 깃발 사이를 지그재그로 — 러더·에일러론 협응", "env": "range", "lv": 1, "start": [0, 0], "path": [[9, -35, "flag"], [-9, -65, "flag"], [9, -95, "flag"], [-9, -125, "flag"], [9, -155, "flag"], [-25, -195, "s", 1.0], [-52, -155, "flag"], [-36, -125, "flag"], [-52, -95, "flag"], [-36, -65, "flag"], [-52, -35, "flag"], [-25, 25, "s", 1.0]]}, "e3": {"n": "교육 ③ 높낮이 변화", "d": "높은 게이트와 낮은 게이트가 번갈아 — 스로틀로 고도 조절", "env": "range", "lv": 2, "start": [0, 0], "path": [[0, -45, "s", 0.4], [-25, -100, "s", 5.0], [-75, -125, "s", 0.4], [-125, -95, "s", 6.5], [-135, -35, "s", 0.5], [-100, 20, "s", 4.0], [-50, 45, "s", 0.4], [0, 30, "s", 2.5]]}, "e4": {"n": "교육 ④ 세로 다층 게이트", "d": "2층·3층 게이트 — 1층 통과 → 돌아서 2층 → 돌아서 3층", "env": "range", "lv": 2, "start": [0, 0], "path": [[0, -45, "s", 1.0], [-20, -110, "v2", 0.5], [-75, -140, "s", 1.0], [-125, -100, "v3", 0.4], [-120, -30, "s", 1.2], [-75, 25, "v2", 0.5], [-25, 50, "s", 1.0], [0, 30, "s", 1.0]]}, "e5": {"n": "교육 ⑤ 가로 3칸 게이트", "d": "3칸 게이트 — 1칸 → 돌아서 2칸 → 돌아서 3칸", "env": "range", "lv": 2, "start": [0, 0], "path": [[0, -45, "s", 1.0], [-25, -115, "h3", 0.6], [-90, -140, "s", 1.2], [-135, -80, "h3", 0.6], [-120, -10, "s", 1.0], [-65, 40, "s", 1.0], [0, 30, "s", 1.0]]}, "e6": {"n": "교육 ⑥ 헤어핀 회전", "d": "나란히 선 게이트를 180° 돌아 반대로 통과 — 짧은 반경 선회", "env": "range", "lv": 3, "start": [0, 0], "path": [[0, -45, "s", 1.0, {"h": 0}], [0, -110, "s", 1.0, {"h": 0}], [24, -110, "s", 1.0, {"h": 180}], [24, -50, "s", 1.0, {"h": 180}], [48, -50, "s", 1.0, {"h": 0}], [48, -110, "s", 1.0, {"h": 0}], [72, -110, "s", 1.0, {"h": 180}], [72, -30, "s", 1.0, {"h": 180}], [40, 25, "s", 1.0, {"h": 270}], [0, 30, "s", 1.0]]}, "e7": {"n": "교육 ⑦ 스피드 직선", "d": "넓은 게이트와 긴 직선 — 속도를 내고 미리 감속해 선회", "env": "range", "lv": 2, "start": [0, 0], "path": [[0, -50, "w", 1.0], [0, -140, "w", 1.5], [-50, -200, "w", 1.0], [-130, -195, "w", 2.0], [-170, -130, "w", 1.0], [-170, -40, "w", 1.5], [-125, 30, "w", 1.0], [-50, 55, "w", 1.5], [0, 30, "w", 1.0]]}, "e8": {"n": "교육 ⑧ 타이어·통나무 정밀", "d": "작은 원형 통과 지점 — 속도를 줄이고 정확하게", "env": "range", "lv": 3, "start": [0, 0], "path": [[0, -40, "tire"], [-25, -90, "log"], [-70, -115, "tire"], [-115, -90, "log"], [-125, -35, "tire"], [-95, 15, "log"], [-50, 40, "tire"], [0, 28, "s", 1.0]]}, "e9": {"n": "교육 ⑨ 다이브·클라임", "d": "10m 높이 게이트에서 바닥 게이트로 내리꽂고 다시 상승", "env": "range", "lv": 3, "start": [0, 0], "path": [[0, -40, "s", 1.0], [-10, -90, "s", 9.0], [-30, -125, "s", 0.3], [-80, -140, "s", 10.0], [-120, -115, "s", 0.3], [-135, -60, "s", 8.0], [-125, -15, "s", 0.3], [-85, 35, "s", 9.0], [-40, 50, "s", 0.3], [0, 30, "s", 1.0]]}, "e10": {"n": "교육 ⑩ 종합 평가", "d": "모든 게이트 종류를 한 코스에 — 교육 과정 마무리", "env": "range", "lv": 4, "start": [0, 0], "path": [[0, -40, "s", 1.0], [-15, -90, "flag"], [-45, -130, "v3", 0.4], [-105, -150, "tire"], [-150, -115, "s", 7.0], [-165, -55, "h3", 0.6], [-140, 5, "log"], [-95, 45, "house"], [-45, 60, "w", 1.0], [0, 30, "s", 1.0]]}, "field": {"n": "실전 ① 훈련장 장애물", "d": "타이어 · 통나무 · 전차 하부 · 집 창문 · 철골 · 버스 창문 · 컨테이너", "env": "range", "lv": 3, "start": [0, 0], "path": [[0, -40, "tire"], [-20, -85, "log"], [-45, -125, "under"], [-95, -140, "house"], [-140, -110, "steel"], [-150, -55, "bus"], [-130, 0, "box"], [-85, 40, "tire"], [-40, 55, "steel"], [0, 30, "s", 1.0]]}, "urban": {"n": "실전 ② 도심 시가지", "d": "빌딩 사이 도로 · 육교 밑 · 건물 1층 통로 · 버스 창문", "env": "urban", "lv": 3, "start": [0, 0], "path": [[0, -45, "s", 1.5], [0, -110, "bridge"], [-30, -160, "bldg"], [-90, -165, "bus"], [-140, -130, "bridge"], [-150, -70, "s", 6.0], [-140, -10, "bldg"], [-95, 35, "under"], [-45, 55, "bridge"], [0, 30, "s", 1.5]]}, "site": {"n": "실전 ③ 폐건물·공사장", "d": "짓다 만 건물 안으로 들어가 층 사이를 통과 · 철골 · 컨테이너", "env": "site", "lv": 4, "start": [0, 0], "path": [[0, -45, "s", 1.0], [-10, -105, "ruin", 0], [-55, -150, "steel"], [-110, -150, "ruin", 2], [-145, -100, "box"], [-140, -40, "ruin", 1], [-100, 15, "pipe"], [-50, 45, "steel"], [0, 30, "s", 1.0]]}, "mtn": {"n": "실전 ④ 산악 계곡", "d": "계곡을 따라 고개를 넘고 바위 아치 통과 — 지형 고도 변화", "env": "mtn", "lv": 4, "start": [0, 0], "path": [[0, -50, "s", 1.0, {"f": 0}], [-20, -120, "arch", 0, {"f": 6}], [-70, -175, "s", 2.0, {"f": 18}], [-135, -185, "arch", 0, {"f": 30}], [-185, -135, "s", 1.5, {"f": 24}], [-195, -60, "treegap", 0, {"f": 12}], [-160, 5, "arch", 0, {"f": 6}], [-100, 45, "s", 1.5, {"f": 2}], [-45, 55, "treegap", 0, {"f": 0}], [0, 30, "s", 1.0, {"f": 0}]]}, "forest": {"n": "실전 ⑤ 숲·수풀", "d": "빽빽한 나무 사이 · 쓰러진 통나무 · 낮은 비행", "env": "forest", "lv": 4, "start": [0, 0], "path": [[0, -40, "treegap"], [-15, -85, "log"], [-45, -120, "treegap"], [-90, -130, "treegap"], [-130, -100, "log"], [-140, -50, "treegap"], [-115, 0, "tire"], [-75, 35, "treegap"], [-35, 50, "log"], [0, 30, "treegap"]]}, "desert": {"n": "실전 ⑥ 사막", "d": "모래 언덕 · 바위 아치 · 폐허 · 고장 난 전차 · 배수관", "env": "desert", "lv": 3, "start": [0, 0], "path": [[0, -50, "arch"], [-25, -115, "pipe"], [-80, -150, "house"], [-140, -140, "under"], [-175, -80, "arch"], [-165, -15, "s", 4.0], [-120, 35, "pipe"], [-60, 55, "arch"], [0, 30, "s", 1.0]]}, "sky": {"n": "실전 ⑦ 공중 링 코스", "d": "높이 15~45m 공중에 떠 있는 링 — 3차원 비행 · 고도 감각", "env": "sky", "lv": 4, "start": [0, 0], "path": [[0, -50, "ring", 8], [-20, -120, "ring", 18], [-75, -170, "ring", 30], [-145, -165, "ring", 42], [-190, -110, "ring", 30], [-195, -40, "ring", 18], [-160, 20, "ring", 28], [-100, 55, "ring", 14], [-40, 60, "ring", 8], [0, 30, "s", 1.0]]}},
+  COURSES: {"e1": {"n": "교육 ① 기초 — 큰 타원", "d": "단일 게이트 8개, 완만한 왼쪽 선회 — 스로틀 일정하게 유지하며 크게 돌기", "env": "range", "lv": 1, "start": [0, 0], "path": [[0, -45, "s", 1.0], [-30, -105, "s", 1.2], [-85, -125, "s", 1.0], [-130, -85, "s", 1.4], [-130, -25, "s", 1.0], [-95, 30, "s", 1.2], [-45, 50, "s", 1.0], [0, 30, "s", 1.0]]}, "e2": {"n": "교육 ② 깃발 슬라럼", "d": "좌우로 엇갈린 깃발 사이를 지그재그로 — 러더·에일러론 협응", "env": "autumn", "lv": 1, "start": [0, 0], "path": [[9, -35, "flag"], [-9, -65, "flag"], [9, -95, "flag"], [-9, -125, "flag"], [9, -155, "flag"], [-25, -195, "s", 1.0], [-52, -155, "flag"], [-36, -125, "flag"], [-52, -95, "flag"], [-36, -65, "flag"], [-52, -35, "flag"], [-25, 25, "s", 1.0]]}, "e3": {"n": "교육 ③ 높낮이 변화", "d": "높은 게이트와 낮은 게이트가 번갈아 — 스로틀로 고도 조절", "env": "snow", "lv": 2, "start": [0, 0], "path": [[0, -45, "s", 0.4], [-25, -100, "s", 5.0], [-75, -125, "s", 0.4], [-125, -95, "s", 6.5], [-135, -35, "s", 0.5], [-100, 20, "s", 4.0], [-50, 45, "s", 0.4], [0, 30, "s", 2.5]]}, "e4": {"n": "교육 ④ 세로 다층 게이트", "d": "2층·3층 게이트 — 1층 통과 → 돌아서 2층 → 돌아서 3층", "env": "airfield", "lv": 2, "start": [0, 0], "path": [[0, -45, "s", 1.0], [-20, -110, "v2", 0.5], [-75, -140, "s", 1.0], [-125, -100, "v3", 0.4], [-120, -30, "s", 1.2], [-75, 25, "v2", 0.5], [-25, 50, "s", 1.0], [0, 30, "s", 1.0]]}, "e5": {"n": "교육 ⑤ 가로 3칸 게이트", "d": "3칸 게이트 — 1칸 → 돌아서 2칸 → 돌아서 3칸", "env": "autumn", "lv": 2, "start": [0, 0], "path": [[0, -45, "s", 1.0], [-25, -115, "h3", 0.6], [-90, -140, "s", 1.2], [-135, -80, "h3", 0.6], [-120, -10, "s", 1.0], [-65, 40, "s", 1.0], [0, 30, "s", 1.0]]}, "e6": {"n": "교육 ⑥ 헤어핀 회전", "d": "나란히 선 게이트를 180° 돌아 반대로 통과 — 짧은 반경 선회", "env": "night", "lv": 3, "start": [0, 0], "path": [[0, -45, "s", 1.0, {"h": 0}], [0, -110, "s", 1.0, {"h": 0}], [24, -110, "s", 1.0, {"h": 180}], [24, -50, "s", 1.0, {"h": 180}], [48, -50, "s", 1.0, {"h": 0}], [48, -110, "s", 1.0, {"h": 0}], [72, -110, "s", 1.0, {"h": 180}], [72, -30, "s", 1.0, {"h": 180}], [40, 25, "s", 1.0, {"h": 270}], [0, 30, "s", 1.0]]}, "e7": {"n": "교육 ⑦ 스피드 직선", "d": "넓은 게이트와 긴 직선 — 속도를 내고 미리 감속해 선회", "env": "airfield", "lv": 2, "start": [0, 0], "path": [[0, -50, "w", 1.0], [0, -140, "w", 1.5], [-50, -200, "w", 1.0], [-130, -195, "w", 2.0], [-170, -130, "w", 1.0], [-170, -40, "w", 1.5], [-125, 30, "w", 1.0], [-50, 55, "w", 1.5], [0, 30, "w", 1.0]]}, "e8": {"n": "교육 ⑧ 타이어·통나무 정밀", "d": "작은 원형 통과 지점 — 속도를 줄이고 정확하게", "env": "range", "lv": 3, "start": [0, 0], "path": [[0, -40, "tire"], [-25, -90, "log"], [-70, -115, "tire"], [-115, -90, "log"], [-125, -35, "tire"], [-95, 15, "log"], [-50, 40, "tire"], [0, 28, "s", 1.0]]}, "e9": {"n": "교육 ⑨ 다이브·클라임", "d": "10m 높이 게이트에서 바닥 게이트로 내리꽂고 다시 상승", "env": "snow", "lv": 3, "start": [0, 0], "path": [[0, -40, "s", 1.0], [-10, -90, "s", 9.0], [-30, -125, "s", 0.3], [-80, -140, "s", 10.0], [-120, -115, "s", 0.3], [-135, -60, "s", 8.0], [-125, -15, "s", 0.3], [-85, 35, "s", 9.0], [-40, 50, "s", 0.3], [0, 30, "s", 1.0]]}, "e10": {"n": "교육 ⑩ 종합 평가", "d": "모든 게이트 종류를 한 코스에 — 교육 과정 마무리", "env": "night", "lv": 4, "start": [0, 0], "path": [[0, -40, "s", 1.0], [-15, -90, "flag"], [-45, -130, "v3", 0.4], [-105, -150, "tire"], [-150, -115, "s", 7.0], [-165, -55, "h3", 0.6], [-140, 5, "log"], [-95, 45, "house"], [-45, 60, "w", 1.0], [0, 30, "s", 1.0]]}, "field": {"n": "실전 ① 훈련장 장애물", "d": "타이어 · 통나무 · 전차 하부 · 집 창문 · 철골 · 버스 창문 · 컨테이너", "env": "range", "lv": 3, "start": [0, 0], "path": [[0, -40, "tire"], [-20, -85, "log"], [-45, -125, "under"], [-95, -140, "house"], [-140, -110, "steel"], [-150, -55, "bus"], [-130, 0, "box"], [-85, 40, "tire"], [-40, 55, "steel"], [0, 30, "s", 1.0]]}, "urban": {"n": "실전 ② 도심 시가지", "d": "빌딩 사이 도로 · 육교 밑 · 건물 1층 통로 · 버스 창문", "env": "urban", "lv": 3, "start": [0, 0], "path": [[0, -45, "s", 1.5], [0, -110, "bridge"], [-30, -160, "bldg"], [-90, -165, "bus"], [-140, -130, "bridge"], [-150, -70, "s", 6.0], [-140, -10, "bldg"], [-95, 35, "under"], [-45, 55, "bridge"], [0, 30, "s", 1.5]]}, "site": {"n": "실전 ③ 폐건물·공사장", "d": "짓다 만 건물 안으로 들어가 층 사이를 통과 · 철골 · 컨테이너", "env": "site", "lv": 4, "start": [0, 0], "path": [[0, -45, "s", 1.0], [-10, -105, "ruin", 0], [-55, -150, "steel"], [-110, -150, "ruin", 2], [-145, -100, "box"], [-140, -40, "ruin", 1], [-100, 15, "pipe"], [-50, 45, "steel"], [0, 30, "s", 1.0]]}, "mtn": {"n": "실전 ④ 산악 계곡", "d": "계곡을 따라 고개를 넘고 바위 아치 통과 — 지형 고도 변화", "env": "mtn", "lv": 4, "start": [0, 0], "path": [[0, -50, "s", 1.0, {"f": 0}], [-20, -120, "arch", 0, {"f": 6}], [-70, -175, "s", 2.0, {"f": 18}], [-135, -185, "arch", 0, {"f": 30}], [-185, -135, "s", 1.5, {"f": 24}], [-195, -60, "treegap", 0, {"f": 12}], [-160, 5, "arch", 0, {"f": 6}], [-100, 45, "s", 1.5, {"f": 2}], [-45, 55, "treegap", 0, {"f": 0}], [0, 30, "s", 1.0, {"f": 0}]]}, "forest": {"n": "실전 ⑤ 숲·수풀", "d": "빽빽한 나무 사이 · 쓰러진 통나무 · 낮은 비행", "env": "forest", "lv": 4, "start": [0, 0], "path": [[0, -40, "treegap"], [-15, -85, "log"], [-45, -120, "treegap"], [-90, -130, "treegap"], [-130, -100, "log"], [-140, -50, "treegap"], [-115, 0, "tire"], [-75, 35, "treegap"], [-35, 50, "log"], [0, 30, "treegap"]]}, "desert": {"n": "실전 ⑥ 사막", "d": "모래 언덕 · 바위 아치 · 폐허 · 고장 난 전차 · 배수관", "env": "desert", "lv": 3, "start": [0, 0], "path": [[0, -50, "arch"], [-25, -115, "pipe"], [-80, -150, "house"], [-140, -140, "under"], [-175, -80, "arch"], [-165, -15, "s", 4.0], [-120, 35, "pipe"], [-60, 55, "arch"], [0, 30, "s", 1.0]]}, "sky": {"n": "실전 ⑦ 공중 링 코스", "d": "높이 15~45m 공중에 떠 있는 링 — 3차원 비행 · 고도 감각", "env": "sky", "lv": 4, "start": [0, 0], "path": [[0, -50, "ring", 8], [-20, -120, "ring", 18], [-75, -170, "ring", 30], [-145, -165, "ring", 42], [-190, -110, "ring", 30], [-195, -40, "ring", 18], [-160, 20, "ring", 28], [-100, 55, "ring", 14], [-40, 60, "ring", 8], [0, 30, "s", 1.0]]}, "base": {"n": "실전 ⑧ 군 전술 훈련장", "d": "정문 → 막사 텐트 관통 → 위장망 전차 하부 → 철조망 위 → 경계 초소 다리 사이 → 정비고 관통 → 의무 지원소(구급차 사이) → 지휘소 벙커 관통 → 위장망 아래(장갑차 사이)", "env": "base", "lv": 4, "start": [0, 0], "path": [[0, -40, "gatehouse"], [-20, -85, "tentg"], [-45, -125, "nettank"], [-95, -140, "wire"], [-140, -110, "tower"], [-150, -55, "shelter"], [-130, 0, "aid"], [-85, 40, "cp"], [-40, 55, "netv"], [0, 30, "s", 1.0]]}},
   // ---------- 맵(환경) ----------
   ENVS: {
-    range: { n: '훈련장', ground: '#5d7838', g2: '#4c6a2f', fog: [160, 1100], cw: 9 },
-    urban: { n: '도심', ground: '#55585c', g2: '#4a4d51', fog: [150, 1000], cw: 12 },
-    site: { n: '공사장', ground: '#7a6a52', g2: '#6a5a44', fog: [130, 900], cw: 11 },
-    mtn: { n: '산악', ground: '#5e7440', g2: '#7a7562', fog: [220, 1500], cw: 11 },
-    forest: { n: '숲', ground: '#3f5a2a', g2: '#33491f', fog: [70, 520], cw: 6.5 },
-    desert: { n: '사막', ground: '#c9a46a', g2: '#b8925a', fog: [180, 1300], cw: 10 },
-    sky: { n: '공중', ground: '#5d7838', g2: '#6f8a44', fog: [300, 1800], cw: 9 },
+    range: { n: '훈련장', ground: '#5d7838', g2: '#4c6a2f', fog: [160, 1100], cw: 9, tod: 'day' },
+    urban: { n: '도심', ground: '#55585c', g2: '#4a4d51', fog: [150, 1000], cw: 12, tod: 'sunset' },
+    site: { n: '공사장', ground: '#7a6a52', g2: '#6a5a44', fog: [130, 900], cw: 11, tod: 'day' },
+    mtn: { n: '산악', ground: '#5e7440', g2: '#7a7562', fog: [220, 1500], cw: 11, tod: 'morning' },
+    forest: { n: '숲', ground: '#3f5a2a', g2: '#33491f', fog: [70, 520], cw: 6.5, tod: 'day' },
+    desert: { n: '사막', ground: '#c9a46a', g2: '#b8925a', fog: [180, 1300], cw: 10, tod: 'day' },
+    sky: { n: '공중', ground: '#5d7838', g2: '#6f8a44', fog: [300, 1800], cw: 9, tod: 'day' },
+    autumn: { n: '가을 들판', ground: '#8e8146', g2: '#a3743a', fog: [180, 1200], cw: 9, tod: 'morning' },
+    snow: { n: '설원', ground: '#e4e9ee', g2: '#c6d0da', fog: [90, 650], cw: 9, tod: 'day', wx: 'rain', snow: true },
+    airfield: { n: '비행장', ground: '#6f8a45', g2: '#7d8f4a', fog: [260, 1700], cw: 10, tod: 'day' },
+    night: { n: '야간 LED 경기장', ground: '#1d4522', g2: '#275529', fog: [90, 700], cw: 9, tod: 'night' },
+    base: { n: '군 전술 훈련장', ground: '#6c5f45', g2: '#56643a', fog: [150, 1000], cw: 10, tod: 'morning' },
   },
   // 경로(시작 → 통과 지점들 → 시작) 위 가장 가까운 점까지 거리와 그 점의 바닥 높이(f)
   pathD(x, z) {
@@ -4984,8 +4990,8 @@ const FPV = {
     this.bb = { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
     this.bnd = { x0: this.bb.x0 - 90, x1: this.bb.x1 + 90, z0: this.bb.z0 - 90, z1: this.bb.z1 + 90, y: c.env === 'sky' ? 130 : 80 };
     this.hm = null;
-    if (['mtn', 'desert', 'forest'].includes(c.env)) {
-      const st = c.env === 'forest' ? 5 : 4, x0 = this.bb.x0 - 220, z0 = this.bb.z0 - 220, span = Math.max(this.bb.x1 - this.bb.x0, this.bb.z1 - this.bb.z0) + 440, n = Math.ceil(span / st) + 1, d = new Float32Array(n * n);
+    if (['mtn', 'desert', 'forest', 'snow'].includes(c.env)) {
+      const st = c.env === 'forest' || c.env === 'snow' ? 5 : 4, x0 = this.bb.x0 - 220, z0 = this.bb.z0 - 220, span = Math.max(this.bb.x1 - this.bb.x0, this.bb.z1 - this.bb.z0) + 440, n = Math.ceil(span / st) + 1, d = new Float32Array(n * n);
       const cx = (this.bb.x0 + this.bb.x1) / 2, cz = (this.bb.z0 + this.bb.z1) / 2, cw = this.E.cw;
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
         const x = x0 + i * st, z = z0 + j * st, [dd, fl] = this.pathD(x, z), edge = clamp(Math.min(i, j, n - 1 - i, n - 1 - j) * st / 120, 0, 1);
@@ -5009,6 +5015,10 @@ const FPV = {
     const gT = canvasTex(256, 256, (cc, w, h) => { cc.fillStyle = E.ground; cc.fillRect(0, 0, w, h);
       for (let i = 0; i < 2600; i++) { cc.fillStyle = rnd() < .5 ? E.g2 : 'rgba(255,255,255,.07)'; cc.globalAlpha = .25 + rnd() * .35; const s = 1 + rnd() * (env === 'urban' ? 2 : 4); cc.fillRect(rnd() * w, rnd() * h, s, s); }
       if (env === 'desert') { cc.globalAlpha = .18; cc.strokeStyle = '#8f6c3a'; for (let y = 0; y < h; y += 9) { cc.beginPath(); cc.moveTo(0, y); for (let x = 0; x <= w; x += 16) cc.lineTo(x, y + Math.sin(x / 20 + y) * 3); cc.stroke(); } }
+      if (env === 'night') { cc.globalAlpha = .35; cc.fillStyle = '#336b33'; cc.fillRect(0, 0, w / 2, h); }
+      if (env === 'autumn') for (let i = 0; i < 260; i++) { cc.globalAlpha = .55 + rnd() * .4; cc.fillStyle = ['#c8501e', '#d9a02a', '#a8321e', '#8a5a2a'][i % 4]; cc.beginPath(); cc.ellipse(rnd() * w, rnd() * h, 1.5 + rnd() * 2.5, 1 + rnd() * 1.5, rnd() * 3, 0, 6.3); cc.fill(); }
+      if (env === 'base') { cc.globalAlpha = .3; cc.strokeStyle = '#3e3628'; cc.lineWidth = 5; for (const o of [60, 90, 180, 210]) { cc.beginPath(); cc.moveTo(0, o); for (let x = 0; x <= w; x += 16) cc.lineTo(x, o + Math.sin(x / 40) * 10); cc.stroke(); } cc.fillStyle = '#4a4232'; for (let i = 0; i < 6; i++) { cc.globalAlpha = .35; cc.beginPath(); cc.ellipse(rnd() * w, rnd() * h, 10 + rnd() * 18, 6 + rnd() * 10, rnd() * 3, 0, 6.3); cc.fill(); } }
+      if (env === 'snow') { cc.globalAlpha = .12; cc.fillStyle = '#9fb3cc'; for (let i = 0; i < 40; i++) { cc.beginPath(); cc.ellipse(rnd() * w, rnd() * h, 14 + rnd() * 20, 4 + rnd() * 6, rnd() * 3, 0, 6.3); cc.fill(); } }
       cc.globalAlpha = 1; });
     gT.wrapS = gT.wrapT = THREE.RepeatWrapping;
     const flat = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ map: gT, roughness: 1 })); gT.repeat.set(700, 700);
@@ -5029,22 +5039,28 @@ const FPV = {
     const scatter = (n, m, fn, R = span / 2 + 90) => { for (let k = 0, t = 0; k < n && t < n * 30; t++) { const x = cx + (rnd() * 2 - 1) * R, z = cz + (rnd() * 2 - 1) * R; if (free(x, z, m)) { fn(x, z); k++; } } };
     // ---- 나무(인스턴스 + 충돌 원기둥) ----
     this.trees = []; this.tgrid = new Map();
-    const trees = (n, m, R, kind) => {
+    const trees = (n, m, R, kind0) => {
+      const kind = kind0 === 'autumn' ? 'broad' : kind0 === 'snowpine' ? 'pine' : kind0;
       const pts = []; scatter(n, m, (x, z) => pts.push([x, z]), R); if (!pts.length) return;
       const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.18, .3, 1, 6), M({ color: 0x4a3626, roughness: 1, metalness: 0 }), pts.length);
-      const crown = new THREE.InstancedMesh(kind === 'palm' ? new THREE.ConeGeometry(1, .35, 7) : kind === 'broad' ? new THREE.IcosahedronGeometry(1, 1) : new THREE.ConeGeometry(1, 1, 8), M({ color: kind === 'palm' ? 0x5f7d34 : kind === 'broad' ? 0x3d5f2c : 0x2a4a2c, roughness: .95, metalness: 0 }), pts.length);
+      const crown = new THREE.InstancedMesh(kind === 'palm' ? new THREE.ConeGeometry(1, .35, 7) : kind === 'broad' ? new THREE.IcosahedronGeometry(1, 1) : (() => { const cg = new THREE.ConeGeometry(1, 1, 8); if (kind0 === 'snowpine') { const P = cg.attributes.position, col = new Float32Array(P.count * 3); for (let k = 0; k < P.count; k++) { const t = Math.min(1, clamp(P.getY(k) * 1.4, 0, 1) * .55 + (rnd() < .3 ? .4 : 0)); col.set([.13 + t * .8, .24 + t * .7, .15 + t * .8], k * 3); } cg.setAttribute('color', new THREE.BufferAttribute(col, 3)); } return cg; })(), M({ color: kind0 === 'autumn' || kind0 === 'snowpine' ? 0xffffff : kind === 'palm' ? 0x5f7d34 : kind === 'broad' ? 0x3d5f2c : 0x2a4a2c, vertexColors: kind0 === 'snowpine', roughness: .95, metalness: 0 }), pts.length);
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new V3(0, 1, 0);
       pts.forEach(([x, z], i) => {
         const y0 = this.gy(x, z), H = kind === 'palm' ? 6 + rnd() * 3 : 8 + rnd() * 8, Rc = kind === 'broad' ? 2.4 + rnd() * 1.6 : kind === 'palm' ? 2.6 : 1.8 + rnd() * 1.2, cb = kind === 'broad' ? H * .45 : kind === 'palm' ? H : H * .22;
         m4.compose(new V3(x, y0 + cb / 2, z), q.identity(), new V3(1, cb + .2, 1)); trunk.setMatrixAt(i, m4);
         m4.compose(new V3(x, y0 + (kind === 'broad' ? cb + Rc * .8 : kind === 'palm' ? H : cb + (H - cb) / 2), z), q.setFromAxisAngle(Y, rnd() * 6), kind === 'broad' ? new V3(Rc, Rc * .9, Rc) : kind === 'palm' ? new V3(Rc, 1, Rc) : new V3(Rc, H - cb, Rc)); crown.setMatrixAt(i, m4);
-        const t = { x, z, y0, r: .35, h: y0 + H, cr: Rc * .8, cy: y0 + cb }; this.trees.push(t); const k = Math.floor(x / 20) + ',' + Math.floor(z / 20); (this.tgrid.get(k) || this.tgrid.set(k, []).get(k)).push(t);
+        if (kind0 === 'autumn') crown.setColorAt(i, new THREE.Color([0xd9772b, 0xc9452a, 0xe0b13a, 0xa85a2a, 0xc8a030, 0x8a3020][(rnd() * 6) | 0])); const t = { x, z, y0, r: .35, h: y0 + H, cr: Rc * .8, cy: y0 + cb }; this.trees.push(t); const k = Math.floor(x / 20) + ',' + Math.floor(z / 20); (this.tgrid.get(k) || this.tgrid.set(k, []).get(k)).push(t);
       });
       for (const im of [trunk, crown]) { im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; g.add(im); }
     };
     // ---- 맵별 소품 ----
     const olive = M({ color: 0x4a5330, roughness: .75, metalness: .15 }), sandM = M({ color: 0x8b7b55, roughness: 1 }), env2 = envRT?.texture;
+    const PP = (k, x, z, ry, t = '', o = {}) => this.prop(g, k, x, z, ry, M, t, o);
+    const rowPlace = (k, n, gap, m, t = '', o = {}, R = span / 2 + 60) => { for (let tries = 0; tries < 60; tries++) { const x = cx + (rnd() * 2 - 1) * R, z = cz + (rnd() * 2 - 1) * R, ry = (rnd() * 4 | 0) * Math.PI / 2 + (rnd() - .5) * .1, ax = Math.cos(ry), az = -Math.sin(ry); let ok = true;
+      for (let i = 0; i < n && ok; i++) ok = free(x + ax * i * gap, z + az * i * gap, m); if (ok) { for (let i = 0; i < n; i++) PP(k, x + ax * i * gap, z + az * i * gap, ry + (rnd() - .5) * .06, t, o); return; } } };
+    const dirtRoad = (col, wdt) => { const rm = M({ color: col, roughness: 1, metalness: 0 }); for (let i = 0; i < this.loop.length - 1; i++) { const a = this.loop[i], b = this.loop[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); const r = new THREE.Mesh(new THREE.PlaneGeometry(wdt, L + wdt), rm); r.rotation.set(-Math.PI / 2, 0, Math.atan2(b[0] - a[0], b[1] - a[1])); r.rotation.order = 'YXZ'; r.rotation.set(-Math.PI / 2, Math.atan2(b[0] - a[0], b[1] - a[1]), 0); r.position.set((a[0] + b[0]) / 2, .02 + i * .001, (a[1] + b[1]) / 2); r.receiveShadow = true; g.add(r); } };
     if (env === 'range' || env === 'sky') {
+      rowPlace('truck', 3, 4.2, 12); rowPlace('tank', 2, 5.6, 14); rowPlace('apc', 2, 4.5, 12); scatter(2, 12, (x, z) => PP('amb', x, z, rnd() * 6.28), span / 2 + 50); scatter(3, 12, (x, z) => PP('gptent', x, z, rnd() * 3), span / 2 + 50);
       for (let k = 0; k < 16; k++) scatter(1, 12, (x, z) => this.jeep(g, x, z, rnd() * 6.28, olive, env2), span / 2 + 40);
       for (let k = 0; k < 10; k++) scatter(1, 10, (x, z) => this.sandWall(g, x, z, rnd() * 3, 3 + (rnd() * 3 | 0), sandM), span / 2 + 30);
       for (let k = 0; k < 5; k++) scatter(1, 14, (x, z) => this.tent(g, x, z, rnd() * 3), span / 2 + 40);
@@ -5093,8 +5109,253 @@ const FPV = {
       scatter(110, cw + 3, (x, z) => { const s = .5 + rnd() * 2.5, r = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), M({ color: 0xa47a4c, roughness: 1 })); r.position.set(x, this.gy(x, z) + s * .25, z); r.scale.y = .6; r.rotation.y = rnd() * 6; r.castShadow = true; g.add(r); }, span / 2 + 120);
       const sandO = M({ color: 0x9a8457, roughness: .8, metalness: .2 });
       for (let k = 0; k < 8; k++) scatter(1, 14, (x, z) => this.jeep(g, x, z, rnd() * 6.28, sandO, env2), span / 2 + 40);
+      rowPlace('tank', 2, 5.6, 14, 'sand'); rowPlace('truck', 3, 4.2, 12, 'sand'); scatter(2, 12, (x, z) => PP('apc', x, z, rnd() * 6.28, 'sand'), span / 2 + 50); scatter(2, 12, (x, z) => PP('gptent', x, z, rnd() * 3, 'sand'), span / 2 + 50);
+    }
+    if (env === 'base') {   // 군 전술 훈련장: 흙길 · 차량 주기장 · 막사 · 방호벽 둘레 · 초소
+      dirtRoad(0x7a6b50, 12);
+      rowPlace('tank', 4, 5.6, 14); rowPlace('tank', 3, 5.6, 14); rowPlace('apc', 4, 4.4, 12); rowPlace('truck', 5, 4.0, 12); rowPlace('truck', 3, 4.0, 12); rowPlace('amb', 3, 4.0, 12);
+      rowPlace('gptent', 5, 7.0, 13); rowPlace('gptent', 4, 7.0, 13); rowPlace('gptent', 3, 7.0, 13);
+      scatter(10, 10, (x, z) => this.jeep(g, x, z, rnd() * 6.28, olive, env2), span / 2 + 60);
+      scatter(10, 8, (x, z) => PP('drums', x, z, rnd() * 3)); scatter(6, 8, (x, z) => PP('gen', x, z, rnd() * 3)); scatter(10, 8, (x, z) => PP('crates', x, z, rnd() * 3));
+      scatter(6, 10, (x, z) => PP('mast', x, z, 0, '', { h: 7 + rnd() * 5 })); scatter(14, 8, (x, z) => this.sandWall(g, x, z, rnd() * 3, 3 + (rnd() * 3 | 0), sandM));
+      scatter(2, 16, (x, z) => PP('nettank', x, z, rnd() * 6.28)); scatter(2, 14, (x, z) => PP('netv', x, z, rnd() * 6.28));
+      const ex = 64, X0 = bb.x0 - ex, X1 = bb.x1 + ex, Z0 = bb.z0 - ex, Z1 = bb.z1 + ex;
+      for (const [ax, az, bx, bz, ry] of [[X0, Z0, X1, Z0, 0], [X0, Z1, X1, Z1, 0], [X0, Z0, X0, Z1, Math.PI / 2], [X1, Z0, X1, Z1, Math.PI / 2]]) { const L = Math.hypot(bx - ax, bz - az), n = Math.floor(L / 6.4); for (let i = 0; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (free(x, z, 5)) PP('hesco', x, z, ry, '', { len: 6 }); } }
+      for (const [x, z] of [[X0, Z0], [X1, Z0], [X0, Z1], [X1, Z1]]) if (free(x, z, 6)) PP('tower', x, z, Math.atan2(x - cx, z - cz));
+      scatter(1, 16, (x, z) => { const hT = canvasTex(256, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#f2f2ee'; c.lineWidth = 12; c.beginPath(); c.arc(128, 128, 110, 0, 6.3); c.stroke(); c.fillStyle = '#f2f2ee'; c.font = '900 150px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('H', 128, 136); }, [1, 1]);
+        const hp = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ map: hT, transparent: true, roughness: .9 })); hp.rotation.x = -Math.PI / 2; hp.position.set(x, .04, z); g.add(hp); });
+      trees(120, 50, span / 2 + 230, 'broad');
+    }
+    if (env === 'autumn') {
+      trees(280, 26, span / 2 + 210, 'autumn'); trees(50, 30, span / 2 + 210, 'broad');
+      scatter(46, 8, (x, z) => PP('hay', x, z, rnd() * 6.28)); scatter(3, 20, (x, z) => PP('barn', x, z, rnd() * 6.28));
+      scatter(4, 12, (x, z) => this.jeep(g, x, z, rnd() * 6.28, olive, env2)); scatter(2, 12, (x, z) => PP('truck', x, z, rnd() * 6.28));
+    }
+    if (env === 'snow') {
+      trees(540, 22, span / 2 + 210, 'snowpine');
+      scatter(70, cw + 3, (x, z) => { const s = .6 + rnd() * 1.8, r = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), M({ color: 0xeef2f5, roughness: 1 })); r.position.set(x, this.gy(x, z) + s * .3, z); r.scale.y = .55; r.castShadow = true; g.add(r); this.obs.push({ x, z, c: 1, s: 0, by: this.gy(x, z), R: s + 2, why: '눈 덮인 바위 충돌', boxes: [[0, s * .3, 0, s * .8, s * .55, s * .8]] }); });
+      scatter(3, 16, (x, z) => PP('cabin', x, z, rnd() * 6.28)); scatter(5, 12, (x, z) => this.jeep(g, x, z, rnd() * 6.28, olive, env2)); rowPlace('truck', 2, 4.2, 12);
+    }
+    if (env === 'airfield') {
+      const lx = bb.x1 - bb.x0 >= bb.z1 - bb.z0, RL = span + 300, rwT = canvasTex(64, 1024, (c, w, h) => { c.fillStyle = '#3a3c3e'; c.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { c.fillStyle = rnd() < .5 ? 'rgba(0,0,0,.15)' : 'rgba(255,255,255,.05)'; c.fillRect(rnd() * w, rnd() * h, 1, 2); }
+        c.fillStyle = '#e8e8e2'; c.fillRect(2, 0, 2, h); c.fillRect(w - 4, 0, 2, h); for (let y = 60; y < h - 60; y += 26) c.fillRect(w / 2 - 1, y, 2, 13); for (const y0 of [8, h - 38]) for (let x = 6; x < w - 6; x += 6) c.fillRect(x, y0, 3, 30); }, [1, 1]);
+      const rw = new THREE.Mesh(new THREE.PlaneGeometry(30, RL), M({ map: rwT, roughness: .9, metalness: 0 })); rw.rotation.x = -Math.PI / 2; if (lx) rw.rotation.z = Math.PI / 2; rw.position.set(cx, .03, cz); rw.receiveShadow = true; g.add(rw);
+      const lampM = M({ color: 0xffffff, emissive: 0xfff0b0, emissiveIntensity: 1.5 }); for (let t = -RL / 2; t <= RL / 2; t += 30) for (const sd of [-16, 16]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.25, .3, .25), lampM); l.position.set(cx + (lx ? t : sd), .15, cz + (lx ? sd : t)); g.add(l); }
+      scatter(4, 32, (x, z) => PP('hangar', x, z, (rnd() * 2 | 0) * Math.PI / 2)); scatter(1, 20, (x, z) => PP('ctower', x, z, 0)); scatter(7, 13, (x, z) => PP('plane', x, z, rnd() * 6.28));
+      for (let k = 0; k < 2; k++) scatter(1, 10, (x, z) => { const pl = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 6, 6), M({ color: 0xdddddd, metalness: .6 })); pl.position.set(x, 3, z); g.add(pl); const sk = new THREE.Mesh(new THREE.ConeGeometry(.45, 2.4, 10, 1, true), M({ color: 0xff6a1a, side: THREE.DoubleSide })); sk.rotation.z = Math.PI / 2; sk.position.set(x + 1.2, 5.8, z); g.add(sk); });
+      scatter(3, 12, (x, z) => PP('truck', x, z, rnd() * 6.28)); trees(80, 60, span / 2 + 260, 'broad');
+    }
+    if (env === 'night') {   // 야간 LED 경기장
+      const ex = 52, X0 = bb.x0 - ex, X1 = bb.x1 + ex, Z0 = bb.z0 - ex, Z1 = bb.z1 + ex;
+      PP('stand', cx, Z0 - 2, Math.PI, '', { len: X1 - X0 }); PP('stand', cx, Z1 + 2, 0, '', { len: X1 - X0 }); PP('stand', X0 - 2, cz, -Math.PI / 2, '', { len: Z1 - Z0 }); PP('stand', X1 + 2, cz, Math.PI / 2, '', { len: Z1 - Z0 });
+      for (const [x, z] of [[X0 + 6, Z0 + 6], [X1 - 6, Z0 + 6], [X0 + 6, Z1 - 6], [X1 - 6, Z1 - 6], [cx, Z0 + 6], [cx, Z1 - 6]]) PP('flood', x, z, Math.atan2(cx - x, cz - z) + Math.PI);
+      const ledM = new THREE.MeshBasicMaterial({ color: 0xffffff }), pts = []; for (let i = 0; i < this.loop.length - 1; i++) { const a = this.loop[i], b = this.loop[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L; for (let t = 4; t < L - 4; t += 6) for (const sd of [-1, 1]) pts.push([a[0] + ux * t - uz * sd * 5.5, a[1] + uz * t + ux * sd * 5.5, sd]); }
+      const led = new THREE.InstancedMesh(new THREE.BoxGeometry(.35, .18, .35), ledM, pts.length), m4 = new THREE.Matrix4(); pts.forEach(([x, z, sd], i) => { m4.makeTranslation(x, .12, z); led.setMatrixAt(i, m4); led.setColorAt(i, new THREE.Color(sd > 0 ? 0x22e0ff : 0xff3ad0)); }); led.frustumCulled = false; g.add(led);
+      const adT = canvasTex(512, 64, (c, w, h) => { const cols = ['#ff8a1f', '#22e0ff', '#ff3ad0', '#7cff4a']; for (let x = 0; x < w; x += 128) { c.fillStyle = cols[(x / 128) % 4]; c.fillRect(x, 0, 128, h); c.fillStyle = '#000'; c.font = '900 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('DRONE', x + 64, h / 2); } }, [8, 1]);
+      const adM = new THREE.MeshBasicMaterial({ map: adT }); for (const [x, z, ry, L] of [[cx, Z0 + 1.5, 0, X1 - X0], [cx, Z1 - 1.5, Math.PI, X1 - X0], [X0 + 1.5, cz, Math.PI / 2, Z1 - Z0], [X1 - 1.5, cz, -Math.PI / 2, Z1 - Z0]]) { const ad = new THREE.Mesh(new THREE.PlaneGeometry(L, 1), adM); ad.position.set(x, .6, z); ad.rotation.y = ry; g.add(ad); }
     }
   },
+  /* ---------- 군 장비 · 소품 모델 (자체 제작 일반형, 표식 없음) — 앞 = −z, 바닥 = y 0 ---------- */
+  kitMats(M, tint) {
+    const rnd = Math.random, sand = tint === 'sand';
+    const camoT = canvasTex(256, 256, (c, w, h) => { const P = sand ? ['#b39a6a', '#9c845a', '#c8b182', '#7d6a48'] : ['#4d5632', '#5f5337', '#2f3524', '#6a7246']; c.fillStyle = P[0]; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 46; i++) { c.fillStyle = P[1 + (i % 3)]; c.beginPath(); const x = rnd() * w, y = rnd() * h; for (let a = 0; a < 6.3; a += .7) { const r = 12 + rnd() * 22; c.lineTo(x + Math.cos(a) * r * 1.5, y + Math.sin(a) * r); } c.fill(); }
+      c.fillStyle = 'rgba(70,55,35,.25)'; for (let i = 0; i < 300; i++) c.fillRect(rnd() * w, h * .7 + rnd() * h * .3, 2 + rnd() * 4, 2); }, [1, 1]);
+    const bagT = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#6f6246'; c.fillRect(0, 0, w, h); for (let r = 0; r < 4; r++) for (let k = -1; k < 5; k++) { const x = k * 64 + (r % 2) * 32, y = r * 32; c.fillStyle = ['#9c8a62', '#a8966c', '#8f7f5a'][(r + k + 9) % 3]; c.beginPath(); c.roundRect(x + 2, y + 2, 60, 28, 12); c.fill(); c.strokeStyle = 'rgba(60,50,30,.5)'; c.lineWidth = 2; c.stroke(); } }, [1, 1]);
+    const hescoT = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#b4a27a'; c.fillRect(0, 0, w, h); for (let i = 0; i < 400; i++) { c.fillStyle = rnd() < .5 ? 'rgba(90,75,50,.15)' : 'rgba(255,255,255,.08)'; c.fillRect(rnd() * w, rnd() * h, 3, 3); } c.strokeStyle = '#5e5a50'; c.lineWidth = 2; for (let x = 0; x <= w; x += 32) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } for (let y = 0; y <= h; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } }, [1, 1]);
+    const corrT = canvasTex(256, 64, (c, w, h) => { for (let x = 0; x < w; x += 8) { c.fillStyle = (x / 8) % 2 ? '#7d8378' : '#666c62'; c.fillRect(x, 0, 8, h); } c.fillStyle = 'rgba(110,70,40,.25)'; for (let i = 0; i < 30; i++) c.fillRect(rnd() * w, rnd() * h, 4 + rnd() * 10, 2 + rnd() * 5); }, [6, 1]);
+    const netT = canvasTex(256, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(40,40,30,.9)'; c.lineWidth = 2; for (let x = 0; x <= w; x += 16) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } for (let y = 0; y <= h; y += 16) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+      const P = sand ? ['#b39a6a', '#8f7a50', '#c9b385'] : ['#3f4f28', '#5a5a32', '#2c3a1e', '#6b6a3c']; for (let i = 0; i < 520; i++) { c.fillStyle = P[i % P.length]; c.beginPath(); const x = rnd() * w, y = rnd() * h; c.ellipse(x, y, 5 + rnd() * 9, 3 + rnd() * 5, rnd() * 3, 0, 6.3); c.fill(); } }, [3, 3]);
+    const crossT = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#f1f1ec'; c.fillRect(0, 0, w, h); c.fillStyle = '#c81e1e'; c.fillRect(w * .38, h * .12, w * .24, h * .76); c.fillRect(w * .12, h * .38, w * .76, h * .24); }, [1, 1]);
+    const stripeT = canvasTex(256, 32, (c, w, h) => { for (let x = 0; x < w; x += 32) { c.fillStyle = (x / 32) % 2 ? '#f1f1ec' : '#c81e1e'; c.fillRect(x, 0, 32, h); } }, [1, 1]);
+    return {
+      od: M({ map: camoT, roughness: .8, metalness: .2 }), od2: M({ color: sand ? 0x7d6a48 : 0x3a4220, roughness: .85, metalness: .2 }),
+      trk: M({ color: 0x2a2a26, roughness: .9, metalness: .4 }), tyre: M({ color: 0x161616, roughness: .95, metalness: 0 }),
+      canvas: M({ color: sand ? 0xa8925f : 0x5b5e3b, roughness: 1, metalness: 0, side: THREE.DoubleSide }),
+      glass: M({ color: 0x1d2a36, roughness: .1, metalness: .7 }), white: M({ color: 0xe9e9e3, roughness: .6, metalness: .1 }),
+      cross: M({ map: crossT, roughness: .6, metalness: 0, side: THREE.DoubleSide }), stripe: M({ map: stripeT, roughness: .6 }),
+      sand: M({ map: bagT, roughness: 1, metalness: 0 }), hesco: M({ map: hescoT, roughness: 1, metalness: .05 }),
+      wood: M({ color: 0x6e5134, roughness: .95, metalness: 0 }), steel: M({ color: 0x70767b, roughness: .5, metalness: .7 }),
+      wire: M({ color: 0xa3a9ad, roughness: .35, metalness: .9 }), corr: M({ map: corrT, roughness: .6, metalness: .55, side: THREE.DoubleSide }),
+      net: new THREE.MeshStandardMaterial({ map: netT, alphaTest: .35, side: THREE.DoubleSide, roughness: 1, metalness: 0 }),
+      lamp: M({ color: 0xfff1c0, emissive: 0xffd27a, emissiveIntensity: 1.4 }), red: M({ color: 0xb3261e, roughness: .6 }),
+      conc: M({ color: 0x9a978f, roughness: .95, metalness: 0 }), blue: M({ color: 0x2f5b8a, roughness: .5, metalness: .4 }),
+    };
+  },
+  kit(kind, M, tint = '', opt = {}) {
+    const K = (this._km[tint || 'od'] ||= this.kitMats(M, tint)), o = new THREE.Group(), boxes = [], rnd = Math.random;
+    const B = (w, h, d, m, px, py, pz, rx = 0, ry = 0, rz = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(px, py, pz); b.rotation.set(rx, ry, rz); b.castShadow = b.receiveShadow = true; o.add(b); return b; };
+    const C = (...a) => boxes.push(a), BC = (w, h, d, m, px, py, pz) => { C(px, py, pz, w / 2, h / 2, d / 2); return B(w, h, d, m, px, py, pz); };
+    const cyl = (r1, r2, h, m, px, py, pz, rx = 0, rz = 0, seg = 14) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), m); c.position.set(px, py, pz); c.rotation.set(rx, 0, rz); c.castShadow = true; o.add(c); return c; };
+    const wheel = (r, w, px, py, pz) => { cyl(r, r, w, K.tyre, px, py, pz, 0, Math.PI / 2, 18); cyl(r * .55, r * .55, w + .02, K.od2, px, py, pz, 0, Math.PI / 2, 10); };
+    const plane = (w, h, m, px, py, pz, ry = 0, rx = 0) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(px, py, pz); p.rotation.set(rx, ry, 0); o.add(p); return p; };
+    const sub = (k, ox, oz, ry = 0, t = tint) => { const s = this.kit(k, M, t); s.o.position.set(ox, 0, oz); s.o.rotation.y = ry; o.add(s.o); const c = Math.cos(ry), sn = Math.sin(ry);
+      s.boxes.forEach(([x, y, z, hx, hy, hz]) => { const flip = Math.abs(sn) > .7; boxes.push([ox + x * c + z * sn, y, oz - x * sn + z * c, flip ? hz : hx, hy, flip ? hx : hz]); }); };
+    const netSheet = (w, d, y, sag, px = 0, pz = 0) => { const geo = new THREE.PlaneGeometry(w, d, 16, 16); geo.rotateX(-Math.PI / 2); const P = geo.attributes.position;
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i) / (w / 2), z = P.getZ(i) / (d / 2); P.setY(i, -sag * (1 - x * x) * (1 - z * z) - (Math.abs(x) > .92 ? (Math.abs(x) - .92) * 12 : 0) + rnd() * .08); }
+      geo.computeVertexNormals(); const m = new THREE.Mesh(geo, K.net); m.position.set(px, y, pz); m.castShadow = true; o.add(m); return m; };
+    let why = '장비';
+    if (kind === 'tank') {           // 전차 — 두 궤도 사이 차체 아래 폭 2.3 · 높이 0.2~1.7m
+      why = '전차';
+      for (const sx of [-1, 1]) { BC(.7, 1.15, 7.2, K.trk, sx * 1.6, .6, 0); for (let k = -3; k <= 3; k++) cyl(.36, .36, .2, K.od2, sx * 1.98, .5, k * .95, 0, Math.PI / 2, 16); B(.5, .08, 7.4, K.od, sx * 1.75, 1.42, 0); }
+      BC(3.9, .9, 7.0, K.od, 0, 2.15, 0); B(3.4, .5, 1.6, K.od, 0, 2.25, -3.7, -.5);
+      cyl(1.35, 1.6, .75, K.od, 0, 2.98, .3, 0, 0, 8); C(0, 2.98, .3, 1.55, .38, 1.55);
+      cyl(.1, .13, 4.6, K.od2, 0, 3.05, -3.6, Math.PI / 2); B(.5, .3, .6, K.od2, .7, 3.5, .6); B(.3, .5, .3, K.od2, -.8, 3.55, 1.0); B(1.2, .5, .8, K.od2, 0, 2.9, 2.1);
+    } else if (kind === 'apc') {      // 궤도 장갑차
+      why = '장갑차';
+      for (const sx of [-1, 1]) { B(.55, .85, 5.4, K.trk, sx * 1.2, .48, 0); for (let k = -2; k <= 2; k++) cyl(.3, .3, .18, K.od2, sx * 1.5, .42, k * 1.05, 0, Math.PI / 2, 14); }
+      B(2.9, 1.4, 5.0, K.od, 0, 1.45, .3); B(2.9, .9, 1.3, K.od, 0, 1.6, -2.55, .6);
+      cyl(.45, .5, .4, K.od2, .6, 2.35, -.8); cyl(.05, .05, 1.4, K.od2, .6, 2.55, -1.6, Math.PI / 2); B(.5, .4, .1, K.od2, -.5, 2.25, 1.6); B(1.6, 1.1, .1, K.od2, 0, 1.3, 2.82);
+      cyl(.015, .015, 2.6, K.trk, -1.2, 3.4, 2.2); C(0, 1.1, 0, 1.45, 1.1, 2.85);
+    } else if (kind === 'truck' || kind === 'amb') {   // 군용 트럭 · 군 구급차 (같은 차대)
+      why = kind === 'amb' ? '구급차' : '트럭';
+      for (const [z, d] of [[-2.4, 0], [.8, 1], [2.1, 1]]) for (const sx of [-1, 1]) wheel(.5, .38, sx * 1.0, .5, z);
+      B(1.9, .3, 6.2, K.od2, 0, .85, -.1);
+      B(2.2, 1.45, 1.6, K.od, 0, 1.75, -2.5); B(2.0, .75, 1.0, K.od, 0, 1.35, -3.75); B(2.0, .55, .04, K.glass, 0, 2.15, -3.31); B(.9, .45, .05, K.trk, 0, 1.35, -4.26);
+      for (const sx of [-1, 1]) B(.04, .5, .9, K.glass, sx * 1.11, 2.1, -2.5);
+      if (kind === 'amb') {
+        B(2.4, 2.2, 3.9, K.od, 0, 2.0, .95); for (const sx of [-1, 1]) plane(1.2, 1.2, K.cross, sx * 1.21, 2.1, .95, sx * Math.PI / 2); plane(1.1, 1.1, K.cross, 0, 2.1, 2.91); plane(1.3, 1.3, K.cross, 0, 3.11, .95, 0, -Math.PI / 2);
+        B(.3, .15, .2, M({ color: 0xff2020, emissive: 0xff2020, emissiveIntensity: .8 }), -.5, 2.55, -2.5); B(.3, .15, .2, M({ color: 0x2050ff, emissive: 0x2050ff, emissiveIntensity: .8 }), .5, 2.55, -2.5);
+        C(0, 1.55, -.6, 1.22, 1.55, 3.6);
+      } else {
+        B(2.4, .2, 4.2, K.od2, 0, 1.25, .95); for (const sx of [-1, 1]) B(.06, .55, 4.2, K.od2, sx * 1.18, 1.6, .95);
+        const cv = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 4.2, 14, 1, true, Math.PI / 2, Math.PI), K.canvas); cv.rotation.x = Math.PI / 2; cv.position.set(0, 2.15, .95); cv.castShadow = true; o.add(cv);
+        for (const sx of [-1, 1]) B(.04, .5, 4.2, K.canvas, sx * 1.2, 1.9, .95); plane(2.4, 1.9, K.canvas, 0, 2.3, 3.05);
+        C(0, 1.65, -.6, 1.22, 1.65, 3.6);
+      }
+    } else if (kind === 'gptent') {   // 대형 막사 텐트 9 × 5.4 · 용마루 3.0m (opt.open: 양쪽 문 열림)
+      why = '막사 텐트';
+      const wl = 1.7, rg = 3.0, hw = 2.7, hl = 4.5, rl = Math.hypot(hw, rg - wl), ra = Math.atan2(rg - wl, hw);
+      for (const sx of [-1, 1]) { plane(2 * hl, wl, K.canvas, sx * hw, wl / 2, 0, Math.PI / 2); const rg2 = new THREE.PlaneGeometry(rl, 2 * hl); rg2.rotateX(-Math.PI / 2); rg2.rotateZ(-sx * ra); const r = new THREE.Mesh(rg2, K.canvas); r.position.set(sx * hw / 2, (wl + rg) / 2, 0); r.castShadow = true; o.add(r); }
+      const sh = new THREE.Shape(); sh.moveTo(-hw, 0); sh.lineTo(hw, 0); sh.lineTo(hw, wl); sh.lineTo(0, rg); sh.lineTo(-hw, wl); sh.lineTo(-hw, 0);
+      if (opt.open) { const hl2 = new THREE.Path(); hl2.moveTo(-1.3, .02); hl2.lineTo(1.3, .02); hl2.lineTo(1.3, 2.15); hl2.lineTo(-1.3, 2.15); hl2.lineTo(-1.3, .02); sh.holes.push(hl2); }
+      for (const sz of [-1, 1]) { const e = new THREE.Mesh(new THREE.ShapeGeometry(sh), K.canvas); e.position.z = sz * hl; e.castShadow = true; o.add(e); if (opt.open) cyl(.16, .16, 2.7, K.canvas, 0, 2.3, sz * (hl + .12), 0, Math.PI / 2, 10); }
+      cyl(.06, .06, 2 * hl + .4, K.wood, 0, rg + .02, 0, Math.PI / 2, 0, 6);
+      for (const sx of [-1, 1]) for (const sz of [-1, 0, 1]) { const st = B(.04, .04, 1.6, K.wood, sx * (hw + .6), .3, sz * 3.5); st.rotation.z = sx * .9; }
+      for (const sx of [-1, 1]) for (const z of [-3, -1, 1, 3]) B(.75, .4, 1.9, K.od2, sx * 2.05, .2, z);   // 야전 침대
+      B(.3, .15, .3, K.lamp, 0, 2.6, -1.5); B(.3, .15, .3, K.lamp, 0, 2.6, 1.5);
+      for (const sx of [-1, 1]) C(sx * hw, .85, 0, .06, .85, hl);
+      for (const sx of [-1, 1]) C(sx * 1.95, 2.25, 0, .75, .2, hl);
+      C(0, 2.85, 0, 1.2, .2, hl);
+      if (opt.open) for (const sz of [-1, 1]) { for (const sx of [-1, 1]) C(sx * 2.0, .85, sz * hl, .7, .85, .05); C(0, 2.55, sz * hl, 1.4, .4, .05); }
+      else for (const sz of [-1, 1]) C(0, 1.4, sz * hl, hw, 1.4, .05);
+      for (const sx of [-1, 1]) C(sx * 2.05, .2, 0, .4, .2, 4.0);
+    } else if (kind === 'cp') {       // 지휘소 모래주머니 벙커 — 가운데 통로 폭 2.4 · 높이 2.4
+      why = '지휘소';
+      for (const sx of [-1, 1]) BC(2.4, 2.4, 7.0, K.sand, sx * 2.4, 1.2, 0);
+      B(7.2, .25, 7.0, K.wood, 0, 2.52, 0); B(7.2, .45, 7.0, K.sand, 0, 2.87, 0); C(0, 2.7, 0, 3.6, .3, 3.5);
+      for (let z = -3.2; z <= 3.2; z += 1.6) B(2.4, .18, .18, K.wood, 0, 2.31, z);
+      const mapT = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#d8d2b8'; c.fillRect(0, 0, w, h); c.strokeStyle = '#8a7a50'; for (let i = 0; i < 14; i++) { c.beginPath(); c.ellipse(rnd() * w, rnd() * h, 20 + rnd() * 40, 10 + rnd() * 25, rnd() * 3, 0, 6.3); c.stroke(); } c.strokeStyle = '#6a8ac0'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, h * .6); c.bezierCurveTo(w * .3, h * .3, w * .6, h * .9, w, h * .5); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; for (let x = 0; x < w; x += 32) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } for (let y = 0; y < h; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } }, [1, 1]);
+      plane(2.2, 1.1, M({ map: mapT, roughness: .8 }), -1.19, 1.5, -.8, Math.PI / 2); plane(2.2, 1.1, M({ map: mapT, roughness: .8 }), 1.19, 1.5, 1.2, -Math.PI / 2);
+      B(.12, .5, .7, K.od2, 1.14, 1.0, -1.4); B(.12, .35, .5, K.trk, 1.14, 1.5, -1.4); B(.12, .4, .6, K.od2, -1.14, .9, 1.6);
+      B(.4, .1, .2, K.lamp, 0, 2.33, -1.2); B(.4, .1, .2, K.lamp, 0, 2.33, 1.6);
+      netSheet(11, 11, 3.75, .3); for (const sx of [-1, 1]) for (const sz of [-1, 1]) { B(.14, 3.75, .14, K.wood, sx * 5, 1.88, sz * 5); C(sx * 5, 1.88, sz * 5, .1, 1.88, .1); }
+      C(0, 3.65, 0, 5.4, .12, 5.4);
+      for (const [x, z, h] of [[4.3, -2.2, 9], [-4.3, 2.4, 7.5]]) { cyl(.05, .07, h, K.steel, x, h / 2, z); C(x, h / 2, z, .1, h / 2, .1); }
+      B(1.1, 1.0, 1.9, K.od, 4.6, .5, 3.6); C(4.6, .5, 3.6, .55, .5, .95);
+    } else if (kind === 'gatehouse') {   // 훈련장 정문 — 통로 폭 4.4 · 높이 4.0
+      why = '정문';
+      for (const sx of [-1, 1]) { BC(.3, 4.4, .3, K.steel, sx * 2.35, 2.2, 0); BC(5.0, 2.2, 1.1, K.hesco, sx * 5.0, 1.1, 0); B(5.0, .08, 1.12, K.steel, sx * 5.0, 2.22, 0); }
+      BC(5.0, .4, .4, K.od2, 0, 4.2, 0);
+      const bT = canvasTex(512, 96, (c, w, h) => { c.fillStyle = '#2e3a24'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e8c21a'; c.lineWidth = 6; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = '#fff'; c.font = '900 58px "Noto Sans KR", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('전술 훈련장', w / 2, h / 2 + 2); }, [1, 1]);
+      const bm = M({ map: bT, roughness: .7 }); B(4.4, .8, .08, bm, 0, 4.85, 0); C(0, 4.85, 0, 2.2, .4, .06);
+      B(.5, 1.0, .5, K.stripe, 2.95, .5, 1.3); C(2.95, .5, 1.3, .25, .5, .25); B(.12, 3.6, .12, K.stripe, 2.95, 2.8, 1.3);
+      B(1.8, 2.5, 1.8, K.white, 4.6, 1.25, 2.7); B(1.6, .7, .04, K.glass, 4.6, 1.6, 1.79); B(2.0, .12, 2.0, K.od2, 4.6, 2.56, 2.7); C(4.6, 1.3, 2.7, .95, 1.3, .95);
+    } else if (kind === 'tower') {   // 경계 초소 — 다리 사이 폭 3.1 · 높이 4.2
+      why = '경계 초소';
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) BC(.26, 4.3, .26, K.wood, sx * 1.7, 2.15, sz * 1.7);
+      for (const sx of [-1, 1]) for (const k of [-1, 1]) B(.1, 4.6, .1, K.wood, sx * 1.7, 2.1, 0, k * .7);
+      BC(4.2, .2, 4.2, K.wood, 0, 4.3, 0);
+      for (const [x, z, w, d] of [[0, 2.0, 4.2, .4], [0, -2.0, 4.2, .4], [2.0, 0, .4, 4.2], [-2.0, 0, .4, 4.2]]) B(w, 1.0, d, K.sand, x, 4.9, z);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(.12, 1.4, .12, K.wood, sx * 2.0, 6.0, sz * 2.0);
+      B(4.7, .14, 4.7, K.corr, 0, 6.75, 0); C(0, 5.5, 0, 2.2, 1.35, 2.2);
+      cyl(.22, .28, .45, K.steel, 0, 5.75, -2.1, Math.PI / 2); for (const sz of [-1, 1]) B(.06, 4.4, .06, K.wood, 2.05, 2.2, .5 + sz * .25); for (let y = .4; y < 4.3; y += .4) B(.06, .05, .55, K.wood, 2.05, y, .5); C(2.05, 2.2, .5, .1, 2.2, .35);
+    } else if (kind === 'wire') {    // 철조망(3단 원형) + 위 가로대 — 사이 1.75~3.85m
+      why = '철조망';
+      const tg = new THREE.TorusGeometry(.5, .014, 4, 16), im = new THREE.InstancedMesh(tg, K.wire, 140), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let n = 0;
+      for (const [y, z, r] of [[.5, .48, 1], [.5, -.48, 1], [1.22, 0, .92]]) for (let x = -6.2; x <= 6.2 && n < 140; x += .28) { e.set(rnd() * .2, Math.PI / 2 + rnd() * .25, rnd() * .2); m4.compose(new V3(x, y, z), q.setFromEuler(e), new V3(r, r, r)); im.setMatrixAt(n++, m4); }
+      im.count = n; im.castShadow = true; o.add(im);
+      for (let x = -6; x <= 6; x += 3) B(.05, 1.7, .05, K.steel, x, .85, 0);
+      for (const sx of [-1, 1]) BC(.2, 4.2, .2, K.steel, sx * 3.2, 2.1, 0); BC(6.6, .2, .2, K.stripe, 0, 4.05, 0); C(0, .85, 0, 6.3, .85, .95);
+    } else if (kind === 'shelter') {   // 반원형 정비고 — 폭 8.4 · 높이 4.2 · 길이 12, 양쪽 열림
+      why = '정비고';
+      const sh = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 12, 28, 1, true, Math.PI / 2, Math.PI), K.corr); sh.rotation.x = Math.PI / 2; sh.position.y = 0; sh.castShadow = sh.receiveShadow = true; o.add(sh);
+      for (const sz of [-1, 1]) { const rb = new THREE.Mesh(new THREE.TorusGeometry(4.2, .09, 6, 28, Math.PI), K.steel); rb.position.z = sz * 6; o.add(rb); }
+      B(8.4, .05, 12, K.conc, 0, .025, 0);
+      B(1.0, 1.0, 3.0, K.wood, -3.2, .5, -2); C(-3.2, .5, -2, .5, .5, 1.5);
+      for (const [x, z] of [[3.2, 1.4], [3.2, 2.1], [3.25, 2.8]]) cyl(.3, .3, .9, K.blue, x, .45, z); C(3.2, .45, 2.1, .4, .45, 1.1);
+      for (const z of [-3.5, 0, 3.5]) B(.6, .08, .25, K.lamp, 0, 3.75, z);
+      for (const sx of [-1, 1]) { C(sx * 3.85, 1.4, 0, .35, 1.4, 6); C(sx * 2.9, 3.3, 0, .6, .5, 6); } C(0, 4.1, 0, 2.3, .25, 6);
+    } else if (kind === 'aid') {     // 의무 지원소 — 구급차 2대 사이 폭 3.1 · 위 차양 2.95m
+      why = '의무 지원소';
+      sub('amb', 2.75, 0); sub('amb', -2.75, 0);
+      const aw = plane(3.3, 4.2, K.canvas, 0, 3.05, .95, 0, -Math.PI / 2); aw.castShadow = true; C(0, 3.08, .95, 1.6, .08, 2.1);
+      const fT = canvasTex(128, 96, (c, w, h) => { c.fillStyle = '#f1f1ec'; c.fillRect(0, 0, w, h); c.fillStyle = '#c81e1e'; c.fillRect(w * .42, h * .15, w * .16, h * .7); c.fillRect(w * .28, h * .4, w * .44, h * .2); }, [1, 1]);
+      cyl(.04, .04, 4.5, K.steel, 4.6, 2.25, -2); plane(1.2, .9, M({ map: fT, side: THREE.DoubleSide }), 5.22, 4.0, -2, Math.PI / 2); C(4.6, 2.25, -2, .1, 2.25, .1);
+      for (const z of [-1, 1]) { B(.6, .25, 2.0, K.od2, 4.6, .4, z * 1.4 + 1); } B(.8, .5, .6, K.white, -4.5, .25, 2.5); C(4.6, .4, 1, .4, .4, 2.4);
+    } else if (kind === 'netv') {    // 위장망 아래 장갑차 2대 사이 — 폭 3.6 · 망 3.1m
+      why = '위장망';
+      sub('apc', 3.25, 0); sub('apc', -3.25, 0);
+      netSheet(11.5, 9.5, 3.55, .35); for (const sx of [-1, 1]) for (const sz of [-1, 1]) { B(.12, 3.55, .12, K.wood, sx * 5.4, 1.78, sz * 4.4); C(sx * 5.4, 1.78, sz * 4.4, .1, 1.78, .1); }
+      C(0, 3.4, 0, 5.8, .2, 4.8);
+    } else if (kind === 'nettank') { // 위장망을 덮은 전차 — 망 아래로 들어가 전차 하부 통과
+      why = '위장망 전차';
+      sub('tank', 0, 0);
+      netSheet(10, 11, 4.6, .4); for (const sx of [-1, 1]) for (const sz of [-1, 1]) { B(.14, 4.6, .14, K.wood, sx * 4.6, 2.3, sz * 5.2); C(sx * 4.6, 2.3, sz * 5.2, .1, 2.3, .1); }
+      for (const sx of [-1, 1]) { const sd = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 4.4, 8, 4), K.net); sd.position.set(sx * 4.75, 2.3, 0); sd.rotation.y = Math.PI / 2; sd.rotation.z = 0; const P = sd.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, rnd() * .25); sd.geometry.computeVertexNormals(); o.add(sd); C(sx * 4.75, 2.3, 0, .15, 2.3, 5.2); }
+      C(0, 4.45, 0, 5.0, .2, 5.6);
+    } else if (kind === 'hesco') {   // 방호벽 블록 줄 (길이 opt.len)
+      why = '방호벽'; const L = opt.len || 6; BC(L, 2.2, 1.1, K.hesco, 0, 1.1, 0); B(L, .06, 1.12, K.steel, 0, 2.21, 0);
+    } else if (kind === 'drums') {
+      why = '드럼통'; B(2.4, .14, 1.6, K.wood, 0, .07, 0); for (let i = 0; i < 6; i++) cyl(.29, .29, .88, i % 3 ? K.od2 : K.blue, -.75 + (i % 3) * .75, .58, i < 3 ? -.38 : .38); C(0, .55, 0, 1.2, .55, .8);
+    } else if (kind === 'gen') {
+      why = '발전기'; BC(1.3, 1.1, 2.2, K.od, 0, .75, 0); wheel(.32, .2, -.75, .32, .4); wheel(.32, .2, .75, .32, .4); B(.08, .08, 1.0, K.od2, 0, .35, -1.5); B(1.0, .5, .04, K.trk, 0, .9, 1.11);
+    } else if (kind === 'mast') {
+      why = '안테나'; const h = opt.h || 9; cyl(.05, .08, h, K.steel, 0, h / 2, 0); C(0, h / 2, 0, .12, h / 2, .12); B(.5, .5, .5, K.od2, 0, .25, 0);
+    } else if (kind === 'crates') {
+      why = '보급 상자'; for (let i = 0; i < 5; i++) BC(1.1, .6, .8, K.od2, (i % 3 - 1) * 1.15, .3 + (i > 2 ? .6 : 0), 0);
+    } else if (kind === 'plane') {   // 경비행기 (주기)
+      why = '항공기';
+      const bodyM = M({ color: 0xeeeeea, roughness: .4, metalness: .3 }), str = M({ color: 0x2f5b8a, roughness: .4, metalness: .3 });
+      cyl(.62, .3, 7.2, bodyM, 0, 1.25, .4, Math.PI / 2, 0, 14); B(1.15, .12, 7.4, str, 0, 1.0, .6);
+      B(10.5, .12, 1.5, bodyM, 0, 2.05, -.6); B(.1, 1.5, 1.2, bodyM, 0, 2.0, 3.6); B(3.4, .08, .9, bodyM, 0, 1.35, 3.6); B(1.0, .6, .6, K.glass, 0, 1.75, -1.0);
+      cyl(.08, .08, 2.1, K.trk, 0, 1.2, -3.35, 0, Math.PI / 2, 6); for (const sx of [-1, 1]) { cyl(.25, .25, .15, K.tyre, sx * 1.1, .25, -.3, 0, Math.PI / 2); B(.06, .9, .06, K.steel, sx * .9, .65, -.3, 0, 0, sx * .35); }
+      cyl(.2, .2, .12, K.tyre, 0, .2, -2.4, 0, Math.PI / 2);
+      C(0, 1.2, .4, .65, .7, 3.6); C(0, 2.05, -.6, 5.25, .1, .75); C(0, 1.6, 3.6, 1.7, .55, .5);
+    } else if (kind === 'ctower') {  // 비행장 관제탑
+      why = '관제탑'; BC(4, 12, 4, K.conc, 0, 6, 0); BC(5.2, 2.6, 5.2, K.glass, 0, 13.3, 0); B(5.8, .3, 5.8, K.steel, 0, 14.75, 0); cyl(.04, .04, 3, K.steel, 1.5, 16.4, 1.5);
+    } else if (kind === 'hangar') {  // 큰 격납고 (폭 22 · 높이 6.6 · 길이 26)
+      why = '격납고';
+      const gg = new THREE.CylinderGeometry(11, 11, 26, 32, 1, true, Math.PI / 2, Math.PI); gg.rotateX(Math.PI / 2); gg.scale(1, .6, 1); const sh = new THREE.Mesh(gg, K.corr); sh.castShadow = sh.receiveShadow = true; o.add(sh);
+      for (const sz of [-1, 1]) { const cg = new THREE.CircleGeometry(11, 32, 0, Math.PI); cg.scale(1, .6, 1); const cap = new THREE.Mesh(cg, M({ color: 0x8a9088, roughness: .7, metalness: .4, side: THREE.DoubleSide })); cap.position.z = sz * 13; o.add(cap); }
+      B(9, 5, .1, K.trk, 0, 2.5, 13.05); C(0, 3.3, 0, 11, 3.3, 13);
+    } else if (kind === 'stand') {  // 관람석(야간 경기장)
+      why = '관람석'; const L = opt.len || 30, crowd = canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#20242c'; c.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { c.fillStyle = ['#c84a3a', '#3a6ac8', '#e8e0c8', '#e0b030', '#59595f'][i % 5]; c.fillRect(rnd() * w, rnd() * h, 2, 3); } }, [6, 2]);
+      const cm = M({ map: crowd, roughness: .9 }); for (let k = 0; k < 6; k++) B(L, .55, 1.2, k % 2 ? cm : K.conc, 0, .3 + k * .55, k * 1.2); C(0, 1.7, 3.0, L / 2, 1.7, 3.6);
+      B(L, 1.2, .3, K.conc, 0, 3.6, 6.6);
+    } else if (kind === 'flood') {  // 투광등 탑
+      why = '조명탑'; const h = 24; cyl(.25, .35, h, K.steel, 0, h / 2, 0); C(0, h / 2, 0, .4, h / 2, .4); B(3.4, 1.6, .3, K.steel, 0, h + .6, 0); B(3.2, 1.4, .1, M({ color: 0xffffff, emissive: 0xfff6dc, emissiveIntensity: 2.5 }), 0, h + .6, -.2);
+    } else if (kind === 'barn') {    // 시골 창고(가을 들판)
+      why = '창고'; const rd = M({ color: 0x8a2f24, roughness: .85 }); BC(8, 4.5, 6, rd, 0, 2.25, 0); const sh = new THREE.Shape(); sh.moveTo(-3.4, 0); sh.lineTo(3.4, 0); sh.lineTo(0, 2.4); sh.lineTo(-3.4, 0);
+      const rf = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 8.6, bevelEnabled: false }), M({ color: 0x4a4a4a, roughness: .7, metalness: .4 })); rf.rotation.y = Math.PI / 2; rf.position.set(-4.3, 4.5, 0); rf.castShadow = true; o.add(rf); C(0, 5.7, 0, 4.3, 1.2, 3.4);
+      B(2.6, 3.2, .05, K.white, 0, 1.6, -3.03);
+    } else if (kind === 'hay') {
+      why = '건초더미'; cyl(.8, .8, 1.3, M({ color: 0xc8a25a, roughness: 1 }), 0, .8, 0, 0, Math.PI / 2, 16); C(0, .8, 0, .65, .8, .8);
+    } else if (kind === 'cabin') {   // 통나무집(설원)
+      why = '통나무집'; BC(6, 3, 5, K.wood, 0, 1.5, 0); const sh = new THREE.Shape(); sh.moveTo(-3, 0); sh.lineTo(3, 0); sh.lineTo(0, 2); sh.lineTo(-3, 0);
+      const rf = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 6.6, bevelEnabled: false }), M({ color: 0xf2f5f7, roughness: .9 })); rf.rotation.y = Math.PI / 2; rf.position.set(-3.3, 3, 0); rf.castShadow = true; o.add(rf); C(0, 4, 0, 3.3, 1, 3);
+      cyl(.3, .3, 2, K.conc, 1.5, 4.5, 1); B(1, .8, .05, K.lamp, 0, 1.6, -2.53);
+    }
+    let R = 1; for (const [x, , z, hx, , hz] of boxes) R = Math.max(R, Math.hypot(Math.abs(x) + hx, Math.abs(z) + hz) + 1);
+    return { o, boxes, R, why };
+  },
+  // 소품 놓기: 지형 높이에 맞추고 충돌 상자 등록
+  prop(g, kind, x, z, ry, M, tint = '', opt = {}) {
+    const k = this.kit(kind, M, tint, opt), y0 = this.gy(x, z), sc = opt.sc || 1; k.o.position.set(x, y0, z); k.o.rotation.y = ry; if (sc !== 1) k.o.scale.multiplyScalar(sc); g.add(k.o);
+    this.obs.push({ x, z, c: Math.cos(ry), s: Math.sin(ry), by: y0, R: k.R * sc, why: k.why + ' 충돌', boxes: k.boxes.map(b => b.map(v => v * sc)) });
+    return k;
+  },
+
   treeHit(r) {
     const p = this.pos, k0 = Math.floor((p.x - 4) / 20), k1 = Math.floor((p.x + 4) / 20), j0 = Math.floor((p.z - 4) / 20), j1 = Math.floor((p.z + 4) / 20);
     for (let a = k0; a <= k1; a++) for (let b = j0; b <= j1; b++) for (const t of this.tgrid?.get(a + ',' + b) || []) {
@@ -5111,6 +5372,7 @@ const FPV = {
     if (typeof CORR !== 'undefined' && CORR.grp) CORR.grp.visible = false;
     this.setupCourse();
     if (bgGroup) bgGroup.visible = false;
+    applyAtmos({ tod: this.E.tod || 'day', wx: this.E.wx || 'clear', snow: !!this.E.snow });
     this._env = { far: camera.far, fn: scene.fog?.near, ff: scene.fog?.far }; camera.far = 4000; if (scene.fog) { scene.fog.near = this.E.fog[0]; scene.fog.far = this.E.fog[1]; }
     this.build(); this.ui(); this.reset(); this.tourStart();
   },
@@ -5124,6 +5386,7 @@ const FPV = {
     if (drone) drone.g.visible = true;
     if (bgGroup) bgGroup.visible = true; this.tour = null; this.route = null; this.hm = null; this.tgrid = null;
     if (this._env) { camera.far = this._env.far; if (scene.fog) { scene.fog.near = this._env.fn; scene.fog.far = this._env.ff; } camera.updateProjectionMatrix(); }
+    applyAtmos();
     ['fpvHud', 'fpvRes', 'fpvArrow', 'fpvTour'].forEach(i => $(i)?.classList.add('hidden'));
     this.sound(0, 0); camera.fov = G.fov || 55; camera.updateProjectionMatrix();
   },
@@ -5143,7 +5406,7 @@ const FPV = {
   build() {
     if (this.grp) scene.remove(this.grp);
     this.model = null; this.gm = null; this.bd = null;   // 기체·고스트·전광판은 새 장면에 다시 만든다
-    const g = this.grp = new THREE.Group(); scene.add(g); this.gates = []; this.obs = [];
+    const g = this.grp = new THREE.Group(); scene.add(g); this.gates = []; this.obs = []; this._km = {};
     const env = envRT?.texture, rnd = Math.random;
     const M = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: .8, metalness: .1, envMap: env, envMapIntensity: .35 }, o));
     const olive = M({ color: 0x4a5330, roughness: .75, metalness: .15 });
@@ -5164,7 +5427,7 @@ const FPV = {
     const roofM = M({ color: 0x5a3b30, roughness: .7, metalness: .3, side: THREE.DoubleSide });
     const glass = M({ color: 0x1d2a36, roughness: .08, metalness: .7, transparent: true, opacity: .75 });
     const W = this.W, H = this.H, T = this.T, P = this.course.path, S = this.S;
-    const NAMES = { s: '게이트', v2: '2층 게이트', v3: '3층 게이트', h3: '3칸 게이트', tire: '타이어', log: '통나무', box: '컨테이너', house: '집 창문', under: '전차 하부', steel: '철골 구조물', bus: '버스 창문', flag: '깃발', w: '스피드 게이트', ring: '공중 링', arch: '바위 아치', treegap: '나무 사이', pipe: '배수관', bldg: '건물 통로', bridge: '육교 밑', ruin: '폐건물' };
+    const NAMES = { tentg: '막사 텐트', cp: '지휘소', gatehouse: '훈련장 정문', tower: '경계 초소', wire: '철조망', shelter: '정비고', aid: '의무 지원소', netv: '위장망', nettank: '위장망 전차', s: '게이트', v2: '2층 게이트', v3: '3층 게이트', h3: '3칸 게이트', tire: '타이어', log: '통나무', box: '컨테이너', house: '집 창문', under: '전차 하부', steel: '철골 구조물', bus: '버스 창문', flag: '깃발', w: '스피드 게이트', ring: '공중 링', arch: '바위 아치', treegap: '나무 사이', pipe: '배수관', bldg: '건물 통로', bridge: '육교 밑', ruin: '폐건물' };
     P.forEach(([x, z, type, b0, opt], i) => {
       const pv = i ? P[i - 1] : [S[0], S[1]], nx = i < P.length - 1 ? P[i + 1] : [S[0], S[1]];
       const yaw = opt?.h != null ? -rad(opt.h) : Math.atan2(-(nx[0] - pv[0]), -(nx[1] - pv[1])), c = Math.cos(yaw), sn = Math.sin(yaw), num = i + 1, last = i === P.length - 1, by = this.gy(x, z);
@@ -5240,6 +5503,16 @@ const FPV = {
         B(.5, .3, .6, od2, .7, 3.5, .6); B(.3, .5, .3, od2, -.8, 3.55, 1.0);                 // 해치·기관총 받침
         open({ ox: 0, oy: .95, w: 2.3, h: 1.5, fz: 3.65, ld: .05 });
         sign(String(num), .9, .45, 2.6, 2.6, 3.6); post(2.6, 2.35, 3.6);
+      } else if (['tentg', 'cp', 'gatehouse', 'tower', 'wire', 'shelter', 'aid', 'netv', 'nettank'].includes(type)) {   // 군 장비 자체가 통과 지점
+        const k = this.kit(type === 'tentg' ? 'gptent' : type, M, this.env === 'desert' ? 'sand' : '', { open: true }); gr.add(k.o); k.boxes.forEach(b => C(...b)); ob.R = Math.max(ob.R, k.R);
+        const D = { tentg: [[0, 1.15, 2.3, 1.75, 4.62, '막사 텐트(입구)'], [0, 1.15, 2.3, 1.75, -4.62, '막사 텐트(출구)']],
+          cp: [[0, 1.2, 2.1, 1.95, 3.62, '지휘소(입구)'], [0, 1.2, 2.1, 1.95, -3.62, '지휘소(출구)']],
+          gatehouse: [[0, 2.05, 4.2, 3.7, 0, '훈련장 정문']], tower: [[0, 2.1, 2.8, 3.6, 0, '경계 초소(다리 사이)']], wire: [[0, 2.8, 6.0, 2.0, 0, '철조망 위']],
+          shelter: [[0, 1.75, 3.0, 3.0, 6.05, '정비고(입구)'], [0, 1.75, 3.0, 3.0, -6.05, '정비고(출구)']], aid: [[0, 1.5, 2.8, 2.3, 0, '의무 지원소(구급차 사이)']], netv: [[0, 1.55, 3.0, 2.4, 0, '위장망 아래(장갑차 사이)']],
+          nettank: [[0, .95, 2.3, 1.5, 3.65, '위장망 전차 하부']] }[type];
+        for (const [ox, oy, w, h, fz, sub] of D) open({ ox, oy, w, h, fz, ld: .05, sub });
+        const sy = { tentg: 3.45, cp: 3.25, tower: 4.05, wire: 4.55, shelter: 4.55, aid: 3.6, netv: 3.95, nettank: 5.0 }[type];
+        if (type === 'gatehouse') sign(String(num), .9, .45, -3.4, 1.5, .6); else sign(String(num), .9, .45, 0, sy, D[0][4] + .14);
       } else if (type === 'bus') {
         const body = M({ color: 0x5b6440, roughness: .6, metalness: .25 }), hz = 1.25, len = 9;
         BC(len, .3, 2 * hz, body, 0, .75, 0); BC(len, .3, 2 * hz, body, 0, 3.05, 0);
