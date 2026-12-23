@@ -463,7 +463,7 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
         <div style="grid-column:1/-1"><label class="f">기체 색 (경쟁할 때 내 기체 구분 · 이름표 색)</label><div class="seg" id="segFpvColor"><button data-v="white"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#f2f2f2;border:1px solid #888;margin-right:6px;vertical-align:-1px"></i>흰색</button><button data-v="red"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#e03030;border:1px solid #888;margin-right:6px;vertical-align:-1px"></i>빨강</button><button data-v="black"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2a2a2e;border:1px solid #888;margin-right:6px;vertical-align:-1px"></i>검정</button><button data-v="blue"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2f6fe0;border:1px solid #888;margin-right:6px;vertical-align:-1px"></i>파랑</button><button data-v="yellow"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#f2c80f;border:1px solid #888;margin-right:6px;vertical-align:-1px"></i>노랑</button></div>
           <label class="f" style="margin-top:8px">기체 종류 (조종 특성)</label><div class="seg" id="segFpvType"><button data-v="std5">5인치 표준</button><button data-v="trainer">5인치 교육형</button><button data-v="racer">5인치 레이서</button><button data-v="lr7">7인치 장거리</button><button data-v="whoop">초소형 덕트</button></div><p class="d" id="fpvTypeD" style="margin:6px 0 0"></p></div>
         <div style="grid-column:1/-1"><label class="f">스로틀 방식</label><div class="seg" id="segFpvThr"><button data-v="lin">FPV 방식 (맨 아래 = 정지, 올릴수록 상승)</button><button data-v="mid">교육용 방식 (가운데 = 제자리)</button></div></div>
-        <div style="grid-column:1/-1;border:1px solid #3a4652;border-radius:12px;padding:10px 12px;margin-top:4px"><b>나만의 세팅</b> <span style="opacity:.7;font-size:12.5px">— 바로 저장됩니다</span> <button id="fpvSetReset" style="float:right;font-size:12px;padding:3px 8px">기본값</button><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvTilt" style="font-size:13.5px">카메라 각도</label><input type="range" id="in_fpvTilt" data-k="fpvTilt" data-d="0" data-u="°" min="0" max="45" step="1"><span class="num" id="v_fpvTilt" style="text-align:right"></span></div><div style="font-size:12px;opacity:.65;margin:2px 0 0 160px">0° = 수평(초보) → 실력이 늘면 1°씩 올려 최대 45°. 비행 중 [ ] 키로도 1°씩 조절</div><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvRp" style="font-size:13.5px">엘리베이터 감도</label><input type="range" id="in_fpvRp" data-k="fpvRp" data-d="100" data-u="%" min="30" max="150" step="5"><span class="num" id="v_fpvRp" style="text-align:right"></span></div><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvRr" style="font-size:13.5px">에일러론 감도</label><input type="range" id="in_fpvRr" data-k="fpvRr" data-d="100" data-u="%" min="30" max="150" step="5"><span class="num" id="v_fpvRr" style="text-align:right"></span></div><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvRy" style="font-size:13.5px">러더 감도</label><input type="range" id="in_fpvRy" data-k="fpvRy" data-d="100" data-u="%" min="30" max="150" step="5"><span class="num" id="v_fpvRy" style="text-align:right"></span></div><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvRt" style="font-size:13.5px">스로틀 감도(최대 출력)</label><input type="range" id="in_fpvRt" data-k="fpvRt" data-d="100" data-u="%" min="50" max="100" step="5"><span class="num" id="v_fpvRt" style="text-align:right"></span></div><div style="font-size:12px;opacity:.65;margin:2px 0 0 160px">FPV 방식 스로틀에 적용</div><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvExpo" style="font-size:13.5px">엑스포(가운데 부드럽게)</label><input type="range" id="in_fpvExpo" data-k="fpvExpo" data-d="30" data-u="%" min="0" max="70" step="5"><span class="num" id="v_fpvExpo" style="text-align:right"></span></div><div style="font-size:12px;opacity:.65;margin:2px 0 0 160px">높일수록 스틱 가운데 부근이 둔하고 끝에서 빨라짐</div></div>
+        <div style="grid-column:1/-1;border:1px solid #3a4652;border-radius:12px;padding:10px 12px;margin-top:4px"><b>나만의 세팅</b> <span style="opacity:.7;font-size:12.5px">— 바로 저장됩니다</span> <button id="fpvSetReset" style="float:right;font-size:12px;padding:3px 8px">기본값</button><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvTilt" style="font-size:13.5px">카메라 각도</label><input type="range" id="in_fpvTilt" data-k="fpvTilt" data-d="0" data-u="°" min="0" max="45" step="1"><span class="num" id="v_fpvTilt" style="text-align:right"></span></div><div style="font-size:12px;opacity:.65;margin:2px 0 0 160px">0° = 수평(초보) → 실력이 늘면 1°씩 올려 최대 45°. 비행 중 [ ] 키로도 1°씩 조절</div><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvRp" style="font-size:13.5px">엘리베이터 감도</label><input type="range" id="in_fpvRp" data-k="fpvRp" data-d="100" data-u="%" min="30" max="300" step="5"><span class="num" id="v_fpvRp" style="text-align:right"></span></div><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvRr" style="font-size:13.5px">에일러론 감도</label><input type="range" id="in_fpvRr" data-k="fpvRr" data-d="100" data-u="%" min="30" max="300" step="5"><span class="num" id="v_fpvRr" style="text-align:right"></span></div><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvRy" style="font-size:13.5px">러더 감도</label><input type="range" id="in_fpvRy" data-k="fpvRy" data-d="100" data-u="%" min="30" max="300" step="5"><span class="num" id="v_fpvRy" style="text-align:right"></span></div><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvRt" style="font-size:13.5px">스로틀 감도(파워)</label><input type="range" id="in_fpvRt" data-k="fpvRt" data-d="100" data-u="%" min="50" max="250" step="5"><span class="num" id="v_fpvRt" style="text-align:right"></span></div><div style="font-size:12px;opacity:.65;margin:2px 0 0 160px">높이면 같은 스로틀에서 더 힘차게 상승·가속 (제자리 지점은 그대로)</div><div style="display:grid;grid-template-columns:150px 1fr 58px;gap:10px;align-items:center;margin-top:8px"><label for="in_fpvExpo" style="font-size:13.5px">엑스포(가운데 부드럽게)</label><input type="range" id="in_fpvExpo" data-k="fpvExpo" data-d="30" data-u="%" min="0" max="70" step="5"><span class="num" id="v_fpvExpo" style="text-align:right"></span></div><div style="font-size:12px;opacity:.65;margin:2px 0 0 160px">높일수록 스틱 가운데 부근이 둔하고 끝에서 빨라짐</div></div>
         <div style="grid-column:1/-1"><label class="f">고스트 경쟁 (반투명 하늘색 기체와 같이 비행)</label><div class="seg" id="segFpvGhost"><button data-v="none">없음</button><button data-v="me">내 최고 기록</button><button data-v="inst">교관 기록</button><button data-v="beg">초급</button><button data-v="mid">중급</button><button data-v="adv">상급</button></div></div>
       </div>
       <label class="f" for="inName">이름</label>
@@ -4920,11 +4920,11 @@ const FPV = {
     blue: { n: '파랑', col: 0x1f5fd0, acc: 0xffffff, css: '#2f6fe0' },
     yellow: { n: '노랑', col: 0xf2c80f, acc: 0x222222, css: '#f2c80f' },
   },
-  // 코스: [x, z, 종류, 바닥 높이] — s 단일 · v2/v3 세로 2·3층 · h3 가로 3칸 · tire 타이어 · log 통나무 · under 트럭 하부 · house 집 창문 · steel 철골 · bus 버스 창문 · box 컨테이너
+  // 코스: [x, z, 종류, 바닥 높이] — s 단일 · v2/v3 세로 2·3층 · h3 가로 3칸 · tire 타이어 · log 통나무 · under 전차 하부 · house 집 창문 · steel 철골 · bus 버스 창문 · box 컨테이너
   COURSES: {
     edu: { n: '기본 교육 코스', d: '단일 게이트 · 세로 2·3층 게이트 · 가로 3칸 게이트',
       path: [[0, 16, 's', .6], [-10, 0, 's', 1.5], [-24, -18, 'v3', .4], [-16, -42, 's', 1.0], [2, -56, 'h3', .6], [22, -44, 's', .8], [27, -20, 'v2', .6], [16, 0, 's', 1.2], [8, 16, 's', .6]] },
-    field: { n: '실전 지형 코스', d: '타이어 · 통나무 · 트럭 하부 · 집 창문 · 철골 구조물 · 버스 창문 · 컨테이너',
+    field: { n: '실전 지형 코스', d: '타이어 · 통나무 · 전차 하부 · 집 창문 · 철골 구조물 · 버스 창문 · 컨테이너',
       path: [[0, 16, 'tire'], [-12, 2, 'log'], [-25, -16, 'under'], [-20, -40, 'house'], [-2, -56, 'steel'], [18, -48, 'bus'], [28, -26, 'box'], [22, -4, 'tire'], [8, 14, 'steel']] },
   },
   start() {
@@ -4947,6 +4947,8 @@ const FPV = {
     this.sound(0, 0); camera.fov = G.fov || 55; camera.updateProjectionMatrix();
   },
   reset() {
+    for (const f of this.debris || []) { this.grp?.remove(f.o); f.o.geometry?.dispose(); } this.debris = []; this.spin = null;
+    if (this.model) { this.model.userData.blades.forEach(b => b.visible = true); this.model.userData.lost = []; }
     this.pos.set(this.START[0], .06, this.START[1]); this.prev.copy(this.pos); this.vel.set(0, 0, 0);
     this.ang = { p: 0, r: 0, y: 0 }; this.q.setFromEuler(new THREE.Euler(0, 0, 0, 'YXZ'));
     this.armed = false; this.landed = true; this.crashed = false; this.done = false; this.next = 0; this.t0 = -1; this.t = 0;
@@ -4981,7 +4983,7 @@ const FPV = {
     const roofM = M({ color: 0x5a3b30, roughness: .7, metalness: .3, side: THREE.DoubleSide });
     const glass = M({ color: 0x1d2a36, roughness: .08, metalness: .7, transparent: true, opacity: .75 });
     const W = this.W, H = this.H, T = this.T, P = this.course.path, S = this.START;
-    const NAMES = { s: '게이트', v2: '2층 게이트', v3: '3층 게이트', h3: '3칸 게이트', tire: '타이어', log: '통나무', box: '컨테이너', house: '집 창문', under: '트럭 하부', steel: '철골 구조물', bus: '버스 창문' };
+    const NAMES = { s: '게이트', v2: '2층 게이트', v3: '3층 게이트', h3: '3칸 게이트', tire: '타이어', log: '통나무', box: '컨테이너', house: '집 창문', under: '전차 하부', steel: '철골 구조물', bus: '버스 창문' };
     P.forEach(([x, z, type, b0], i) => {
       const pv = i ? P[i - 1] : [S[0], S[1]], nx = i < P.length - 1 ? P[i + 1] : [x + (x - pv[0]), z + (z - pv[1])];
       const yaw = Math.atan2(-(nx[0] - pv[0]), -(nx[1] - pv[1])), c = Math.cos(yaw), sn = Math.sin(yaw), num = i + 1, last = i === P.length - 1;
@@ -5043,16 +5045,20 @@ const FPV = {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * hw, hh), M({ color: 0x20231a, side: THREE.BackSide })); m.position.set(0, hh / 2, 0); m.visible = false; gr.add(m);
         open({ ox: 0, oy: 1.28, w: 2.1, h: 2.2, fz: L / 2 + .02, ld: .06 });
         sign(String(num), .9, .45, 0, hh + .4, L / 2); post(0, hh + .15, L / 2);
-      } else if (type === 'under') {
-        const cab = M({ color: 0x4f5a34, roughness: .7, metalness: .2 });
-        BC(7, .3, 1.1, steel, 0, 1.15, 0);                       // 차대
-        BC(1.9, 1.8, 2.4, cab, 2.6, 2.2, 0);                     // 운전실
-        BC(4.6, 2.1, 2.5, cab, -1.1, 2.35, 0);                   // 적재함
-        B(.05, .6, 2.0, glass, 3.56, 2.6, 0);
-        for (const wx of [2.8, -2.8]) for (const wz of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.6, .6, .42, 20), rubber); w.rotation.x = Math.PI / 2; w.position.set(wx, .6, wz * 1.0); w.castShadow = true; gr.add(w); C(wx, .6, wz * 1.0, .6, .6, .22); }
-        const ax = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 5.6, 8), steel); ax.rotation.z = Math.PI / 2; ax.position.y = 1.0; gr.add(ax);
-        open({ ox: 0, oy: .58, w: 4.4, h: .7, fz: 1.3, ld: .05 });
-        sign(String(num), .9, .45, 0, 3.9, 0); post(0, 3.65, 0);
+      } else if (type === 'under') {   // 전차: 차체 길이 방향(z)으로 두 궤도 사이 하부를 통과 — 통로 폭 2.3m · 높이 0.2~1.7m
+        const od = M({ color: 0x4b5320, roughness: .75, metalness: .25 }), od2 = M({ color: 0x3d4519, roughness: .8, metalness: .2 }), trk = M({ color: 0x2a2a26, roughness: .9, metalness: .4 });
+        for (const sx of [-1, 1]) {
+          BC(.7, 1.15, 7.2, trk, sx * 1.6, .6, 0);                                           // 궤도
+          for (let k = -3; k <= 3; k++) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .2, 16), od2); w.rotation.z = Math.PI / 2; w.position.set(sx * 1.98, .5, k * .95); gr.add(w); }   // 보기륜
+          B(.5, .08, 7.4, od, sx * 1.75, 1.42, 0);                                            // 흙받이
+        }
+        BC(3.9, .9, 7.0, od, 0, 2.15, 0);                                                    // 차체 (바닥 1.7m)
+        B(3.4, .5, 1.6, od, 0, 2.25, -3.7, 0).rotation.x = -.5;                              // 앞 경사 장갑
+        const tu = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.6, .75, 8), od); tu.position.set(0, 2.98, .3); tu.castShadow = true; gr.add(tu); C(0, 2.98, .3, 1.55, .38, 1.55);   // 포탑
+        const gun = new THREE.Mesh(new THREE.CylinderGeometry(.1, .13, 4.6, 12), od2); gun.rotation.x = Math.PI / 2; gun.position.set(0, 3.05, -3.6); gun.castShadow = true; gr.add(gun);
+        B(.5, .3, .6, od2, .7, 3.5, .6); B(.3, .5, .3, od2, -.8, 3.55, 1.0);                 // 해치·기관총 받침
+        open({ ox: 0, oy: .95, w: 2.3, h: 1.5, fz: 3.65, ld: .05 });
+        sign(String(num), .9, .45, 2.6, 2.6, 3.6); post(2.6, 2.35, 3.6);
       } else if (type === 'bus') {
         const body = M({ color: 0x5b6440, roughness: .6, metalness: .25 }), hz = 1.25, len = 9;
         BC(len, .3, 2 * hz, body, 0, .75, 0); BC(len, .3, 2 * hz, body, 0, 3.05, 0);
@@ -5199,17 +5205,18 @@ const FPV = {
     const powered = this.armed && this.bat > 0;
     // 나만의 세팅: 감도(%)·엑스포 — 고스트 생성(sim)은 기본값
     const R = this.sim ? { p: 1, r: 1, y: 1, t: 1, e: 0 } : { p: (cfg.fpvRp ?? 100) / 100, r: (cfg.fpvRr ?? 100) / 100, y: (cfg.fpvRy ?? 100) / 100, t: (cfg.fpvRt ?? 100) / 100, e: (cfg.fpvExpo ?? 30) / 100 };
-    const xp = v => v * (1 - R.e) + v * v * v * R.e, sp_ = xp(s.pit) * R.p, sr_ = xp(s.rol) * R.r, sy_ = xp(s.yaw) * R.y;
-    const tN = powered ? clamp(thrIn * (lin ? R.t : 1), 0, 1) : 0;
+    const xp = v => v * (1 - R.e) + v * v * v * R.e, sp_ = xp(s.pit) * R.p, sr_ = xp(s.rol) * R.r, sy_ = xp(s.yaw) * R.y;   // 100% = 기본, 300%까지
+    const tN = powered ? clamp(thrIn, 0, 1) : 0;
     this.rpm = lerp(this.rpm, powered ? .35 + tN * .65 : 0, 1 - Math.exp(-dt * (powered ? 6 : 1.5)));
     if (this.armed) this.bat = Math.max(0, this.bat - dt * (.12 + tN * .55));
     this.prev.copy(this.pos);
     if (!this.crashed) {
       // 자세
       if (this.mode === 'angle') {
-        const A = rad(this.ty.A), k = 1 - Math.exp(-dt * 9);
+        // 감도: 최대 기울기(최대 80°)와 반응 속도를 함께 키움
+        const A = rad(this.ty.A), kp = 1 - Math.exp(-dt * 9 * Math.max(1, R.p)), kr = 1 - Math.exp(-dt * 9 * Math.max(1, R.r)), cap = rad(80);
         this.ang.y = wrapPi(this.ang.y - sy_ * rad(180) * dt);
-        this.ang.p = lerp(this.ang.p, -clamp(sp_, -1.5, 1.5) * A, k); this.ang.r = lerp(this.ang.r, -clamp(sr_, -1.5, 1.5) * A, k);
+        this.ang.p = lerp(this.ang.p, -clamp(sp_ * A, -cap, cap), kp); this.ang.r = lerp(this.ang.r, -clamp(sr_ * A, -cap, cap), kr);
         if (this.landed) { this.ang.p = 0; this.ang.r = 0; }
         this.q.setFromEuler(new THREE.Euler(this.ang.p, this.ang.y, this.ang.r, 'YXZ'));
       } else {
@@ -5221,7 +5228,8 @@ const FPV = {
         const e = new THREE.Euler().setFromQuaternion(this.q, 'YXZ'); this.ang = { p: e.x, y: e.y, r: e.z };
       }
       const up = new V3(0, 1, 0).applyQuaternion(this.q);
-      let acc = 9.81 * (tN <= this.HOV ? tN / this.HOV : 1 + (tN - this.HOV) / (1 - this.HOV) * (this.ty.k / this.HOV - 1));
+      const upY = up.y;   // 아래 계산에서 up이 추력 벡터로 바뀌므로 기울기는 따로 보관
+      let acc = 9.81 * (tN <= this.HOV ? tN / this.HOV : 1 + (tN - this.HOV) / (1 - this.HOV) * (this.ty.k / this.HOV - 1) * R.t);
       if (this.mode === 'angle') acc /= Math.max(.55, up.y);           // 앵글 모드: 기울여도 고도가 덜 떨어지게
       const a = up.multiplyScalar(acc); a.y -= 9.81;
       const v = this.vel, sp = v.length();
@@ -5230,18 +5238,28 @@ const FPV = {
       if (this.landed) { if (a.y > .3) { this.landed = false; if (this.t0 < 0) { this.t0 = G.t; this.msg('출발!', 1200); } } else { v.set(0, 0, 0); a.set(0, 0, 0); } }
       v.addScaledVector(a, dt); this.pos.addScaledVector(v, dt);
       // 지면
-      if (this.pos.y <= .06) {
-        const imp = v.length();
-        if (!this.landed && (imp > 5.5 || up.y < .5)) this.crash('지면 충돌');
-        this.pos.y = .06; if (!this.crashed) { this.landed = true; v.set(0, 0, 0); }
+      if (this.pos.y <= .06) {   // 살짝 닿거나 내려앉는 것은 괜찮음 — 세게 떨어지거나 고속으로 긁거나 뒤집히면 파손
+        const vy = -v.y, hs = Math.hypot(v.x, v.z);
+        if (!this.landed && (vy > 7 || hs > 15 || upY < -.2)) this.crash(vy > 7 ? `지면 충돌 — 세게 떨어짐 (${vy.toFixed(1)} m/s)` : hs > 15 ? `지면 충돌 — 고속으로 긁힘 (${Math.round(hs * 3.6)} km/h)` : '지면 충돌 — 뒤집힘');
+        this.pos.y = .06;
+        if (!this.crashed && !this.landed) {
+          if (hs < 1.2 && vy < 3) { this.landed = true; v.set(0, 0, 0); }
+          else { v.y = Math.max(0, vy * .2); v.x *= .9; v.z *= .9; if (vy > 1.5 && G.t - (this._tk || 0) > .25) { this._tk = G.t; this.bp(150, 0, .05); } }
+        }
       }
       this.collide();
       this.gateCheck();
       if (Math.abs(this.pos.x) > 70 || this.pos.z < -100 || this.pos.z > 70 || this.pos.y > 60) this.crash('비행 구역 이탈');
       if (this.armed && this.bat <= 0 && !this.landed) this.msg('배터리 방전 — 전원 차단', 2000);
     } else {
-      this.vel.y -= 9.81 * dt; this.pos.addScaledVector(this.vel, dt); if (this.pos.y < .08) { this.pos.y = .08; this.vel.set(0, 0, 0); }
+      this.vel.y -= 9.81 * dt; this.pos.addScaledVector(this.vel, dt);
+      if (this.spin && this.spin.lengthSq() > .01) { const w = this.spin.clone(), a2 = w.length() * dt; this.q.premultiply(new THREE.Quaternion().setFromAxisAngle(w.normalize(), a2)); }
+      if (this.pos.y < .08) { this.pos.y = .08; if (this.vel.y < -2) { this.vel.y *= -.3; this.vel.x *= .6; this.vel.z *= .6; } else { this.vel.y = 0; this.vel.x *= .9; this.vel.z *= .9; } this.spin?.multiplyScalar(.85);
+        if (this.spin && this.spin.length() < 1.5) { const e = new THREE.Euler().setFromQuaternion(this.q, 'YXZ'); this.q.setFromEuler(new THREE.Euler(clamp(e.x, -.35, .35), e.y, Math.abs(e.z) > 1 ? Math.sign(e.z) * Math.PI / 2.2 : e.z, 'YXZ')); this.spin.set(0, 0, 0); } }
     }
+    if (this.debris?.length) for (const f of this.debris) {   // 파편
+      if (f.o.position.y > .02 || f.v.lengthSq() > .01) { f.v.y -= 9.81 * dt; f.o.position.addScaledVector(f.v, dt); f.o.rotation.x += f.w.x * dt; f.o.rotation.y += f.w.y * dt; f.o.rotation.z += f.w.z * dt;
+        if (f.o.position.y < .015) { f.o.position.y = .015; f.v.y = Math.abs(f.v.y) > 1.5 ? -f.v.y * .3 : 0; f.v.x *= .6; f.v.z *= .6; f.w.multiplyScalar(.5); if (f.v.lengthSq() < .05) f.v.set(0, 0, 0); } } }
     if (this.t0 >= 0 && !this.done && !this.crashed) this.t = G.t - this.t0;
     // 게이트 깜빡임
     this.flash = this.flash.filter(f => { f.t -= dt; if (f.t <= 0) { this.paint(f.i); return false; } return true; });
@@ -5259,15 +5277,15 @@ const FPV = {
       const L = this.local(o, this.pos);
       for (const [cx, cy, cz, hx, hy, hz] of o.boxes) {
         if (Math.abs(L.x - cx) < hx + r && Math.abs(L.y - cy) < hy + r && Math.abs(L.z - cz) < hz + r) {
-          if (this.vel.length() > 3) return this.crash(o.why || '장애물 충돌');
-          this.pos.copy(this.prev); this.vel.multiplyScalar(-.2); return;
+          if (this.vel.length() > 6) return this.crash(o.why || '장애물 충돌');
+          this.pos.copy(this.prev); this.vel.multiplyScalar(-.3); this.tick(); return;
         }
       }
       for (const [cx, cy, cz, ri, ro, hz] of o.rings || []) {
         const d = Math.hypot(L.x - cx, L.y - cy);
         if (Math.abs(L.z - cz) < hz + r && d > ri - r && d < ro + r) {
-          if (this.vel.length() > 3) return this.crash(o.why);
-          this.pos.copy(this.prev); this.vel.multiplyScalar(-.2); return;
+          if (this.vel.length() > 6) return this.crash(o.why);
+          this.pos.copy(this.prev); this.vel.multiplyScalar(-.3); this.tick(); return;
         }
       }
     }
@@ -5296,9 +5314,28 @@ const FPV = {
       }
     }
   },
+  tick() { if (this.sim || G.t - (this._tk || 0) < .25) return; this._tk = G.t; this.bp(240, 0, .05); this.msg('살짝 부딪힘 — 계속 비행', 900); },
   crash(why) {
     if (this.crashed) return; this.crashed = true; this.armed = false; if (this.sim) return;
-    this.bp(200, 0, .4); this.bp(120, .2, .5); this.vel.multiplyScalar(.15);
+    this.bp(200, 0, .4); this.bp(120, .2, .5); this.bp(90, .05, .25);
+    // 프롭 1~2개와 파편이 튀어 나가고 기체는 굴러감
+    const sp = this.vel.length(), d = this.model; this.debris = this.debris || [];
+    this.spin = new V3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize().multiplyScalar(8 + sp * .8);
+    if (d) {
+      const n = sp > 9 ? 2 : 1, idx = [0, 1, 2, 3].sort(() => Math.random() - .5).slice(0, n);
+      const sc = this.ty.sc;
+      for (const i of idx) {
+        const bl = d.userData.blades[i]; bl.visible = false; d.userData.lost = (d.userData.lost || []).concat(i);
+        const f = bl.clone(); f.visible = true; f.scale.setScalar(sc); f.position.copy(bl.getWorldPosition(new V3())); this.grp.add(f);
+        this.debris.push({ o: f, v: this.vel.clone().multiplyScalar(.4).add(new V3((Math.random() - .5) * 6, 2 + Math.random() * 4, (Math.random() - .5) * 6)), w: new V3(Math.random() * 30, Math.random() * 40, Math.random() * 30), t: 0 });
+      }
+      for (let i = 0; i < 6; i++) {
+        const f = new THREE.Mesh(new THREE.BoxGeometry(.012 * sc, .006 * sc, (.015 + Math.random() * .025) * sc), new THREE.MeshStandardMaterial({ color: i % 2 ? this.co.col : 0x1c1c1e, roughness: .5 }));
+        f.position.copy(this.pos); this.grp.add(f);
+        this.debris.push({ o: f, v: this.vel.clone().multiplyScalar(.3).add(new V3((Math.random() - .5) * 5, 1 + Math.random() * 3, (Math.random() - .5) * 5)), w: new V3(Math.random() * 20, Math.random() * 20, Math.random() * 20), t: 0 });
+      }
+    }
+    this.vel.multiplyScalar(.45); this.vel.y = Math.max(this.vel.y, 1.5);
     this.result(false, why);
   },
   finish() {
@@ -5437,10 +5474,9 @@ const FPV = {
   place(dt) {
     const d = this.model || (this.model = this.makeModel(this.ty, this.co, cfg.name || '나'));
     d.position.copy(this.pos); d.quaternion.copy(this.q);
-    if (this.crashed) d.rotation.z = 1.3;
     d.visible = this.cam !== 'fpv';
     d.userData.props.forEach((p, i) => { p.rotation.y += (i % 2 ? -1 : 1) * this.rpm * 90 * dt; p.material && (p.material.opacity = this.rpm > .2 ? .35 : 0); });
-    d.userData.blades.forEach((b, i) => { b.rotation.y += (i % 2 ? -1 : 1) * this.rpm * 90 * dt; b.visible = this.rpm < .25; });
+    d.userData.blades.forEach((b, i) => { b.rotation.y += (i % 2 ? -1 : 1) * this.rpm * 90 * dt; b.visible = this.rpm < .25 && !(d.userData.lost || []).includes(i); });
   },
   makeModel(ty = this.ty, co = this.co, tag = '') {
     const m = new THREE.Group(), cf = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: .5, metalness: .3 });
