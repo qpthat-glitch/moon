@@ -481,9 +481,17 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
         <div class="seg" id="segKey"><button data-v=".45">키 감도 낮음</button><button data-v=".65" class="on">보통</button><button data-v=".9">높음</button></div>
       </div>
       <div id="calMsg"></div>
+      <div id="fpvCalBox" class="hidden" style="margin:10px 0;padding:12px 14px;border:1px solid #ff8a1f;border-radius:12px;background:rgba(255,138,31,.08)">
+        <b>🎮 FPV 조종기 맞추기</b> <span style="opacity:.75;font-size:12.5px">3단계 · 단계마다 4초 · 중립·데드존·스로틀 0~100%를 한 번에</span>
+        <div id="fpvCalCount" style="font:900 56px/1.1 ui-monospace,Menlo,Consolas,monospace;color:#ff8a1f;text-align:center;margin:6px 0 2px;min-height:62px"></div>
+        <div id="fpvCalTxt" style="margin:4px 0 8px;font-size:15px;line-height:1.5"></div>
+        <div style="height:10px;background:#26313a;border-radius:5px;overflow:hidden"><div id="fpvCalBar" style="height:100%;width:0;background:#ff8a1f;transition:width .1s linear"></div></div>
+        <div style="margin-top:10px"><button id="fpvCalGo" class="pri">시작</button> <button id="fpvCalReset">처음부터</button></div>
+        <div id="fpvCalRes" class="num" style="margin-top:8px;font-size:13px;line-height:1.6"></div>
+      </div>
       <div id="swBox" class="hidden"><b>자세모드(ATTI) 전환 스위치</b> <span id="swState" class="num">미지정 — 키보드 G 키로 전환</span><br><button id="btnSw" style="margin-top:6px">스위치 지정하기</button> <button id="btnSwClr" style="margin-top:6px">지정 해제</button></div>
       <div id="armSwBox" class="hidden" style="margin-top:10px"><b>FPV 시동(ARM) 스위치</b> <span id="armSwState" class="num">미지정 — CSC(두 스틱 아래 가운데) 또는 Space</span><br><button id="btnArmSw" style="margin-top:6px">시동 스위치 지정하기</button> <button id="btnArmSwClr" style="margin-top:6px">지정 해제</button></div>
-      <div id="axMap" class="hidden"><div class="axh">축 직접 지정 <span>스틱을 움직여 막대가 따라 움직이는지, 방향(+/−)이 맞는지 확인하세요. 반대면 '반전'.</span></div><div id="axRows"></div><div id="axRaw" class="num"></div><button id="axCenter" style="margin-top:6px">손 뗀 상태로 중립 다시 잡기</button> <button id="axSlack" style="margin-top:6px">스틱 유격 측정 (4초)</button> <button id="axFpvThr" style="margin-top:6px">FPV 스로틀 범위 맞추기 (4초)</button> <button id="axReset" style="margin-top:6px">기본 배치로 되돌리기</button><div id="fpvThrState" class="num" style="margin-top:4px"></div></div>
+      <div id="axMap" class="hidden"><div class="axh">축 직접 지정 <span>스틱을 움직여 막대가 따라 움직이는지, 방향(+/−)이 맞는지 확인하세요. 반대면 '반전'.</span></div><div id="axRows"></div><div id="axRaw" class="num"></div><button id="axCenter" style="margin-top:6px">손 뗀 상태로 중립 다시 잡기</button> <button id="axSlack" style="margin-top:6px">스틱 유격 측정 (4초)</button> <button id="axFpvThr" style="margin-top:6px">FPV 조종기 맞추기 (위로 이동)</button> <button id="axReset" style="margin-top:6px">기본 배치로 되돌리기</button><div id="fpvThrState" class="num" style="margin-top:4px"></div></div>
       <div id="stickPv"><canvas id="stL" width="120" height="120"></canvas><canvas id="stR" width="120" height="120"></canvas></div>
       <p class="d" style="margin-top:10px">키보드 조작(모드 2): 스로틀 <b>W/S</b> · 러더 <b>A/D</b> · 엘리베이터 <b>↑/↓</b> · 에일러론 <b>←/→</b>. 키보드로 비행할 때는 <b>Tab</b>으로 비행 ↔ 걷기를 전환합니다.</p>
     </section>
@@ -4739,17 +4747,65 @@ $('axCenter').onclick = () => { const pp = navigator.getGamepads ? [...navigator
 const capture = (ms, done) => { const pp0 = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean)[0] : null; if (!pp0) return; const lo = [...pp0.axes], hi = [...pp0.axes];
   const iv = setInterval(() => { const pp = [...navigator.getGamepads()].filter(Boolean)[0]; if (!pp) return; pp.axes.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }); }, 25);
   setTimeout(() => { clearInterval(iv); done(lo, hi, [...navigator.getGamepads()].filter(Boolean)[0]); }, ms); };
-$('axSlack').onclick = () => { $('calMsg').innerHTML = '<b>4초 동안</b> 스틱에서 손을 뗀 뒤, 엘리베이터·에일러론·러더 스틱을 <b>중앙 유격 범위 안에서만</b> 살짝 흔들어 주세요 (끝까지 밀지 마세요).';
+$('axSlack').onclick = () => { $('calMsg').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('calMsg').innerHTML = '<b>4초 동안</b> 스틱에서 손을 뗀 뒤, 엘리베이터·에일러론·러더 스틱을 <b>중앙 유격 범위 안에서만</b> 살짝 흔들어 주세요 (끝까지 밀지 마세요).';
   capture(4000, (lo, hi, pp) => { if (!pp) return; const mm = JSON.parse(JSON.stringify(padMap(pp))); delete mm.def; const out = [];
     for (const [k, nm] of AX_CH) { if (k === 'thr') continue; const c = mm[k], a = lo[c.i], b = hi[c.i]; if (b - a > .6) { out.push(`${nm}: 너무 크게 움직임 — 다시`); continue; }
       c.c = (a + b) / 2; c.d = clamp((b - a) / 2 / (c.r || 1) + .03, .05, .3); out.push(`${nm}: 중립 ${c.c.toFixed(2)} · 데드존 ${Math.round(c.d * 100)}%`); }
     cal = { ...cal, ...mm, id: pp.id }; store.set('cal', cal); axBuilt = ''; $('calMsg').innerHTML = '✓ 유격 측정 완료 — ' + out.join(' / ') + '<br>손을 뗀 상태에서 막대가 0.00에 머무는지 확인하세요.'; }); };
 // FPV 스로틀 범위: 스로틀 축 원래 값의 맨 아래·맨 위를 기록해 0~100%로 맞춤(보정·중립과 별개)
 function fpvThrRange(p) { return p ? store.get('fpvThr_' + p.id, null) : null; }
-$('axFpvThr').onclick = () => { $('calMsg').innerHTML = '<b>4초 동안</b> 스로틀 스틱을 <b>맨 아래 → 맨 위 → 맨 아래</b>로 끝까지 움직여 주세요.';
-  capture(4000, (lo, hi, pp) => { if (!pp) return; const m = padMap(pp).thr, a = lo[m.i] * m.s, b = hi[m.i] * m.s, r = { lo: Math.min(a, b), hi: Math.max(a, b) };
-    if (r.hi - r.lo < .5) { $('calMsg').innerHTML = '스로틀 움직임이 거의 없었습니다. 스로틀 축이 맞는지 확인하고 다시 해 주세요.'; return; }
-    store.set('fpvThr_' + pp.id, r); $('calMsg').innerHTML = `✓ FPV 스로틀 범위 저장 — 맨 아래 ${r.lo.toFixed(2)} = 0% · 맨 위 ${r.hi.toFixed(2)} = 100%`; }); };
+
+// FPV 조종기 맞추기(3단계): ① 스로틀 맨 아래 + 나머지 중립 4초 → ② 스로틀 맨 위 4초 → ③ 스로틀 맨 아래 4초
+const FCAL = { step: 0, busy: false };
+const FCAL_TXT = [
+  '<b>① 스로틀을 맨 아래로 내리고</b>, 러더·엘리베이터·에일러론은 <b>손을 떼 중립</b>에 두세요. 유격이 있으면 가운데에서 살짝 흔들어도 됩니다.<br>준비되면 <b>[시작]</b> — 4초간 측정합니다.',
+  '<b>② 스로틀을 맨 위로 끝까지 올려 그대로 4초</b> 유지하세요. 맨 위에 닿으면 위에 초가 저절로 셉니다(버튼 안 눌러도 됨).',
+  '<b>③ 스로틀을 다시 맨 아래로 끝까지 내려 그대로 4초</b> 유지하세요. 맨 아래에 닿으면 초가 저절로 셉니다.',
+  '✓ 완료되었습니다. 결과를 확인하고 <b>[FPV 비행 시작 ▶]</b>을 누르세요. 다시 하려면 [처음부터].'];
+// ②·③단계 자동: 스로틀이 맨 위(또는 맨 아래)에 닿아 멈춰 있으면 4초를 세고 저절로 기록
+setInterval(() => {
+  if (FCAL.step < 1 || FCAL.step > 2 || FCAL.busy || $('fpvCalBox').classList.contains('hidden')) return;
+  const pp = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean)[0] : null; if (!pp) return;
+  const tm = padMap(pp).thr, raw = (pp.axes[tm.i] ?? 0) * tm.s, d = FCAL.d, now = performance.now();
+  const at = FCAL.step === 1 ? raw - d.lo0 > .5 : raw - d.lo0 < .12 || (d.hi != null && raw < d.lo0 + (d.hi - d.lo0) * .06);
+  const still = FCAL.last != null && Math.abs(raw - FCAL.last) < .03; FCAL.last = raw;
+  if (!at || !still) { FCAL.hold = null; $('fpvCalCount').textContent = at ? '…' : (FCAL.step === 1 ? '⬆ 맨 위로' : '⬇ 맨 아래로'); $('fpvCalBar').style.width = '0'; return; }
+  if (FCAL.hold == null) { FCAL.hold = now; FCAL.ext = raw; }
+  FCAL.ext = FCAL.step === 1 ? Math.max(FCAL.ext, raw) : Math.min(FCAL.ext, raw);
+  const k = (now - FCAL.hold) / 4000; $('fpvCalBar').style.width = Math.min(100, k * 100).toFixed(0) + '%'; $('fpvCalCount').textContent = k >= 1 ? '✓' : Math.ceil(4 - k * 4) + '초';
+  if (k >= 1) { if (FCAL.step === 1) d.hi = FCAL.ext; else fcalFinish(pp, FCAL.ext); FCAL.hold = null; FCAL.step++; fcalShow(); beep(1320, 0, .12); }
+}, 100);
+function fcalFinish(pp, tLo) {
+  const mm = padMap(pp), d = FCAL.d; d.lo = Math.min(d.lo0, tLo);
+  const cur = JSON.parse(JSON.stringify(mm)); delete cur.def;
+  for (const k in d.neu) { cur[k].c = d.neu[k].c; cur[k].d = d.neu[k].d; }
+  cal = { ...(cal || {}), ...cur, id: pp.id }; store.set('cal', cal); axBuilt = '';
+  store.set('fpvThr_' + pp.id, { lo: d.lo, hi: d.hi });
+  $('fpvCalRes').innerHTML = Object.values(d.neu).map(n => `${n.nm}: 중립 ${n.c.toFixed(2)} · 데드존 ${Math.round(n.d * 100)}%`).join('<br>') + `<br>스로틀: 맨 아래 ${d.lo.toFixed(2)} = 0% · 맨 위 ${d.hi.toFixed(2)} = 100%`;
+}
+function fcalShow() { if (FCAL.step === 0) $('fpvCalCount').textContent = ''; if (FCAL.step > 2) $('fpvCalCount').textContent = '✓ 완료'; $('fpvCalTxt').innerHTML = FCAL_TXT[FCAL.step]; $('fpvCalGo').textContent = FCAL.step === 0 ? '시작' : '다음'; $('fpvCalGo').classList.toggle('hidden', FCAL.step > 2); $('fpvCalBar').style.width = FCAL.step > 2 ? '100%' : '0'; }
+$('fpvCalReset').onclick = () => { if (FCAL.busy) return; FCAL.step = 0; FCAL.d = {}; $('fpvCalRes').innerHTML = ''; fcalShow(); };
+$('fpvCalGo').onclick = () => {
+  if (FCAL.busy) return; const pp0 = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean)[0] : null;
+  if (!pp0) { $('fpvCalTxt').innerHTML = '조종기가 감지되지 않습니다. USB를 연결하고 스틱을 한 번 움직인 뒤 다시 누르세요.'; return; }
+  FCAL.busy = true; $('fpvCalGo').disabled = true; const t0 = performance.now(), T = 4000;
+  const tick = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / T); $('fpvCalBar').style.width = (k * 100).toFixed(0) + '%'; $('fpvCalCount').textContent = Math.ceil((1 - k) * 4) + '초'; $('fpvCalGo').textContent = '측정 중…'; }, 100);
+  capture(T, (lo, hi, pp) => {
+    clearInterval(tick); FCAL.busy = false; $('fpvCalGo').disabled = false; if (!pp) return; const mm = padMap(pp), tm = mm.thr, d = FCAL.d || (FCAL.d = {});
+    const tLo = Math.min(lo[tm.i] * tm.s, hi[tm.i] * tm.s), tHi = Math.max(lo[tm.i] * tm.s, hi[tm.i] * tm.s);
+    if (FCAL.step === 0) {
+      d.neu = {}; let bad = '';
+      for (const [k, nm] of AX_CH) { if (k === 'thr') continue; const c = mm[k], a = lo[c.i], b = hi[c.i]; if (b - a > .6) bad = nm; d.neu[k] = { c: (a + b) / 2, d: clamp((b - a) / 2 / (c.r || 1) + .03, .05, .3), nm }; }
+      if (bad) { $('fpvCalRes').innerHTML = `⚠ ${bad} 스틱이 너무 크게 움직였습니다. 손을 떼고 다시 [시작]을 누르세요.`; fcalShow(); return; }
+      d.lo0 = tLo;
+    } else if (FCAL.step === 1) {
+      d.hi = tHi;
+      if (d.hi - d.lo0 < .5) { $('fpvCalRes').innerHTML = '⚠ 스로틀이 거의 움직이지 않았습니다. 맨 위까지 올린 상태에서 다시 [다음]을 누르세요.'; fcalShow(); return; }
+    } else fcalFinish(pp, tLo);
+    FCAL.step++; fcalShow(); beep(1320, 0, .12);
+  });
+};
+$('axFpvThr').onclick = () => { $('fpvCalBox').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 $('axReset').onclick = () => { cal = null; store.set('cal', null); axBuilt = ''; $('calMsg').innerHTML = '기본 배치로 되돌렸습니다.'; };
 /* 자세모드(ATTI) 전환 스위치: 조종기 스위치(축 또는 버튼)를 GPS 위치 → ATTI 위치로 바꿔 지정. 위치(레벨)로 모드를 정하고, 바뀌는 순간에만 전환 */
 const SW = { step: -1, g: null, last: null };
@@ -4789,7 +4845,7 @@ function updateModeSwitch() {
 function drawSticks() {
   if (G.phase !== 'setup' || wiz.s !== 1) return;
   { const pp = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean)[0] : null; $('swBox').classList.toggle('hidden', !pp);
-    $('armSwBox').classList.toggle('hidden', !pp || cfg.cat !== 'fpv');
+    $('armSwBox').classList.toggle('hidden', !pp || cfg.cat !== 'fpv'); if ($('fpvCalBox').classList.contains('hidden') && pp && cfg.cat === 'fpv') fcalShow(); $('fpvCalBox').classList.toggle('hidden', !pp || cfg.cat !== 'fpv');
     if (pp) $('armSwState').textContent = cal?.id === pp.id && cal.armSw ? `${cal.armSw.t === 'ax' ? '축 ' + cal.armSw.i : '버튼 ' + cal.armSw.i} · 지금: ${armPos(pp) === 'on' ? '켬(ARM)' : '끔'}` : '미지정 — CSC(두 스틱 아래 가운데) 또는 Space';
     if (pp) $('swState').textContent = cal?.id === pp.id && cal.modeSw ? `${cal.modeSw.t === 'ax' ? '축 ' + cal.modeSw.i : '버튼 ' + cal.modeSw.i} · 지금 위치: ${swPos(pp)}` : '미지정 — 키보드 G 키로 전환'; }
   { const pp = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean)[0] : null;
