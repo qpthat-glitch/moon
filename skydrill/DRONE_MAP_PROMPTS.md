@@ -1,4 +1,4 @@
-# 귀여운 FPV 드론 · 맵 분위기 · 에셋 프롬프트
+# 멋진 FPV 레이싱 드론 · 맵 분위기 · 에셋 프롬프트
 
 ## 만드는 순서
 1. **ChatGPT**에 아래 프롬프트를 붙여넣어 그림을 만듭니다.
@@ -9,34 +9,34 @@
 
 ---
 
-## 1. FPV 드론 (진짜 드론인데 조금 귀엽게)
+## 1. FPV 드론 (아케이드 레이싱 머신처럼 멋지게)
 
 ### 공통 문장 — 드론 프롬프트 끝에 항상 붙이기
 ```
-Realistic 5-inch FPV racing quadcopter with slightly cute proportions: compact chubby body, rounded edges, one big round front camera lens that looks like a friendly eye. Real drone parts clearly visible: carbon fiber X frame, four brushless motors, three-blade propellers, battery strapped on top, small antenna at the back. Photorealistic materials, not cartoon. Full drone visible, three-quarter front view from slightly above, plain light grey background, soft studio light, no text, no logo, no people.
+Original design FPV racing quadcopter styled like a high-end arcade racing machine: low, wide, aggressive stance, compact body, sculpted aerodynamic shell, sharp character lines, glossy car paint with metallic flakes, glowing LED accents. Real drone structure clearly visible: carbon fiber X frame, four large brushless motors, three-blade propellers, front camera, battery. Premium 3D game vehicle render, realistic materials. Full drone visible, three-quarter front view from slightly above, plain dark grey background, studio rim light, no text, no logo, no people.
 ```
 
 | 번호 | 이름 | 프롬프트 (뒤에 공통 문장 붙이기) |
 |---|---|---|
-| DR01 | 기본형 (제일 먼저) | `A small friendly FPV drone, matte black carbon frame with orange accents and a smooth orange canopy.` |
-| DR02 | 꿀벌 | `A bumblebee-inspired FPV drone, yellow and black striped canopy, translucent smoky propellers, two short antennas.` |
-| DR03 | 펭귄 | `A penguin-inspired FPV drone, black and white rounded canopy, small orange front bumper.` |
-| DR04 | 강아지 | `A Shiba-dog-inspired FPV drone, warm tan and cream canopy, two small ear-shaped fins on top.` |
-| DR05 | 고양이 | `A cat-inspired FPV drone, light grey canopy, two pointed ear-shaped fins, pink propellers.` |
-| DR06 | 개구리 | `A tree-frog-inspired FPV drone, glossy green canopy, two round LED lights on top like frog eyes.` |
-| DR07 | 판다 | `A panda-inspired FPV drone, white canopy with black round patches around the camera, black propeller guards.` |
-| DR08 | 아기 호랑이 | `A tiger-cub-inspired FPV drone, orange canopy with black stripes, orange propellers.` |
-| DR09 | 꼬마 탐험대 | `An explorer FPV drone, olive green canopy, tan straps, small round headlights on the front.` |
-| DR10 | 우주비행사 | `An astronaut-inspired FPV drone, glossy white canopy, gold reflective visor around the camera, blue LED strips.` |
-| DR11 | 황금 드론 (상점 최고가) | `A luxury FPV drone, polished gold frame, black carbon plates, gold motors, warm LED glow.` |
-| DR12 | 안전 가드형 (초보용) | `A beginner FPV drone with four round soft propeller guards, sky blue and white, bubble-like rounded body.` |
+| DR01 | 레드 스피드 (제일 먼저) | `Glossy candy red racing drone, black carbon arms, silver trim, white LED headlights, small rear wing.` |
+| DR02 | 블루 볼트 | `Electric blue and white racing drone, sharp wedge-shaped nose, cyan glowing lines along the arms.` |
+| DR03 | 블랙 스텔스 | `Matte black angular racing drone, faceted panels, thin red glowing lines, hidden camera behind a dark visor.` |
+| DR04 | 골드 챔피언 (상점 최고가) | `Polished gold and black champion racing drone, chrome motors, twin rear fins, warm golden glow.` |
+| DR05 | 화이트 프로토 | `Pearl white futuristic prototype racing drone, smooth flowing shell, orange accents, light blue LED rings around the motors.` |
+| DR06 | 옐로 터보 | `Bright yellow racing drone with black racing stripes, large side air intakes, exposed carbon frame.` |
+| DR07 | 퍼플 네온 | `Deep metallic purple racing drone, pink and cyan neon underglow, translucent propellers.` |
+| DR08 | 그린 머신 | `Metallic lime green racing drone, wide front bumper, black mesh grilles, glowing green motor rings.` |
+| DR09 | 오프로드 | `Rugged off-road racing drone, orange armor panels, protective roll-cage bars, round front lamps.` |
+| DR10 | 플레임 | `Black racing drone with a red-to-orange flame gradient on the shell, orange propellers, glowing rear lights.` |
+| DR11 | 크롬 | `Liquid chrome racing drone, mirror-like shell, dark carbon arms, blue rim lights.` |
+| DR12 | 가드형 (초보용) | `Sporty beginner racing drone with four sleek aerodynamic propeller guard rings, white and red, integrated LED strips.` |
 
 ### 색만 바꾸기 (경쟁할 때 구분용)
 DR01 그림이 나온 대화에서 이어서 입력합니다.
 ```
-Keep exactly the same drone, angle and lighting. Change only the canopy and accent color to red.
+Keep exactly the same drone, angle and lighting. Change only the shell and accent color to blue.
 ```
-`red` 자리에 `white`, `blue`, `black`, `yellow`를 넣으면 5색이 됩니다.
+`blue` 자리에 `red`, `white`, `black`, `yellow`를 넣으면 5색이 됩니다.
 
 ### 3D 변환 설정
 - 형식 GLB, 면 수 **20,000 이하**, PBR 텍스처 켜기
