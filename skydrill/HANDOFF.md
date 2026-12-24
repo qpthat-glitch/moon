@@ -177,6 +177,7 @@ python3 -m http.server 8765
 | ✅9n | 교관 그림 반영 2차: 새 맵 `m_mil` 훈련맵 ⑤ 군용 비행장(17곳). 통과 장애물 `helig`(헬기 옆문 `heliG`) · `cargo`(수송기 화물칸 `cargoG`) · `cpbig`(위장망 지휘소 `cpG`), 동체 단면 `loft`, 재질 `mM`, 질감 heli/plane/camo/canv/bags/tan. 전광판 뒷면 골조. 모두 세워 둔 장비(표식 없음). 다음: 사막 → 폐공장 → 자연 맵 |
 | ✅9o | 교관 그림 반영 3차: `m_ghost` 폐저택 — 돌벽 `hBrick`(gst)·기와 `hRoof(cone)`(slate)·젖은 돌길(cob)+경계석·녹슨 철 `hIron`(iron)·보름달(moon)·담쟁이 잎 `ivyL`/`ivyM`(ivy)·돌기둥 `hCol`. 온실(깨진 유리·열린 문·화분)·고딕 아치·정자·종탑 다시 제작. 그림 올리는 곳 `skydrill/assets/`. 다음: 숲(노을 그림: 통나무·폐트럭·타이어·통나무집) → 사막 → 폐공장 |
 | ✅9p | 교관 그림 반영 4차: `m_ghost` 납골당 → 고딕 예배당(석관 `tomb1~3`·촛불 `hCand`·거미줄 `webM`·판석 `flag`), 이끼 비석(`grv`)과 까마귀 `crow`/`crowTick`(드론이 9m 안에 오면 울며 날아감), 저택 2층 창가 그림자 `hMan`(27m 안이면 사라짐), 복도 샹들리에·방문·아치·고딕 벽판(`door2`,`wain2`). 실내 안개 제외는 gate `sub` 이름으로 판별(gate에는 type 없음). 다음: 숲(노을 그림) → 사막 → 폐공장 |
+| ✅9q | 새 맵 **훈련맵 ⑥ 노을 숲 폐광 마을**(`m_dusk`, env 'wild' + `this.dusk`): 장애물 13·게이트 21. 새 게이트 `truckG` 폐트럭 짐칸·`shackG` 판잣집·`mineG` 갱도·`headG` 권양탑, `duskB` 흙길·낙엽·폐광 마을, `duskTick` 날리는 낙엽·해, `applyAtmos` tod 'dusk'. 텍스처 `tools/map/textures_dusk.py`. 자동 비행 완주·정식 평가 확인, 실제 조종기 확인 필요 |
 | 7 | 정식 배포 | GitHub Pages 또는 자체 도메인, PWA 설치 |
 | 8 | 기록 서버 | 교육생 계정·성적 추이 저장 → 교육원 B2B 월 구독 |
 | 9 | 실제 조종기 USB 테스트 | 교관 장비로 축·CSC 검증 |
