@@ -175,6 +175,7 @@ python3 -m http.server 8765
 | ✅9l | **귀신맵 `m_ghost`(env `haunt`) · 사방신 얼굴 재조각** (2026-12-24): 폐저택 관통·온실·납골당·정자·종탑 등 13곳(통과면 18). 새 통과물 `hgate/gothic/glassh/crypt/manor/gazebo/belfry`, 공용 `hStone/hLamp/gArch/deadG/graveG/hWin`. 귀신은 `woman()`, 연출은 `hTick()`(길 위 귀신·정전·번개·복도 접근·얼굴 튀어나오기), 소리는 `sfx()`. 떠다니는 귀신 `hP` 14명(통과할 곳 앞·긴 구간, 난이도별 속도): 닿으면 +3초·건빵 −5(`hHit`), 아슬아슬하게 피하면 건빵 +3(`hDod`, 귀신별 25초). 설정 `cfg.fpvScare` max/mild/off, 정식 평가는 자동 꺼짐. 게이트 `ex` = 자동비행이 통과 후 고도를 유지할 거리. 청룡 Lv.8로 조정. 프롬프트 모음 `ASSET_PROMPTS_ALL.md`. **다음: 다른 맵(urban·site·mtn·desert 등)을 하나씩 현실화** |
 | ✅9m | 교관 그림 반영 1차: `REAL.PH`(그림에서 떼어낸 질감 webp) · `REAL.pho/phoM/triM(tex)` · 저택 복도 벽지/초상화/카펫, 통나무·배수관·버스 질감, 그림 귀신 `picG`(소복 귀신·저승사자), 새 맵 `m_hanok` 흉가 마을(`hanok/soteul/damgap/jeongja/sacred`, course.vil), 갑자기 등장 `hPop`, 방향 울음·공포 배경음악 `hVoice`. 질감 만드는 스크립트 `tools/map/textures.py`(그림 원본은 저장소에 없음). 다음: 군용 헬기·수송기·지휘소 → 사막 → 폐공장 |
 | ✅9n | 교관 그림 반영 2차: 새 맵 `m_mil` 훈련맵 ⑤ 군용 비행장(17곳). 통과 장애물 `helig`(헬기 옆문 `heliG`) · `cargo`(수송기 화물칸 `cargoG`) · `cpbig`(위장망 지휘소 `cpG`), 동체 단면 `loft`, 재질 `mM`, 질감 heli/plane/camo/canv/bags/tan. 전광판 뒷면 골조. 모두 세워 둔 장비(표식 없음). 다음: 사막 → 폐공장 → 자연 맵 |
+| ✅9o | 교관 그림 반영 3차: `m_ghost` 폐저택 — 돌벽 `hBrick`(gst)·기와 `hRoof(cone)`(slate)·젖은 돌길(cob)+경계석·녹슨 철 `hIron`(iron)·보름달(moon)·담쟁이 잎 `ivyL`/`ivyM`(ivy)·돌기둥 `hCol`. 온실(깨진 유리·열린 문·화분)·고딕 아치·정자·종탑 다시 제작. 그림 올리는 곳 `skydrill/assets/`. 다음: 숲(노을 그림: 통나무·폐트럭·타이어·통나무집) → 사막 → 폐공장 |
 | 7 | 정식 배포 | GitHub Pages 또는 자체 도메인, PWA 설치 |
 | 8 | 기록 서버 | 교육생 계정·성적 추이 저장 → 교육원 B2B 월 구독 |
 | 9 | 실제 조종기 USB 테스트 | 교관 장비로 축·CSC 검증 |
