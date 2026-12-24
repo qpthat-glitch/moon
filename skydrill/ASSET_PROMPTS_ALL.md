@@ -88,6 +88,42 @@ Old foggy graveyard at night, tilted cracked gravestones and stone crosses, rust
 Dark narrow stone crypt tunnel seen straight down the middle, rows of old sealed coffin niches on both walls, candles, cobwebs, claw marks, dripping water, small moonlit exit at the far end, photorealistic horror game environment, no people, no text, 16:9.
 ```
 
+## 6. 귀신 종류 더 만들기 (떠다니며 길을 막는 귀신)
+아래 문장 뒤에 이걸 붙이세요: `fictional character, full body, front view, floating, cold moonlight, plain black background, photorealistic horror game character, no text.`
+
+| 번호 | 귀신 | 문장 |
+|---|---|---|
+| G01 | 소복 귀신 (팔 뻗기) | `Korean ghost woman in a torn dirty white hanbok, long wet black hair covering half of a pale cracked face, black eye sockets, both arms reaching toward the viewer with long thin fingers,` |
+| G02 | 저승사자 | `Korean grim reaper in a long black traditional robe and wide black horsehair hat, chalk white face, hollow dark eyes, holding an old lantern, black mist instead of feet,` |
+| G03 | 목 긴 귀신 | `Tall thin ghost with an unnaturally long neck, head tilted sideways, grey skin, ragged grey cloth, wide dark smile,` |
+| G04 | 저택 집사 유령 | `Ghost butler of an old mansion, tattered black tailcoat, transparent lower body, sunken glowing eyes, holding a candelabra,` |
+| G05 | 저택 귀부인 유령 | `Ghost lady in a torn Victorian mourning dress and black veil, glowing white eyes behind the veil, transparent at the bottom,` |
+| G06 | 해골 유령 | `Floating skeleton wraith in shredded black hooded cloth, bony hands, faint blue glow inside the skull,` |
+
+## 7. 무서운 폐건물 (통과용 ★ · 1번의 공통 문장을 뒤에 붙이기)
+| 번호 | 건물 | 문장 |
+|---|---|---|
+| H01 ★ | 폐병원 | `Abandoned small hospital building, two floors, wide broken main entrance open straight through to the back, shattered windows, stained peeling concrete walls, fallen ceiling pieces, an old stretcher beside the door.` |
+| H02 ★ | 폐학교 | `Abandoned old Korean rural school building, one floor, wooden window frames with broken glass, open central hallway from front to back, weeds, faded walls.` |
+| H03 ★ | 폐교회 | `Ruined old stone church, roof partly collapsed, tall open front door and open back wall, broken arched windows, leaning cross on top.` |
+| H04 ★ | 무너진 다리 | `Old broken stone arch bridge covered with moss and vines, one wide open arch underneath.` |
+| H05 ★ | 흉가 (한옥) | `Abandoned traditional Korean tiled-roof house, sagging roof with missing tiles, torn paper doors, open wooden hall you can see straight through, dead weeds in the yard.` |
+| H06 ★ | 폐터널 | `Abandoned old brick railway tunnel entrance, cracked arch, vines hanging from the top, dark inside with light at the far end.` |
+
+## 8. 무서운 맵 전체 그림 (공통 문장 없이 그대로 · 16:9)
+**M01 폐병원 복도**
+```
+Abandoned hospital corridor at night seen straight down the middle, flickering green ceiling lights, peeling walls, overturned wheelchair at the side, open doors on both sides, wet floor reflections, small bright exit at the far end, clear path in the middle, photorealistic horror game environment, no people, no text, 16:9.
+```
+**M02 흉가 마을**
+```
+Abandoned traditional Korean village at midnight, broken tiled-roof houses, torn paper doors with dim red light inside, giant old sacred tree with faded cloth strips, low fog, full moon, wide dirt path through the middle, drone view from 3 meters high, photorealistic horror game environment, no people, no text, 16:9.
+```
+**M03 안개 낀 숲길**
+```
+Dark foggy forest path at night, twisted dead trees leaning over the path like an arch, hollow fallen log, old lanterns, faint pale silhouettes far away in the fog, clear path in the middle, first-person view from 2 meters high, photorealistic horror game environment, no text, 16:9.
+```
+
 ## 먼저 만들면 좋은 순서
 A01 → A04 → A02 → B01 → A07 → C01 → C08
 귀신맵부터라면: D02 → D03 → D01 → D04 → D05
