@@ -181,6 +181,7 @@ python3 -m http.server 8765
 | ✅9r | 새 맵 **훈련맵 ⑦ 폐교 괴담**(`m_school`, env 'haunt'): 장애물 13·게이트 19. 새 게이트 `treeG2` 고목 아치·`tunlG` 벽돌 폐터널·`chaprG` 무너진 예배당·`hospG` 폐병원 복도·`bridgG` 돌다리·`schoolG` 폐교. 귀신 5종 추가(처녀귀신·집사·해골·목 긴·천 유령, `picG`/`hKi`로 맵별 배정), 사진 비석 4종·호박등. 텍스처 `tools/map/textures_school.py`. 자동 비행 완주·정식 평가 확인, 실제 조종기 확인 필요 |
 | ✅9s | 새 맵 **훈련맵 ⑧ 붉은 협곡 사막**(`m_canyon`, 새 env 'canyon'): 장애물 13·게이트 22. 새 게이트 `rarchG` 거대 바위 아치·`culvG` 배수관·`slotG` 좁은 협곡, 계단식 절벽 지형(`setupCourse`), 재질 `cyM`, 소품 `cyB`(선인장·고사목·오두막), `cyTick` 굴러가는 회전초·독수리. 텍스처 `tools/map/textures_desert.py`. 자동 비행 완주·정식 평가 확인, 실제 조종기 확인 필요 |
 | ✅9t | **훈련맵 ⑨ 폐공장 훈련장(m_factory)** — 교관 그림 기준. env `yard`, 13개 장애물(판정 21곳). 새 게이트 contS·contL·octg·hoop·cubeg·fachall, 소품 `faB`, 재질 `faM`, 텍스처 `tools/map/textures_factory.py`. 귀신맵 촛불·형광등 재질 분리. 자동 비행 21/21 무충돌, 정식 평가 완주, 1종 100점. 실제 조종기 확인 필요 |
+| ✅9u | **훈련맵 ⑤ 군용 비행장 새 단장(m_mil)** — 교관 그림 기준 차량 `vehG`(suv·tank·amb·truck, 짐칸 열림형 ambO·truckO), 재질 `milM`. `kit()`의 전차·트럭·구급차와 `jeep()`가 이 모델을 쓰므로 다른 맵에도 적용됨. 새 게이트 tarch·cvtruck·ambg, 주기장 배치 `milB`, 물웅덩이 세기 `REAL.uPu`. 자동 비행 18/18 무충돌, 정식 평가 완주, 1종 100점. 실제 조종기·노트북 프레임 확인 필요 |
 | 7 | 정식 배포 | GitHub Pages 또는 자체 도메인, PWA 설치 |
 | 8 | 기록 서버 | 교육생 계정·성적 추이 저장 → 교육원 B2B 월 구독 |
 | 9 | 실제 조종기 USB 테스트 | 교관 장비로 축·CSC 검증 |
