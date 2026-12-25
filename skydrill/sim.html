@@ -6295,12 +6295,17 @@ const FPV = {
     this._coinTr = !!tr;
     gs.forEach(gt => { const mn = gt.shape === 'circle' ? gt.r * 2 : Math.min(gt.w, gt.h); this.coins.push({ p: gt.wp.clone(), v: 10, big: true, s: clamp(mn * .36 / .6, .7, 1.7) }); });
     if (tr) { let acc = 0, lp = null; for (const r of tr.track) { const p = new V3(r[1], r[2], r[3]); if (lp) acc += p.distanceTo(lp); lp = p; if (acc < 10) continue; acc = 0;
-      if (gs.some(gt => gt.wp.distanceToSquared(p) < 30) || Math.hypot(p.x - this.S[0], p.z - this.S[1]) < 10 || p.y - this.gy(p.x, p.z) < .8) continue; this.coins.push({ p, v: 2, s: 1 }); } }
+      if (gs.some(gt => gt.wp.distanceToSquared(p) < 30) || Math.hypot(p.x - this.S[0], p.z - this.S[1]) < 10 || p.y - this.gy(p.x, p.z) < .8) continue; if (this.onLine(p) && !(this.coins.at(-1).p.distanceTo(p) < 5)) this.coins.push({ p, v: 2, s: 1 }); } }
     // 건빵(교관이 준 사진으로 만든 무늬): 모서리가 둥근 납작한 과자
     const geo = (() => { const a = .27, b = .185, r = .075, q = new THREE.Shape(); q.moveTo(-a + r, -b); q.lineTo(a - r, -b); q.quadraticCurveTo(a, -b, a, -b + r); q.lineTo(a, b - r); q.quadraticCurveTo(a, b, a - r, b); q.lineTo(-a + r, b); q.quadraticCurveTo(-a, b, -a, b - r); q.lineTo(-a, -b + r); q.quadraticCurveTo(-a, -b, -a + r, -b); const g = new THREE.ExtrudeGeometry(q, { depth: .07, bevelEnabled: true, bevelSize: .035, bevelThickness: .035, bevelSegments: 3, curveSegments: 5 }); g.translate(0, 0, -.035); const P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, clamp(P.getX(i) / .61 + .5, .01, .99), clamp(P.getY(i) / .44 + .5, .01, .99)); return g; })();
     const gbT = this._gbT || (this._gbT = (() => { const t = new THREE.TextureLoader().load(this.GB); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })());
     const mat = new THREE.MeshStandardMaterial({ map: gbT, roughness: .8, metalness: 0, emissive: 0xffffff, emissiveMap: gbT, emissiveIntensity: .38 });
     const im = new THREE.InstancedMesh(geo, mat, Math.max(1, this.coins.length)); im.frustumCulled = false; this.grp.add(im); this.coinM = im; this.coinTick(0, true);
+  },
+  // 건빵 자리를 장애물과 장애물을 잇는 코스 선 위로 옮김. 선 위가 구조물 속이면 막히지 않는 데까지만, 그래도 2.5m 넘게 벗어나면 놓지 않음
+  onLine(p) {
+    const L = this.loop; let b = 1e9, x = p.x, z = p.z; for (let i = 0; i < L.length - 1; i++) { const dx = L[i + 1][0] - L[i][0], dz = L[i + 1][1] - L[i][1], u = clamp(((p.x - L[i][0]) * dx + (p.z - L[i][1]) * dz) / (dx * dx + dz * dz || 1), 0, 1), X = L[i][0] + u * dx, Z = L[i][1] + u * dz, d = Math.hypot(p.x - X, p.z - Z); if (d < b) { b = d; x = X; z = Z; } }
+    const h = p.y - this.gy(p.x, p.z), q = new V3(); for (let t = 1; t > .05; t -= .1) { q.set(lerp(p.x, x, t), 0, lerp(p.z, z, t)); q.y = this.gy(q.x, q.z) + h; if (!this.solid(q, .5)) { p.copy(q); return b * (1 - t) < 2.5; } } return b < 2.5;
   },
   coinReset() { (this.coins || []).forEach(c => c.taken = false); },
   /* 별사탕: 비행할 때마다 코스 밖 새 자리에 3개(구조물 뒤를 우선) · 1개 = 건빵 50개 */
