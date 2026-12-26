@@ -5475,19 +5475,19 @@ const FPV = {
     if (gpi >= 0) { const g = P[gpi], pv = gpi ? P[gpi - 1] : this.S, nx = gpi < P.length - 1 ? P[gpi + 1] : this.S, yaw = Math.atan2(-(nx[0] - pv[0]), -(nx[1] - pv[1])); this.pit = { x: g[0], z: g[1], c: Math.cos(yaw), s: Math.sin(yaw), hw: 8, hl: 32, in: 13, fl: 18.5, d: 3.8 }; }
     if (c.env === 'haunt') {   // 코스는 평평 · 옆은 낮은 둔덕 · 바깥은 어두운 능선
       const st = 6, pad = 400, x0 = this.bb.x0 - pad, z0 = this.bb.z0 - pad, span = Math.max(this.bb.x1 - this.bb.x0, this.bb.z1 - this.bb.z0) + 2 * pad, n = Math.ceil(span / st) + 1, d = new Float32Array(n * n), cx = (this.bb.x0 + this.bb.x1) / 2, cz = (this.bb.z0 + this.bb.z1) / 2;
-      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i * st, z = z0 + j * st, dd = this.pathD(x, z)[0]; let dw = 1e9; for (const p of P) dw = Math.min(dw, Math.hypot(x - p[0], z - p[1])); const r = Math.hypot(x - cx, z - cz), e = clamp(Math.min(i, j, n - 1 - i, n - 1 - j) * st / 60, 0, 1), k = clamp((dd - 11) / 16, 0, 1) * clamp((dw - 32) / 16, 0, 1), rg = clamp((r - 235) / 170, 0, 1); d[j * n + i] = Math.max(0, (1.5 + 1.2 * Math.sin(x / 17) * Math.cos(z / 14) + .5 * Math.sin(x / 7 + z / 9)) * k + rg * rg * (34 + 14 * Math.sin(Math.atan2(z - cz, x - cx) * 5) + 7 * Math.sin(x / 23 + z / 31))) * e; }
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i * st, z = z0 + j * st, dd = this.pathD(x, z)[0]; let dw = 1e9; for (const p of P) dw = Math.min(dw, Math.hypot(x - p[0], z - p[1])); const r = Math.hypot(x - cx, z - cz), e = clamp(Math.min(i, j, n - 1 - i, n - 1 - j) * st / 60, 0, 1), k = clamp((dd - 11) / 16, 0, 1) * clamp((dw - 32) / 16, 0, 1), rg = clamp((r - 235 * c.k) / 170, 0, 1); d[j * n + i] = Math.max(0, (1.5 + 1.2 * Math.sin(x / 17) * Math.cos(z / 14) + .5 * Math.sin(x / 7 + z / 9)) * k + rg * rg * (34 + 14 * Math.sin(Math.atan2(z - cz, x - cx) * 5) + 7 * Math.sin(x / 23 + z / 31))) * e; }
       this.hm = { x0, z0, st, n, d };
     } else if (c.env === 'wild') {
       const st = 6, pad = 420, x0 = this.bb.x0 - pad, z0 = this.bb.z0 - pad, span = Math.max(this.bb.x1 - this.bb.x0, this.bb.z1 - this.bb.z0) + 2 * pad, n = Math.ceil(span / st) + 1, d = new Float32Array(n * n);
       const cx = (this.bb.x0 + this.bb.x1) / 2, cz = (this.bb.z0 + this.bb.z1) / 2, cw = this.E.cw;
-      this.stream = [[-205, -145], [-228, -122], [-245, -100], [-246, -70], [-262, -40], [-280, -20]]; this.pondW = [-292, -8, 14]; if (dusk) this.stream = this.pondW = null;
+      this.stream = [[-205, -145], [-228, -122], [-245, -100], [-246, -70], [-262, -40], [-280, -20]]; this.pondW = [-292, -8, 14]; this.stream = this.stream.map(p => [p[0] * c.k, p[1] * c.k]); this.pondW = [this.pondW[0] * c.k, this.pondW[1] * c.k, 14]; if (dusk) this.stream = this.pondW = null;
       const sD = (x, z) => { const L = this.stream; let b = 1e9; for (let k = 0; k < L.length - 1; k++) { const [ax, az] = L[k], [bx, bz] = L[k + 1], dx = bx - ax, dz = bz - az, u = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); b = Math.min(b, Math.hypot(x - ax - u * dx, z - az - u * dz)); } return b; };
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
         const x = x0 + i * st, z = z0 + j * st, [dd, fl] = this.pathD(x, z), r = Math.hypot(x - cx, z - cz), edge = clamp(Math.min(i, j, n - 1 - i, n - 1 - j) * st / 70, 0, 1);
         const hills = 7 + 6 * Math.sin(x / 37 + 1) * Math.cos(z / 43) + 4 * Math.sin(x / 19 - z / 23) + 2 * Math.cos(x / 11 + z / 13);
-        const ring = clamp((r - 290) / 170, 0, 1), base = hills + ring * ring * (55 + 25 * Math.sin(Math.atan2(z - cz, x - cx) * 3 + 1));
+        const ring = clamp((r - 290 * c.k) / 170, 0, 1), base = hills + ring * ring * (55 + 25 * Math.sin(Math.atan2(z - cz, x - cx) * 3 + 1));
         const s = clamp((dd - cw) / 32, 0, 1), sm = s * s * (3 - 2 * s), fv = fl + .5 * Math.sin(x / 9) * Math.cos(z / 11);
-        if (dusk) { const vl = clamp((Math.hypot(x + 88, (z + 42) * 1.1) - 52) / 40, 0, 1); let h2 = fv + ((hills * .55 + ring * ring * (60 + 25 * Math.sin(Math.atan2(z - cz, x - cx) * 3 + 1))) * vl + 2 * (1 - vl) - fv) * sm; d[j * n + i] = -4 + (Math.max(-3, h2) + 4) * edge; continue; }
+        if (dusk) { const vl = clamp((Math.hypot(x + 88 * c.k, (z + 42 * c.k) * 1.1) - 52) / 40, 0, 1); let h2 = fv + ((hills * .55 + ring * ring * (60 + 25 * Math.sin(Math.atan2(z - cz, x - cx) * 3 + 1))) * vl + 2 * (1 - vl) - fv) * sm; d[j * n + i] = -4 + (Math.max(-3, h2) + 4) * edge; continue; }
         let h = fv + (base - fv) * sm;
         const ds = dusk ? 99 : sD(x, z); if (ds < 10) h -= 2.4 * (ds < 3 ? 1 : 1 - (ds - 3) / 7);
         const dp = dusk ? 1e9 : Math.hypot(x - this.pondW[0], z - this.pondW[1]); if (!dusk && dp < this.pondW[2] + 8) h -= 2.4 * (dp < this.pondW[2] ? 1 : 1 - (dp - this.pondW[2]) / 8);
@@ -5509,7 +5509,7 @@ const FPV = {
         const x = x0 + i * st, z = z0 + j * st, [dd, fl] = this.pathD(x, z), edge = clamp(Math.min(i, j, n - 1 - i, n - 1 - j) * st / 120, 0, 1);
         let h;
         if (c.env === 'mtn') {
-          const base = 30 + 26 * Math.sin(x / 47 + 1) * Math.cos(z / 59) + 18 * Math.sin(x / 23 - z / 31) + 10 * Math.cos(x / 13 + z / 17) + 35 * clamp(1 - Math.hypot(x - cx, z - cz) / 260, 0, 1);
+          const base = 30 + 26 * Math.sin(x / 47 + 1) * Math.cos(z / 59) + 18 * Math.sin(x / 23 - z / 31) + 10 * Math.cos(x / 13 + z / 17) + 35 * clamp(1 - Math.hypot(x - cx, z - cz) / (260 * c.k), 0, 1);
           const s = clamp((dd - cw) / 55, 0, 1), sm = s * s * (3 - 2 * s), fv = fl + .8 * Math.sin(x / 9) * Math.cos(z / 11);
           h = fv + Math.max(0, base + fl * .6 - fv) * sm; h *= edge > 0 ? 1 : 1; h = h * Math.min(1, edge * 1.5 + .05) ;
         } else if (c.env === 'desert') {
@@ -5621,7 +5621,7 @@ const FPV = {
           aW[k * 3] = Math.max(clamp(.86 - dg / 15, 0, .8), this.course.vil ? clamp(1.1 - Math.max(0, dp - 24) / 45, .5, 1) : this.dusk ? clamp(.8 - dp / 40, .46, .74) : this.courseKey === 'm_nat' ? clamp(.86 - dp / 9, 0, .74) : clamp(.5 - dp / 14, 0, .5), wet * .95, dp > 45 ? .34 : .12); aW[k * 3 + 1] = clamp((sl - .42) * 1.9, 0, 1); aW[k * 3 + 2] = wet; } geo.setAttribute('aW', new THREE.BufferAttribute(aW, 3)); }
       const terr = new THREE.Mesh(geo, env === 'canyon' ? this.cyM(1) : env === 'haunt' ? (() => { const m = this._htM || (this._htM = REAL.terrainM('haunt')); m.color.setRGB(...(this.course.vil ? [.92, .8, .74] : [.62, .4, .46])); return m; })() : real ? REAL.terrainM(this.dusk ? 0xb4b6a0 : undefined) : new THREE.MeshStandardMaterial({ map: tT, vertexColors: true, roughness: 1 })); terr.receiveShadow = true; if (env === 'canyon') terr.castShadow = true; g.add(terr);
     }
-    this.rdK = null; const free = (x, z, m) => !(this.rdK && this.rdK.has(Math.floor(x / .9) + ',' + Math.floor(z / .9))) && this.pathD(x, z)[0] > m && Math.hypot(x - this.S[0], z - this.S[1]) > m + 6;
+    this.rdK = null; const free = (x, z, m) => !(this.rdK && this.rdK.has(Math.floor(x / .9) + ',' + Math.floor(z / .9))) && this.pathD(x, z)[0] > m && Math.hypot(x - this.S[0], z - this.S[1]) > m + 6 && !this.inGate(x, z, 2);
     const box = (x, z, ry, hx, hy, hz, mat, y0 = this.gy(x, z), why = '장애물 충돌') => { const o = new THREE.Mesh(new THREE.BoxGeometry(hx * 2, hy * 2, hz * 2), mat); o.position.set(x, y0 + hy, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; g.add(o);
       this.obs.push({ x, z, c: Math.cos(ry), s: Math.sin(ry), by: y0, R: Math.hypot(hx, hz) + 2, why, boxes: [[0, hy, 0, hx, hy, hz]] }); return o; };
     const span = Math.max(bb.x1 - bb.x0, bb.z1 - bb.z0), cx = (bb.x0 + bb.x1) / 2, cz = (bb.z0 + bb.z1) / 2;
@@ -5632,14 +5632,14 @@ const FPV = {
     const trees = (n, m, R, kind0, maxD = 1e9) => { if (REAL.lite()) n = Math.ceil(n * .5);
       const kind = kind0 === 'autumn' ? 'broad' : kind0 === 'snowpine' ? 'pine' : kind0, list = [];
       const tint = { autumn: this.dusk ? [0xe8b050, 0xd0a848, 0xd89040, 0xb8a850, 0xb87038, 0xc8b858] : [0xffa040, 0xf0642c, 0xffcc4c, 0xd88a3c, 0xf0c848, 0xc04828], pine: [0xa6c48c, 0x8fb07c, 0xb4c08c, 0x7f9e70], snowpine: [0xffffff, 0xeef4fa], palm: [0xb8cc80, 0xa0b868], broad: [0xa9cc68, 0x8fb858, 0xc0cc6c, 0x80a44c, 0x9cb85c] }[kind0];
-      scatter(n, m, (x, z) => { if ((this.yOut && !this.yOut(x, z)) || this.pathD(x, z)[0] > maxD || (this.dusk && Math.hypot(x + 88, z + 42) < 50) || (this.stream && segD(x, z, this.stream) < 7)) return; const y0 = this.gy(x, z), H = kind === 'palm' ? 6 + rnd() * 3 : 8 + rnd() * 8, Rc = kind === 'broad' ? 2.4 + rnd() * 1.6 : kind === 'palm' ? 2.6 : 1.8 + rnd() * 1.2, cb = kind === 'broad' ? H * .45 : kind === 'palm' ? H : H * .22;
+      scatter(n, m, (x, z) => { if ((this.yOut && !this.yOut(x, z)) || this.pathD(x, z)[0] > maxD || (this.dusk && Math.hypot(x + 88 * this.course.k, z + 42 * this.course.k) < 50) || (this.stream && segD(x, z, this.stream) < 7)) return; const y0 = this.gy(x, z), H = kind === 'palm' ? 6 + rnd() * 3 : 8 + rnd() * 8, Rc = kind === 'broad' ? 2.4 + rnd() * 1.6 : kind === 'palm' ? 2.6 : 1.8 + rnd() * 1.2, cb = kind === 'broad' ? H * .45 : kind === 'palm' ? H : H * .22;
         list.push({ x, z, y: y0, H, Rc: Rc * 1.12, kind: kind0 === 'snowpine' ? 'snow' : kind, near: cfg.gfx !== 'low' && this.pathD(x, z)[0] < (REAL.fast() ? 13 : cfg.gfx === 'mid' ? 28 : 46), col: tint[(rnd() * tint.length) | 0] });
         const t = { x, z, y0, r: .35, h: y0 + H, cr: Rc * .8, cy: y0 + cb }; this.trees.push(t); const k = Math.floor(x / 20) + ',' + Math.floor(z / 20); (this.tgrid.get(k) || this.tgrid.set(k, []).get(k)).push(t); }, R);
       REAL.plant(g, list);
     };
     // 풀: 코스 양옆에 촘촘히, 멀어질수록 성기게 (통과물 안쪽 · 물 · 지하 경사로는 비움)
     const noGrass = (x, z) => { if (this.rdK && this.rdK.has(Math.floor(x / .9) + ',' + Math.floor(z / .9))) return true; if (Math.hypot(x - this.S[0], z - this.S[1]) < 2.5) return true; if (this.stream && segD(x, z, this.stream) < 6.4) return true; if (this.pondW && Math.hypot(x - this.pondW[0], z - this.pondW[1]) < this.pondW[2] + 3) return true;
-      for (const o of this.obs) { if (!o.gate) continue; const dx = x - o.x, dz = z - o.z; if (Math.abs(dx) > 34 || Math.abs(dz) > 34) continue; const lx = dx * o.c - dz * o.s, lz = dx * o.s + dz * o.c, [bw, bl] = { cave: [3.4, 12.5], hall: [9, 16], garage: [9, 33], alley: [6, 14], bigtent: [6, 9], cabinw: [3.9, 4.6], nlog: [2.6, 5.4], bigbus: [1.7, 6.2], roof: [12, 12], manor: [23, 12], glassh: [4.2, 9], crypt: [4, 5.4], gazebo: [6.4, 6.4], helig: [2.4, 2], cargo: [3, 16], varch: [2.4, 1], brickh: [5.2, 4], tarch: [3.4, 1.2], cvtruck: [5.6, 2], ambg: [5.8, 2.4], fachall: [13.6, 14.6], contS: [3.4, 1.8], contL: [1.8, 3.4], cubeg: [2.8, 2.8], rarch: [9, 3], culv: [4.4, 8.5], slot: [9, 15], treeg: [3, 2], tunl: [4.6, 12], chapr: [4.6, 8], hosp: [6, 13.5], bridg: [5, 3], school: [13.4, 8], boxtruck: [7.2, 2], tire3: [2.7, 9.6], shack: [4.9, 6.2], mine: [5.2, 8.6], headframe: [4, 4], cpbig: [5.6, 4.6], hanok: [6.5, 4], jeongja: [3.4, 3.4], belfry: [4.2, 4.2] }[o.gate] || [2.4, 1.6]; if (Math.abs(lx) < bw && Math.abs(lz) < bl) return true; } return false; };
+      for (const o of this.obs) { if (!o.gate) continue; const dx = x - o.x, dz = z - o.z; if (Math.abs(dx) > 46 || Math.abs(dz) > 46) continue; const lx = dx * o.c - dz * o.s, lz = dx * o.s + dz * o.c, [bw, bl] = { cave: [3.4, 12.5], hall: [9, 16], garage: [9, 33], alley: [6, 14], bigtent: [6, 9], cabinw: [3.9, 4.6], nlog: [2.6, 5.4], bigbus: [1.7, 6.2], roof: [12, 12], manor: [23, 12], glassh: [4.2, 9], crypt: [4, 5.4], gazebo: [6.4, 6.4], helig: [2.4, 2], cargo: [3, 16], varch: [2.4, 1], brickh: [5.2, 4], tarch: [3.4, 1.2], cvtruck: [5.6, 2], ambg: [5.8, 2.4], fachall: [13.6, 14.6], contS: [3.4, 1.8], contL: [1.8, 3.4], cubeg: [2.8, 2.8], rarch: [9, 3], culv: [4.4, 8.5], slot: [9, 15], treeg: [3, 2], tunl: [4.6, 12], chapr: [4.6, 8], hosp: [6, 13.5], bridg: [5, 3], school: [13.4, 8], boxtruck: [7.2, 2], tire3: [2.7, 9.6], shack: [4.9, 6.2], mine: [5.2, 8.6], headframe: [4, 4], cpbig: [5.6, 4.6], hanok: [6.5, 4], jeongja: [3.4, 3.4], belfry: [4.2, 4.2] }[o.gate] || [2.4, 1.6]; if (Math.abs(lx) < bw * (o.k || 1) && Math.abs(lz) < bl * (o.k || 1)) return true; } return false; };
     const grass = (kind, n, wd, s0, s1, colF, ok) => { const pts = [], L = this.loop, cum = [0]; for (let i = 0; i < L.length - 1; i++) cum.push(cum[i] + Math.hypot(L[i + 1][0] - L[i][0], L[i + 1][1] - L[i][1])); const T0 = cum[cum.length - 1]; n = n * REAL.q() | 0;
       for (let k = 0; k < n; k++) { const t = rnd() * T0; let i = 0; while (cum[i + 1] < t) i++; const u = (t - cum[i]) / (cum[i + 1] - cum[i] || 1), of = (rnd() < .5 ? -1 : 1) * Math.pow(rnd(), .85) * wd, a = L[i], b = L[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = lerp(a[0], b[0], u) - (b[1] - a[1]) / l * of + (rnd() - .5) * 6, z = lerp(a[1], b[1], u) + (b[0] - a[0]) / l * of + (rnd() - .5) * 6; if (noGrass(x, z) || (ok && !ok(x, z))) continue; pts.push([x, this.gy(x, z), z, s0 + rnd() * (s1 - s0)]); }
       REAL.scatterT(g, kind, pts, colF); };
@@ -6675,9 +6675,9 @@ const FPV = {
     for (let k = 0; k < N; k++) { const u = rnd(), p = cu.getPointAt(u), t = cu.getTangentAt(u), v = (rnd() < .5 ? -1 : 1) * (rnd() < .3 ? rnd() * 2.6 : 1.8 + rnd() * rnd() * 9), x = p.x - t.z * v, z = p.z + t.x * v, s = .7 + rnd() * .8; m4.compose(new V3(x, this.gy(x, z) + .1 + rnd() * .03, z), q.setFromEuler(e.set(-Math.PI / 2 + (rnd() - .5) * .6, (rnd() - .5) * .6, rnd() * 6.28)), one.clone().multiplyScalar(s)); im.setMatrixAt(k, m4); im.setColorAt(k, c0.set(cl[(rnd() * 5) | 0])); } im.frustumCulled = false; im.receiveShadow = true; g.add(im);
     const fl = new THREE.InstancedMesh(pg, lm, 150); fl.frustumCulled = false; this.dLv = Array.from({ length: 150 }, () => [rnd() * 50 - 25, rnd() * 14, rnd() * 50 - 25, rnd() * 6.28, .5 + rnd() * .6]); for (let k = 0; k < 150; k++) fl.setColorAt(k, c0.set(cl[k % 5])); g.add(fl); this.dFl = fl; this.dT = 0;
     // 숲속 폐광 마을: 판잣집 · 폐광 탑 · 광차
-    const prop = (x, z, ry, Rr, why, fn, sc = 1) => { const y = Math.min(this.gy(x, z), this.gy(x + 3, z), this.gy(x - 3, z), this.gy(x, z + 3), this.gy(x, z - 3)), gr = new THREE.Group(); gr.position.set(x, y - .05, z); gr.rotation.y = ry; gr.scale.setScalar(sc); g.add(gr); const ob = { x, z, c: Math.cos(ry), s: Math.sin(ry), by: y, R: Rr * sc, boxes: [], rings: [], why }; this.obs.push(ob); fn(gr, (...b) => ob.boxes.push(b.map(v => v * sc))); };
+    const vx = -88 * (this.course.k - 1), vz = -42 * (this.course.k - 1), prop = (x, z, ry, Rr, why, fn, sc = 1) => { x += vx; z += vz; const y = Math.min(this.gy(x, z), this.gy(x + 3, z), this.gy(x - 3, z), this.gy(x, z + 3), this.gy(x, z - 3)), gr = new THREE.Group(); gr.position.set(x, y - .05, z); gr.rotation.y = ry; gr.scale.setScalar(sc); g.add(gr); const ob = { x, z, c: Math.cos(ry), s: Math.sin(ry), by: y, R: Rr * sc, boxes: [], rings: [], why }; this.obs.push(ob); fn(gr, (...b) => ob.boxes.push(b.map(v => v * sc))); };
     prop(-92, -52, .5, 14, '폐광 탑 충돌', (a, C) => this.headG(a, C, M), 1.7); for (const [x, z, r] of [[-122, -66, 1.2], [-66, -74, -.6], [-58, -30, -1.5], [-108, -14, 2.7], [-132, -34, 1.7]]) prop(x, z, r, 10, '판잣집 충돌', (a, C) => this.shackG(a, C, M, 1)); prop(-80, -20, .8, 9, '폐트럭 충돌', (a, C) => this.truckG(a, C, M));
-    { const a = new THREE.Group(); a.position.set(-92, this.gy(-92, -34), -34); a.rotation.y = .5; g.add(a); this.railG(a, -8, 12); this.cartG(a, 0, 4, 0); this.cartG(a, 0, 7, 0); }
+    { const a = new THREE.Group(); a.position.set(-92 + vx, this.gy(-92 + vx, -34 + vz), -34 + vz); a.rotation.y = .5; g.add(a); this.railG(a, -8, 12); this.cartG(a, 0, 4, 0); this.cartG(a, 0, 7, 0); }
     
   },
   dSunP() { const c = camera.position, d = REAL.sunO, k = 2400 / d.length(); for (const m of this.dSun) m.position.set(c.x + d.x * k, c.y + d.y * k * .62, c.z + d.z * k); },
@@ -7872,7 +7872,7 @@ const FPV = {
         for (const sz of [-1, 1]) B(.08, ht, .08, rust, hw + 1.4, ht / 2, rz + sz * 2.4); C(hw + .8, ht / 2, rz, .7, ht / 2, 2.6);
         BC(3, 2.6, 3, concM, -4.5, ht + 1.3, rz - 2.5); const tk = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 2, 14), M({ color: 0x8a9090, metalness: .5, roughness: .6 })); tk.position.set(4.5, ht + 2.2, rz - 3); gr.add(tk); C(4.5, ht + 2.2, rz - 3, 1.1, 1.0, 1.1); for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(.12, 1.2, .12, steel, 4.5 + sx * .8, ht + .6, rz - 3 + sz * .8);
         const top = ht + 4.4; for (const sx of [-1, 1]) BC(T, top - ht, T, frameM, sx * (2.0 + T / 2), ht + (top - ht) / 2, 0); BC(4 + 2 * T, T, T, frameM, 0, top, 0); BC(4 + 2 * T, T, T, frameM, 0, ht + 1.5, 0);
-        open({ ox: 0, oy: 13.15, w: 4.0, h: 2.2, sub: '옥상 게이트' }); sign(String(num), 1.2, .6, 0, top + .5, 0);
+        open({ ox: 0, oy: 13.15, w: 4.0, h: 2.2, ex: 3, sub: '옥상 게이트' }); sign(String(num), 1.2, .6, 0, top + .5, 0);
       } else if (type === 'h3') {
         const b = b0 ?? .6, top = b + H, pst = top + T, span = 3 * W + 4 * T;
         for (let k = 0; k <= 3; k++) BC(T, pst, T, frameM, -span / 2 + T / 2 + k * (W + T), pst / 2, 0);
@@ -7968,7 +7968,7 @@ const FPV = {
             for (const sx of [-1, 1]) { const l = Math.hypot(X, 1.5); I(l, .16, .16, sx * X / 2, 6.95, z, 0, 0, -sx * Math.atan2(1.5, X)); for (const u of [.25, .5, .75]) I(.09, 1.5 * (1 - u), .09, sx * X * u, 6.2 + .75 * (1 - u), z); for (const u of [.12, .37, .62]) { const a = Math.hypot(X * .25, 1.0); I(a, .07, .07, sx * X * u, 6.6, z, 0, 0, sx * .5); } const br = Math.hypot(2.9, 3.2); I(br, .09, .09, sx * 6.1, 1.8, z, 0, 0, sx * .83); C(sx * 6.1, 1.8, z, 1.45, 1.6, .08); } }
           for (const x of xs) for (const y of [3.5, 6.2]) { I(.24, .28, 2 * Z, x, y, 0); C(x, y, 0, .14, .16, Z); } for (const u of [-1, -.5, 0, .5, 1]) I(.12, .12, 2 * Z, u * X, 7.7 - Math.abs(u) * 1.5, 0); C(0, 7.2, 0, 3.6, .6, Z); this.bx2(gr, REAL.rustM('#7a4a38'), P); }
         const junk = B(1.8, .5, 1.1, rust, 3.6, .25, 1.5, .5); const pipe = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, 3, 12), rust); pipe.rotation.z = Math.PI / 2; pipe.rotation.y = .3; pipe.position.set(-3.6, .25, -1.2); gr.add(pipe);
-        open({ ox: 0, oy: 2.2, w: 2.5, h: 2.2 });
+        open({ ox: 0, oy: 2.2, w: 2.5, h: 2.2, ex: 5 });
         sign(String(num), .9, .45, 0, Ht + .5, 0); post(0, Ht + .25, 0);
       } else if (type === 'flag') {   // 깃발 두 개 사이 (폭 4m · 높이 5.5m)
         const pole = M({ color: 0xd8d8d8, roughness: .4, metalness: .6 }), cl = num % 2 ? '#ff8a1f' : '#f2f2f2';
@@ -8118,6 +8118,7 @@ const FPV = {
         open({ ox: 0, oy, w: 3.4, h: 2.4, fz: hz + .14, ld: .05, sub: `폐건물 ${f + 1}층(들어감)` }); open({ ox: 0, oy, w: 3.4, h: 2.4, fz: -hz - .14, ld: .05, sub: `폐건물 ${f + 1}층(나감)` });
         sign(`${num}  ${f + 1}층`, 1.6, .7, 0, oy + 1.75, hz + .2, 70);
       }
+      this.gateGrow(type, gr, ob, i);
     });
     // 이륙 패드
     const padT = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#30352a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e8c21a'; c.lineWidth = 14; c.strokeRect(10, 10, w - 20, h - 20); c.fillStyle = '#e8c21a'; c.font = '900 70px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('START', w / 2, h / 2); }, [1, 1]);
@@ -8298,7 +8299,7 @@ const FPV = {
     this.coinTick(dt); if (!this.sim) BGM.tick(this.run === 'eval' ? 0 : { off: 0, low: .16, on: .26 }[cfg.fpvBgm || 'on'] * (this.tour ? .6 : this.crashed ? .35 : this.done ? .6 : 1)); this.fxTick(dt); if (this.waterT) this.waterT.offset.y -= dt * .22; this.hTick(dt); this.duskTick(dt); this.cyTick(dt);
     if (this.sub) return; this.place(dt * (this.subN || 1)); this.camUpdate(dt); this.hud(); this.sound(this.rpm, tN); if (G.t - (this._mt2 || 0) > .1) { this._mt2 = G.t; this.drawMini(); }
   },
-  bestKey() { return 'fpvBest_' + this.cKey; },
+  bestKey() { return 'fpvBest_v2_' + this.cKey; },
   local(o, p) { const dx = p.x - o.x, dz = p.z - o.z; return { x: dx * o.c - dz * o.s, y: p.y - (o.by || 0), z: dx * o.s + dz * o.c }; },
   collide() {
     const r = .13 * this.ty.sc / 1.6;
@@ -8340,6 +8341,14 @@ const FPV = {
     const n = Math.hypot(lx, ly, lz) || 1, c = o ? o.c : 1, s = o ? o.s : 0, w = new V3((lx * c + lz * s) / n, ly / n, (-lx * s + lz * c) / n);
     this.pos.copy(this.prev).addScaledVector(w, .08); const vn = this.vel.dot(w); if (vn < 0) this.vel.addScaledVector(w, -1.3 * vn); this.vel.multiplyScalar(.7); this.tick();
   },
+  // 통과 지점 키우기: 구멍이 5인치로 달리기 좋은 크기(둥근 구멍 지름 4.6m · 네모 4.8×3.4m)가 되도록 구조물·충돌 범위·통과면을 같은 비율로
+  GCAP: { door: 1, garage: 1, under: 1.65, bus: 1.65, bigbus: 1.8, van: 1.8, boxtruck: 1.6, cvtruck: 1.6, ambg: 1.6, helig: 1.6, cargo: 1.45, tirebig: 1.6, tire3: 1.6, contS: 1.7, contL: 1.7, cstack: 1.7, tire: 2.5, log: 2.5, manor: 1.15, house: 2, steel: 1.6 },
+  gateGrow(type, gr, ob, sid) {
+    const L = this.gates.filter(q => q.sid === sid); if (!L.length || this.env === 'house') return; let k = 1.2; for (const q of L) k = Math.max(k, q.shape === 'circle' ? 4.6 / (2 * q.r) : Math.max(4.8 / q.w, 3.4 / q.h)); k = Math.min(k, this.GCAP[type] ?? 2.2); ob.k = k; if (k === 1) return;
+    gr.scale.multiplyScalar(k); ob.R *= k; ob.boxes.forEach((b, i) => { ob.boxes[i] = b.map(v => v * k); }); ob.rings.forEach((b, i) => { ob.rings[i] = b.map(v => v * k); });
+    for (const q of L) { for (const f of ['ox', 'oy', 'w', 'h', 'r', 'pz', 'fz', 'ex', 'ap']) if (typeof q[f] === 'number') q[f] *= k; q.wp.set(q.x + q.ox * q.c + q.pz * q.s, q.oy + q.by, q.z - q.ox * q.s + q.pz * q.c); }
+  },
+  inGate(x, z, m) { for (const o of this.obs) { if (!o.gate) continue; const dx = x - o.x, dz = z - o.z; if (dx * dx + dz * dz > (o.R * 1.5 + m) ** 2) continue; if (!o.ext) { let a = 1, b = 1; for (const q of o.boxes) { a = Math.max(a, Math.abs(q[0]) + q[3]); b = Math.max(b, Math.abs(q[2]) + q[5]); } for (const q of o.rings) { a = Math.max(a, q[4]); b = Math.max(b, Math.abs(q[2]) + q[5]); } o.ext = [a, b]; } if (Math.abs(dx * o.c - dz * o.s) < o.ext[0] + m && Math.abs(dx * o.s + dz * o.c) < o.ext[1] + m) return true; } return false; },
   inOpen(gt, x, y) { return gt.shape === 'circle' ? Math.hypot(x - gt.ox, y - gt.oy) < gt.r : Math.abs(x - gt.ox) < gt.w / 2 && Math.abs(y - gt.oy) < gt.h / 2; },
   gateCheck() {
     if (this.free && !this.sim) return this.freeGate();
@@ -8415,7 +8424,7 @@ const FPV = {
       if ($('fpvCpB')) $('fpvCpB').onclick = () => this.cpGo(); $('fpvShopB').onclick = () => this.shopOpen(); }
     $('fpvRes').classList.remove('hidden');
     $('fpvAgain').onclick = () => this.reset();
-    if ($('fpvInst')) $('fpvInst').onclick = () => { store.set('fpvGhostInst_' + this.cKey, this.pack('교관 ' + (cfg.name || ''))); $('fpvInst').textContent = '✓ 교관 고스트로 저장됨'; $('fpvInst').disabled = true; }; $('fpvBack').onclick = () => this.exit();
+    if ($('fpvInst')) $('fpvInst').onclick = () => { store.set('fpvGhostInst_v2_' + this.cKey, this.pack('교관 ' + (cfg.name || ''))); $('fpvInst').textContent = '✓ 교관 고스트로 저장됨'; $('fpvInst').disabled = true; }; $('fpvBack').onclick = () => this.exit();
   },
 
 
@@ -8426,12 +8435,12 @@ const FPV = {
     const p = this.pos, q = this.q; this.track.push([+this.t.toFixed(3), +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +q.x.toFixed(3), +q.y.toFixed(3), +q.z.toFixed(3), +q.w.toFixed(3)]);
   },
   pack(name) { return { name, col: this.colKey, ty: this.tyKey, t: +this.t.toFixed(2), splits: this.splits.map(v => +v.toFixed(2)), mode: this.mode, date: new Date().toISOString().slice(0, 10), track: this.track.concat([[+this.t.toFixed(3), +this.pos.x.toFixed(2), +this.pos.y.toFixed(2), +this.pos.z.toFixed(2), +this.q.x.toFixed(3), +this.q.y.toFixed(3), +this.q.z.toFixed(3), +this.q.w.toFixed(3)]]) }; },
-  myKey() { return 'fpvGhost_' + this.cKey + '_' + (cfg.name || '-'); },
+  myKey() { return 'fpvGhost_v2_' + this.cKey + '_' + (cfg.name || '-'); },
   ghostSave() { const old = store.get(this.myKey(), null); if (!old || this.t < old.t) store.set(this.myKey(), this.pack((cfg.name || '나') + ' 최고 기록')); },
   ghostLoad() {
     const k = cfg.fpvGhost || 'none'; this.gh = null;
     if (k === 'me') this.gh = store.get(this.myKey(), null);
-    else if (k === 'inst') this.gh = store.get('fpvGhostInst_' + this.cKey, null);
+    else if (k === 'inst') this.gh = store.get('fpvGhostInst_v2_' + this.cKey, null);
     else if (this.GL[k]) { const ck = this.cKey + k; this._gc = this._gc || {}; this.gh = this._gc[ck] || (this._gc[ck] = this.makeGhost(k)); }
     if (this.gm) this.gm.visible = false;
     if (k !== 'none' && !this.gh) this.msg(k === 'me' ? '아직 내 완주 기록이 없습니다 — 첫 완주가 고스트가 됩니다' : '저장된 교관 기록이 없습니다 — 교관이 완주 후 [교관 기록으로 저장]', 3500);
@@ -9261,6 +9270,9 @@ const SAR = {
     this.snd.o.frequency.setTargetAtTime(150 + load * 60, t, .2); this.snd.o2.frequency.setTargetAtTime(153 + load * 61, t, .2); this.snd.g.gain.setTargetAtTime(load * gain, t, .3);
   },
 };
+
+/* 코스 간격: 5인치 속도에 맞춰 통과 지점 사이를 넓힘 (건물 내부수색은 그대로) */
+for (const [k, c] of Object.entries(FPV.COURSES)) { const q = c.k = k === 'm_house' ? 1 : k.startsWith('m_') ? 1.4 : 1.6; c.start = c.start.map((v, i) => i < 2 ? v * q : v); c.path = c.path.map(p => [p[0] * q, p[1] * q, ...p.slice(2)]); }
 
 function frame() {
   requestAnimationFrame(frame);
