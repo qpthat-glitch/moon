@@ -8149,6 +8149,8 @@ const FPV = {
       const upY = up.y;   // 아래 계산에서 up이 추력 벡터로 바뀌므로 기울기는 따로 보관
       let tM = tN; if (real) { this.mT = lerp(this.mT ?? tN, tN, 1 - Math.exp(-dt * (tN > (this.mT ?? 0) ? 24 : 15) * this.agil())); tM = this.mT; }
       let acc = 9.81 * (tM <= this.HOV ? tM / this.HOV : 1 + (tM - this.HOV) / (1 - this.HOV) * (this.ty.k * (real ? { trainer: 1.15, whoop: 1.2, lr7: 1.4 }[this.tyKey] || 1.75 : 1) / this.HOV - 1) * R.t * (this.sim ? 1 : this.pf.k));
+      // 빨라질수록 프롭이 밀어낼 공기가 줄어 추력이 떨어짐(프롭 피치 속도 Vp, m/s) — 제자리 분량은 유지
+      if (real && acc > 9.81) acc = 9.81 + (acc - 9.81) * clamp(1 - Math.max(0, this.vel.dot(up)) / ({ racer: 66, trainer: 40, lr7: 58, whoop: 26 }[this.tyKey] || 56), 0, 1);
       if (this.mode === 'angle') acc /= Math.max(.55, up.y);           // 앵글 모드: 기울여도 고도가 덜 떨어지게
       if (real) { if (hG < .9 && !this.landed) acc *= 1 + .13 * (1 - hG / .9); const dn = -this.vel.dot(up); this.wash = lerp(this.wash || 0, !this.landed && dn > 3 && tM > .12 && Math.hypot(this.vel.x, this.vel.z) < 3 ? clamp((dn - 3) / 6, 0, 1) : 0, 1 - Math.exp(-dt * 7)); acc *= 1 - this.wash * .16; } else this.wash = 0;
       const a = up.multiplyScalar(acc); a.y -= 9.81;
