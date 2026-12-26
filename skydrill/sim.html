@@ -484,7 +484,7 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
         <div id="fpvScareW"><label class="f">👻 귀신맵 공포 (정식 평가에서는 자동으로 꺼짐)</label><div class="seg" id="segFpvScare"><button data-v="max">매운맛</button><button data-v="mild">순한맛</button><button data-v="off">끄기</button></div></div>
         <div style="grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button id="btnFpvShop" style="font-weight:800;border-color:#e0a020;background:linear-gradient(#3a2a08,#1a1408);color:#ffe2a0">🛒 FPV 드론 상점 · 꾸미기</button><span id="fpvPts" style="font-size:14px"></span></div>
         <div><label class="f">화면 속도 (고글 · 저사양 PC는 빠르게)</label><div class="seg" id="segFpvFast"><button data-v="off">예쁘게</button><button data-v="on">빠르게 (고글용)</button></div></div>
-        <div><label class="f">조종 느낌</label><div class="seg" id="segFpvFeel"><button data-v="real">실제처럼 (빠른 반응 · 관성)</button><button data-v="soft">부드럽게 (이전 방식)</button></div></div>
+        <div><label class="f">기체 출력 (힘 · 최고속도)</label><div class="seg" id="segFpvPow"><button data-v="std">표준</button><button data-v="hi">강하게</button><button data-v="max">최강</button></div></div><div><label class="f">조종 느낌</label><div class="seg" id="segFpvFeel"><button data-v="real">실제처럼 (빠른 반응 · 관성)</button><button data-v="soft">부드럽게 (이전 방식)</button></div></div>
         <div><label class="f">기체 · 바람 소리</label><div class="seg" id="segFpvSnd"><button data-v="big">크게</button><button data-v="mid">보통</button><button data-v="low">작게</button></div><button id="sndTest" type="button" style="margin-top:8px">🔊 소리 시험</button><p class="d" id="sndMsg" style="margin:6px 0 0" aria-live="polite"></p></div>
         <div><label class="f">바퀴 수</label><div class="seg" id="segFpvLaps"><button data-v="1">1바퀴</button><button data-v="3">3바퀴</button><button data-v="5">5바퀴</button></div></div>
         <div><label class="f">비행 모드</label><div class="seg" id="segFpvMode"><button data-v="angle">앵글 (자동 수평)</button><button data-v="acro">아크로 (수동)</button></div></div>
@@ -4700,12 +4700,12 @@ function fpvCourseShow() {
   if (!$('segFpvCourse').children.length) { const E = FPV.COURSES, b = k => `<button data-v="${k}">${E[k].n.replace(/^(교육|실전) /, '')}</button>`;
     $('segFpvCourse').innerHTML = Object.keys(E).filter(k => /^e\d/.test(k)).map(b).join(''); $('segFpvCourse2').innerHTML = Object.keys(E).filter(k => !/^(e\d|m_)/.test(k)).map(b).join(''); $('segFpvCourse3').innerHTML = Object.keys(E).filter(k => /^m_/.test(k)).map(k => `<button data-v="${k}">${E[k].n.replace(/^훈련맵 /, '')}</button>`).join(''); }
   const k = FPV.COURSES[cfg.fpvCourse] ? cfg.fpvCourse : 'e1', c = FPV.COURSES[k], P = [c.start, ...c.path, c.start]; let L = 0; for (let i = 0; i < P.length - 1; i++) L += Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
-  setSeg('segFpvCourse', k); setSeg('segFpvCourse2', k); setSeg('segFpvCourse3', k); setSeg('segFpvRun', cfg.fpvRun || 'course'); setSeg('segFpvLv', cfg.fpvLv || 'mid'); setSeg('segFpvGuide', cfg.fpvGuide || 'on'); setSeg('segFpvBgm', cfg.fpvBgm || 'on'); setSeg('segFpvFast', cfg.fpvFast || 'off'); setSeg('segFpvFeel', cfg.fpvFeel || 'real'); setSeg('segFpvSnd', cfg.fpvSnd || 'big'); setSeg('segFpvScare', cfg.fpvScare || 'max'); $('fpvScareW').style.display = k === 'm_ghost' || k === 'm_hanok' ? '' : 'none';
+  setSeg('segFpvCourse', k); setSeg('segFpvCourse2', k); setSeg('segFpvCourse3', k); setSeg('segFpvRun', cfg.fpvRun || 'course'); setSeg('segFpvLv', cfg.fpvLv || 'mid'); setSeg('segFpvGuide', cfg.fpvGuide || 'on'); setSeg('segFpvBgm', cfg.fpvBgm || 'on'); setSeg('segFpvFast', cfg.fpvFast || 'off'); setSeg('segFpvFeel', cfg.fpvFeel || 'real'); setSeg('segFpvPow', cfg.fpvPow || 'std'); setSeg('segFpvSnd', cfg.fpvSnd || 'big'); setSeg('segFpvScare', cfg.fpvScare || 'max'); $('fpvScareW').style.display = k === 'm_ghost' || k === 'm_hanok' ? '' : 'none';
   $('fpvLvD').textContent = FPV.LV[cfg.fpvLv || 'mid'].d; $('fpvRunD').textContent = { course: '순서대로 통과하며 기록 경쟁 · 구매한 모터·변속기·배터리 등급이 조금 반영됩니다', free: '순서·시간 없이 마음대로 통과 연습 · 건빵 모으기 · 추락해도 바로 이어서', eval: '공정한 평가 — 모든 교육생이 같은 성능·같은 충돌 조건 (꾸미기는 외형만) · 1바퀴 · 추락하면 종료' }[cfg.fpvRun || 'course']; fpvPtsShow(); setSeg('segFpvLaps', cfg.fpvLaps || 1);
   $('fpvCourseD').innerHTML = `<b>${c.n}</b> — ${c.d}<br>맵: ${c.E?.n || FPV.ENVS[c.env].n} · 장애물·게이트 ${c.path.length}곳 · 한 바퀴 약 ${Math.round(L)} m · 난이도 ${'★'.repeat(c.lv)}${'☆'.repeat(4 - c.lv)} · 시작하면 고스트가 코스를 먼저 보여 줍니다`;
 }
 for (const id of ['segFpvCourse', 'segFpvCourse2', 'segFpvCourse3']) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.fpvCourse = b.dataset.v; store.set('cfg', cfg); fpvCourseShow(); };
-for (const [id, k] of [['segFpvRun', 'fpvRun'], ['segFpvLv', 'fpvLv'], ['segFpvGuide', 'fpvGuide'], ['segFpvBgm', 'fpvBgm'], ['segFpvFast', 'fpvFast'], ['segFpvFeel', 'fpvFeel'], ['segFpvSnd', 'fpvSnd'], ['segFpvScare', 'fpvScare']]) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg[k] = b.dataset.v; store.set('cfg', cfg); fpvCourseShow(); };
+for (const [id, k] of [['segFpvRun', 'fpvRun'], ['segFpvLv', 'fpvLv'], ['segFpvGuide', 'fpvGuide'], ['segFpvBgm', 'fpvBgm'], ['segFpvFast', 'fpvFast'], ['segFpvFeel', 'fpvFeel'], ['segFpvPow', 'fpvPow'], ['segFpvSnd', 'fpvSnd'], ['segFpvScare', 'fpvScare']]) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg[k] = b.dataset.v; store.set('cfg', cfg); fpvCourseShow(); };
 function fpvPtsShow() { try { const w = FPV.wallet(); $('fpvPts').innerHTML = `<i class="coin"></i> 보유 건빵 <b style="color:#ffd24a">${w.pts.toLocaleString()}</b> · ${cfg.name || '이름 없음'} · <b>Lv.${FPV.level(w.st.xp).l} ${FPV.level(w.st.xp).n}</b> · 누적 비행 ${FPV.fmtT(w.st.flight)}`; } catch (e) {} }
 $('inName').addEventListener('input', () => { cfg.name = ($('inName').value || '').trim(); fpvPtsShow(); });
 $('btnFpvShop').onclick = () => { cfg.name = ($('inName').value || '').trim() || cfg.name; FPV.shopOpen(); };
@@ -5409,11 +5409,11 @@ const FPV = {
   // 기체 종류(조종 특성): 기울기 한계(A) · 최대 추력 배율(k) · 공기저항(drag) · 바람 영향(wind) · 크기(sc) · 프롭 덕트(duct)
   TYPES: {
     whoop: { n: '1인치 실내용', d: '프롭 가드가 있는 1S 초소형 · 약 30g · 모터당 추력 28g(약 3.8배) · 최고 약 45km/h — 방 · 복도 · 창문 통과용, 바람에는 약함', A: 28, k: .8, drag: .45, wind: 1.6, sc: .5, duct: true, h: .46, S: 1, ag: 1.25, f: 2.1, P: { tw: 3.8, Vp: 28, l: .35, D: .113, A: 45, w: 2.6 } },
-    inch3: { n: '3인치 소형', d: '4S · 약 250g · 모터당 추력 340g(약 5.5배) · 최고 약 110km/h — 가볍고 민첩, 좁은 야외와 큰 건물용', A: 40, k: 1.05, drag: .3, wind: 1.3, sc: .95, h: .38, S: 4, ag: 1.12, f: 1.4, P: { tw: 5.5, Vp: 47, l: .1, D: .0205, A: 55, w: 1.4 } },
-    std5: { n: '5인치 표준', d: '6S · 약 620g · 모터당 추력 1,500g(약 9.7배) · 최고 약 150km/h — 가장 많이 쓰는 야외용, 힘과 관성이 큼', A: 42, k: 1.12, drag: .25, wind: 1, sc: 1.6, h: .27, S: 6, ag: 1, f: 1, P: { tw: 9.7, Vp: 59, l: .08, D: .0185, A: 55, w: 1 } },
+    inch3: { n: '3인치 소형', d: '4S · 약 250g · 모터당 추력 500g(약 8배) · 최고 약 150km/h — 가볍고 민첩, 좁은 야외와 큰 건물용', A: 40, k: 1.05, drag: .3, wind: 1.3, sc: .95, h: .38, S: 4, ag: 1.12, f: 1.4, P: { tw: 8, Vp: 62, l: .07, D: .0172, A: 63, w: 1.4 } },
+    std5: { n: '5인치 표준', d: '6S · 약 620g · 모터당 추력 약 2,000g(약 13배) · 최고 약 210km/h — 가장 많이 쓰는 야외용, 힘과 관성이 큼', A: 42, k: 1.12, drag: .25, wind: 1, sc: 1.6, h: .27, S: 6, ag: 1, f: 1, P: { tw: 13, Vp: 86, l: .05, D: .0128, A: 70, w: 1 } },
     trainer: { n: '5인치 교육형', d: '5인치 기체의 힘과 기울기를 낮춘 연습용 — 처음 배우는 교육생용', A: 30, k: .9, drag: .34, wind: 1, sc: 1.6, h: .36, S: 4, ag: .8, f: .95, P: { tw: 4, Vp: 40, l: .14, D: .02, A: 32, w: 1 } },
-    racer: { n: '5인치 레이서', d: '6S · 약 520g · 추력 약 12배 · 최고 약 170km/h — 가볍고 가장 빠름, 숙련자용', A: 50, k: 1.3, drag: .2, wind: 1, sc: 1.5, h: .24, S: 6, ag: 1.2, f: 1.08, P: { tw: 12, Vp: 66, l: .07, D: .0175, A: 60, w: 1 } },
-    lr7: { n: '7인치 장거리', d: '6S · 약 900g · 추력 약 6배 · 최고 약 140km/h — 크고 묵직함, 관성이 커서 일찍 감속해야 함', A: 36, k: 1.05, drag: .16, wind: .7, sc: 2.3, h: .36, S: 6, ag: .6, f: .72, P: { tw: 6, Vp: 58, l: .07, D: .0145, A: 45, w: .7 } },
+    racer: { n: '5인치 레이서', d: '6S · 약 520g · 추력 약 16배 · 최고 약 250km/h — 가볍고 가장 빠름, 숙련자용', A: 50, k: 1.3, drag: .2, wind: 1, sc: 1.5, h: .24, S: 6, ag: 1.2, f: 1.08, P: { tw: 16, Vp: 100, l: .045, D: .0115, A: 74, w: 1 } },
+    lr7: { n: '7인치 장거리', d: '6S · 약 900g · 추력 약 8배 · 최고 약 185km/h — 크고 묵직함, 관성이 커서 일찍 감속해야 함', A: 36, k: 1.05, drag: .16, wind: .7, sc: 2.3, h: .36, S: 6, ag: .6, f: .72, P: { tw: 8, Vp: 76, l: .05, D: .0118, A: 62, w: .7 } },
   },
   // 기체 색(경쟁 시 내 기체 구분용): 몸체 · 강조 · 이름표
   COLORS: {
@@ -7515,7 +7515,7 @@ const FPV = {
   },
   start() {
     this.on = true; G.phase = 'fpv'; hideHUD(); $('setup').classList.add('hidden'); audioInit();
-    this.mode = cfg.fpvMode || 'angle'; this.cam = 'fpv'; this.tyKey = this.TYPES[cfg.fpvType] ? cfg.fpvType : 'std5'; this.ty = this.TYPES[this.tyKey]; this.HOV = cfg.fpvFeel !== 'soft' ? this.ty.h : .3; this.colKey = this.COLORS[cfg.fpvColor] ? cfg.fpvColor : 'orange'; this.co = this.COLORS[this.colKey]; this.courseKey = this.COURSES[cfg.fpvCourse] ? cfg.fpvCourse : 'e1'; this.course = this.COURSES[this.courseKey]; this.laps = [1, 3, 5].includes(+cfg.fpvLaps) ? +cfg.fpvLaps : 1; this.run = ['course', 'free', 'eval'].includes(cfg.fpvRun) ? cfg.fpvRun : 'course'; this.free = this.run === 'free'; if (this.run !== 'course') this.laps = 1; this.lvKey = this.LV[cfg.fpvLv] ? cfg.fpvLv : 'mid'; if (this.run === 'eval') this.lvKey = 'mid'; this.guide = cfg.fpvGuide === 'off' ? 'off' : 'on'; this._eq = this.wallet().eq; this.pf = this.run === 'eval' ? { k: 1, r: 1, b: 1 } : this.perf(this._eq);
+    this.mode = cfg.fpvMode || 'angle'; this.cam = 'fpv'; this.tyKey = this.TYPES[cfg.fpvType] ? cfg.fpvType : 'std5'; this.ty = this.TYPES[this.tyKey]; { const w = cfg.fpvRun === 'eval' ? 'std' : cfg.fpvPow || 'std', [kt, kv, kd] = { std: [1, 1, 1], hi: [1.25, 1.25, .72], max: [1.6, 1.65, .47] }[w] || [1, 1, 1], P = this.ty.P; if (w !== 'std') this.ty = { ...this.ty, P: { ...P, tw: P.tw * kt, Vp: P.Vp * kv, D: P.D * kd, A: Math.min(76, P.A * (w === 'max' ? 1.08 : 1.04)) } }; this.gMax = Math.max(70, { whoop: 70, trainer: 140 }[this.tyKey] || 280) * (w === 'max' ? this.tyKey === 'whoop' || this.tyKey === 'trainer' ? 2 : 1.5 : 1); } this.HOV = cfg.fpvFeel !== 'soft' ? this.ty.h : .3; this.colKey = this.COLORS[cfg.fpvColor] ? cfg.fpvColor : 'orange'; this.co = this.COLORS[this.colKey]; this.courseKey = this.COURSES[cfg.fpvCourse] ? cfg.fpvCourse : 'e1'; this.course = this.COURSES[this.courseKey]; this.laps = [1, 3, 5].includes(+cfg.fpvLaps) ? +cfg.fpvLaps : 1; this.run = ['course', 'free', 'eval'].includes(cfg.fpvRun) ? cfg.fpvRun : 'course'; this.free = this.run === 'free'; if (this.run !== 'course') this.laps = 1; this.lvKey = this.LV[cfg.fpvLv] ? cfg.fpvLv : 'mid'; if (this.run === 'eval') this.lvKey = 'mid'; this.guide = cfg.fpvGuide === 'off' ? 'off' : 'on'; this._eq = this.wallet().eq; this.pf = this.run === 'eval' ? { k: 1, r: 1, b: 1 } : this.perf(this._eq);
     this.cKey = this.courseKey + (this.laps > 1 ? '_x' + this.laps : '');
     if (typeof course !== 'undefined' && course) { this._courseVis = course.visible; course.visible = false; }
     if (drone) drone.g.visible = false;
@@ -8123,6 +8123,7 @@ const FPV = {
     // 연습장 바퀴 수: 같은 통과 지점을 바퀴마다 다시 씀
     this.n1 = this.gates.length; const P2 = this.loop; this.len = 0; for (let k = 0; k < P2.length - 1; k++) this.len += Math.hypot(P2[k + 1][0] - P2[k][0], P2[k + 1][1] - P2[k][1]);
     if (this.laps > 1) { const base = this.gates.slice(); base.forEach(gt => { gt.lap = 1; gt.label0 = gt.label; gt.label = `1바퀴 ${gt.label0}`; }); for (let l = 2; l <= this.laps; l++) base.forEach(gt => this.gates.push(Object.assign({}, gt, { lap: l, label: `${l}바퀴 ${gt.label0}` }))); }
+    { const b = this.bb, m = this.hm, w = 220, B = this.bnd; B.x0 = b.x0 - w; B.x1 = b.x1 + w; B.z0 = b.z0 - w; B.z1 = b.z1 + w; B.y = 250; if (m) { const e = (m.n - 1) * m.st; B.x0 = Math.min(b.x0 - 90, Math.max(B.x0, m.x0 + 10)); B.z0 = Math.min(b.z0 - 90, Math.max(B.z0, m.z0 + 10)); B.x1 = Math.max(b.x1 + 90, Math.min(B.x1, m.x0 + e - 10)); B.z1 = Math.max(b.z1 + 90, Math.min(B.z1, m.z0 + e - 10)); } }
     this.lampL = null; this.seekP = null; if (this.env === 'house') this.houseBuild(g, M); this.envBuild(g, M);
     this.boardBuild();
   },
@@ -8468,19 +8469,19 @@ const FPV = {
 
   /* ---------- 원형 속도계 · 비행장 전광판 ---------- */
   gauge(kmh) {
-    const el = $('fpvGauge'); if (!el) return; const MAX = 140, a0 = 135, span = 270, R = 84, C = 100;
-    if (!el.dataset.ok) {
+    const el = $('fpvGauge'); if (!el) return; const MAX = this.gMax || 280, st = MAX / 14, a0 = 135, span = 270, R = 84, C = 100;
+    if (el.dataset.ok !== String(MAX)) {
       let t = `<circle cx="100" cy="100" r="96" fill="rgba(10,16,22,.78)" stroke="#3a4652" stroke-width="3"/>`;
       const P = (deg, r) => [C + r * Math.cos(deg * Math.PI / 180), C + r * Math.sin(deg * Math.PI / 180)];
       const arc = (d0, d1, r, col, w) => { const [x0, y0] = P(d0, r), [x1, y1] = P(d1, r); return `<path d="M${x0} ${y0} A${r} ${r} 0 ${d1 - d0 > 180 ? 1 : 0} 1 ${x1} ${y1}" fill="none" stroke="${col}" stroke-width="${w}"/>`; };
       t += arc(a0, a0 + span * .7, R, '#5d6b77', 6) + arc(a0 + span * .7, a0 + span * .9, R, '#ffb066', 6) + arc(a0 + span * .9, a0 + span, R, '#ff5050', 6);
-      for (let v = 0; v <= MAX; v += 10) { const d = a0 + span * v / MAX, [x0, y0] = P(d, R - 8), [x1, y1] = P(d, R - (v % 20 ? 14 : 20)), [tx, ty] = P(d, R - 32);
-        t += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#dfe7ee" stroke-width="${v % 20 ? 1.5 : 3}"/>` + (v % 20 ? '' : `<text x="${tx}" y="${ty + 4}" fill="#c9d4dc" font-size="12" font-family="ui-monospace,monospace" text-anchor="middle">${v}</text>`); }
+      for (let j = 0; j <= 14; j++) { const v = j * st, d = a0 + span * v / MAX, [x0, y0] = P(d, R - 8), [x1, y1] = P(d, R - (j % 2 ? 14 : 20)), [tx, ty] = P(d, R - 32);
+        t += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#dfe7ee" stroke-width="${j % 2 ? 1.5 : 3}"/>` + (j % 2 ? '' : `<text x="${tx}" y="${ty + 4}" fill="#c9d4dc" font-size="12" font-family="ui-monospace,monospace" text-anchor="middle">${v}</text>`); }
       t += `<line id="fpvNeedle" x1="100" y1="100" x2="100" y2="30" stroke="#ff8a1f" stroke-width="4" stroke-linecap="round"/><circle cx="100" cy="100" r="8" fill="#ff8a1f"/>
         <text id="fpvGSpd" x="100" y="138" fill="#fff" font-size="26" font-weight="800" font-family="ui-monospace,monospace" text-anchor="middle">0</text>
         <text x="100" y="152" fill="#9fb0bd" font-size="11" font-family="ui-monospace,monospace" text-anchor="middle">km/h</text>
         <text id="fpvGTime" x="100" y="176" fill="#ffd2a8" font-size="17" font-weight="700" font-family="ui-monospace,monospace" text-anchor="middle">0.00</text>`;
-      el.innerHTML = t; el.dataset.ok = 1;
+      el.innerHTML = t; el.dataset.ok = MAX;
     }
     const d = a0 + span * Math.min(kmh, MAX) / MAX + 90;   // 바늘은 위(−90°) 기준으로 그렸으므로 +90
     $('fpvNeedle').setAttribute('transform', `rotate(${d.toFixed(1)} 100 100)`);
@@ -9249,7 +9250,7 @@ function frame() {
   } else if (G.phase === 'debrief') {
     cam = updateDebrief(dt);
   } else if (G.phase === 'fpv') {
-    const n = Math.max(1, Math.ceil(dt / .0125)), t1 = G.t;   // 물리는 1초에 80번 이상(화면이 느려도 슬로모션이 되지 않게)
+    const n = Math.max(1, Math.ceil(dt / .0125), Math.min(24, Math.ceil(FPV.vel.length() * dt / .4))), t1 = G.t;   // 물리는 1초에 80번 이상(화면이 느려도 슬로모션이 되지 않게)
     for (let i = 1; i <= n && FPV.on; i++) { G.t = t1 - dt + dt * i / n; FPV.sub = i < n; FPV.update(dt / n); if (G.phase !== 'fpv') break; }
     FPV.sub = false; if (G.phase === 'fpv') G.t = t1;
   } else if (G.phase === 'sar') {
