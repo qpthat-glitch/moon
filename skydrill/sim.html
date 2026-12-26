@@ -484,7 +484,7 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
         <div id="fpvScareW"><label class="f">👻 귀신맵 공포 (정식 평가에서는 자동으로 꺼짐)</label><div class="seg" id="segFpvScare"><button data-v="max">매운맛</button><button data-v="mild">순한맛</button><button data-v="off">끄기</button></div></div>
         <div style="grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button id="btnFpvShop" style="font-weight:800;border-color:#e0a020;background:linear-gradient(#3a2a08,#1a1408);color:#ffe2a0">🛒 FPV 드론 상점 · 꾸미기</button><span id="fpvPts" style="font-size:14px"></span></div>
         <div><label class="f">화면 속도 (고글 · 저사양 PC는 빠르게)</label><div class="seg" id="segFpvFast"><button data-v="off">예쁘게</button><button data-v="on">빠르게 (고글용)</button><button data-v="max">가장 빠르게 (나무·풀 절반)</button></div></div>
-        <div><label class="f">기체 출력 (힘 · 최고속도)</label><div class="seg" id="segFpvPow"><button data-v="std">표준</button><button data-v="hi">강하게</button><button data-v="max">최강</button></div></div><div><label class="f">조종 느낌</label><div class="seg" id="segFpvFeel"><button data-v="real">실제처럼 (빠른 반응 · 관성)</button><button data-v="soft">부드럽게 (이전 방식)</button></div></div>
+        <div><label class="f">기체 출력 (힘 · 최고속도)</label><div class="seg" id="segFpvPow"><button data-v="std">표준</button><button data-v="hi">강하게</button><button data-v="max">최강</button></div></div><div><label class="f">하강 속도 (스로틀을 내렸을 때)</label><div class="seg" id="segFpvDrop"><button data-v="real">중력 그대로</button><button data-v="fast">빠르게</button><button data-v="max">더 빠르게</button></div></div><div><label class="f">조종 느낌</label><div class="seg" id="segFpvFeel"><button data-v="real">실제처럼 (빠른 반응 · 관성)</button><button data-v="soft">부드럽게 (이전 방식)</button></div></div>
         <div><label class="f">기체 · 바람 소리</label><div class="seg" id="segFpvSnd"><button data-v="big">크게</button><button data-v="mid">보통</button><button data-v="low">작게</button></div><button id="sndTest" type="button" style="margin-top:8px">🔊 소리 시험</button><p class="d" id="sndMsg" style="margin:6px 0 0" aria-live="polite"></p></div>
         <div><label class="f">바퀴 수</label><div class="seg" id="segFpvLaps"><button data-v="1">1바퀴</button><button data-v="3">3바퀴</button><button data-v="5">5바퀴</button></div></div>
         <div><label class="f">비행 모드</label><div class="seg" id="segFpvMode"><button data-v="angle">앵글 (자동 수평)</button><button data-v="acro">아크로 (수동)</button></div></div>
@@ -4700,12 +4700,12 @@ function fpvCourseShow() {
   if (!$('segFpvCourse').children.length) { const E = FPV.COURSES, b = k => `<button data-v="${k}">${E[k].n.replace(/^(교육|실전) /, '')}</button>`;
     $('segFpvCourse').innerHTML = Object.keys(E).filter(k => /^e\d/.test(k)).map(b).join(''); $('segFpvCourse2').innerHTML = Object.keys(E).filter(k => !/^(e\d|m_)/.test(k)).map(b).join(''); $('segFpvCourse3').innerHTML = Object.keys(E).filter(k => /^m_/.test(k)).map(k => `<button data-v="${k}">${E[k].n.replace(/^훈련맵 /, '')}</button>`).join(''); }
   const k = FPV.COURSES[cfg.fpvCourse] ? cfg.fpvCourse : 'e1', c = FPV.COURSES[k], P = [c.start, ...c.path, c.start]; let L = 0; for (let i = 0; i < P.length - 1; i++) L += Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
-  setSeg('segFpvCourse', k); setSeg('segFpvCourse2', k); setSeg('segFpvCourse3', k); setSeg('segFpvRun', cfg.fpvRun || 'course'); setSeg('segFpvLv', cfg.fpvLv || 'mid'); setSeg('segFpvGuide', cfg.fpvGuide || 'on'); setSeg('segFpvBgm', cfg.fpvBgm || 'on'); setSeg('segFpvFast', cfg.fpvFast || 'off'); setSeg('segFpvFeel', cfg.fpvFeel || 'real'); setSeg('segFpvPow', cfg.fpvPow || 'std'); setSeg('segFpvSnd', cfg.fpvSnd || 'big'); setSeg('segFpvScare', cfg.fpvScare || 'max'); $('fpvScareW').style.display = k === 'm_ghost' || k === 'm_hanok' ? '' : 'none';
+  setSeg('segFpvCourse', k); setSeg('segFpvCourse2', k); setSeg('segFpvCourse3', k); setSeg('segFpvRun', cfg.fpvRun || 'course'); setSeg('segFpvLv', cfg.fpvLv || 'mid'); setSeg('segFpvGuide', cfg.fpvGuide || 'on'); setSeg('segFpvBgm', cfg.fpvBgm || 'on'); setSeg('segFpvFast', cfg.fpvFast || 'off'); setSeg('segFpvFeel', cfg.fpvFeel || 'real'); setSeg('segFpvDrop', cfg.fpvDrop || 'fast'); setSeg('segFpvPow', cfg.fpvPow || 'std'); setSeg('segFpvSnd', cfg.fpvSnd || 'big'); setSeg('segFpvScare', cfg.fpvScare || 'max'); $('fpvScareW').style.display = k === 'm_ghost' || k === 'm_hanok' ? '' : 'none';
   $('fpvLvD').textContent = FPV.LV[cfg.fpvLv || 'mid'].d; $('fpvRunD').textContent = { course: '순서대로 통과하며 기록 경쟁 · 구매한 모터·변속기·배터리 등급이 조금 반영됩니다', free: '순서·시간 없이 마음대로 통과 연습 · 건빵 모으기 · 추락해도 바로 이어서', eval: '공정한 평가 — 모든 교육생이 같은 성능·같은 충돌 조건 (꾸미기는 외형만) · 1바퀴 · 추락하면 종료' }[cfg.fpvRun || 'course']; fpvPtsShow(); setSeg('segFpvLaps', cfg.fpvLaps || 1);
   $('fpvCourseD').innerHTML = `<b>${c.n}</b> — ${c.d}<br>맵: ${c.E?.n || FPV.ENVS[c.env].n} · 장애물·게이트 ${c.path.length}곳 · 한 바퀴 약 ${Math.round(L)} m · 난이도 ${'★'.repeat(c.lv)}${'☆'.repeat(4 - c.lv)} · 시작하면 고스트가 코스를 먼저 보여 줍니다`;
 }
 for (const id of ['segFpvCourse', 'segFpvCourse2', 'segFpvCourse3']) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.fpvCourse = b.dataset.v; store.set('cfg', cfg); fpvCourseShow(); };
-for (const [id, k] of [['segFpvRun', 'fpvRun'], ['segFpvLv', 'fpvLv'], ['segFpvGuide', 'fpvGuide'], ['segFpvBgm', 'fpvBgm'], ['segFpvFast', 'fpvFast'], ['segFpvFeel', 'fpvFeel'], ['segFpvPow', 'fpvPow'], ['segFpvSnd', 'fpvSnd'], ['segFpvScare', 'fpvScare']]) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg[k] = b.dataset.v; store.set('cfg', cfg); fpvCourseShow(); };
+for (const [id, k] of [['segFpvRun', 'fpvRun'], ['segFpvLv', 'fpvLv'], ['segFpvGuide', 'fpvGuide'], ['segFpvBgm', 'fpvBgm'], ['segFpvFast', 'fpvFast'], ['segFpvFeel', 'fpvFeel'], ['segFpvDrop', 'fpvDrop'], ['segFpvPow', 'fpvPow'], ['segFpvSnd', 'fpvSnd'], ['segFpvScare', 'fpvScare']]) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg[k] = b.dataset.v; store.set('cfg', cfg); fpvCourseShow(); };
 function fpvPtsShow() { try { const w = FPV.wallet(); $('fpvPts').innerHTML = `<i class="coin"></i> 보유 건빵 <b style="color:#ffd24a">${w.pts.toLocaleString()}</b> · ${cfg.name || '이름 없음'} · <b>Lv.${FPV.level(w.st.xp).l} ${FPV.level(w.st.xp).n}</b> · 누적 비행 ${FPV.fmtT(w.st.flight)}`; } catch (e) {} }
 $('inName').addEventListener('input', () => { cfg.name = ($('inName').value || '').trim(); fpvPtsShow(); });
 $('btnFpvShop').onclick = () => { cfg.name = ($('inName').value || '').trim() || cfg.name; FPV.shopOpen(); };
@@ -4713,7 +4713,7 @@ $('segFpvLaps').onclick = e => { const b = e.target.closest('button'); if (!b) r
 for (const [id, k] of [['segFpvMode', 'fpvMode'], ['segFpvGhost', 'fpvGhost'], ['segFpvType', 'fpvType'], ['segFpvColor', 'fpvColor'], ['segFpvThr', 'fpvThr']]) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg[k] = b.dataset.v; store.set('cfg', cfg); setSeg(id, b.dataset.v); if (k === 'fpvType') $('fpvTypeD').textContent = FPV.TYPES[b.dataset.v].d; };
 function fpvSetShow() { document.querySelectorAll('#fpvOpts input[type=range]').forEach(r => { const k = r.dataset.k, v = cfg[k] ?? +r.dataset.d; r.value = v; $('v_' + k).textContent = v + r.dataset.u; }); }
 document.querySelectorAll('#fpvOpts input[type=range]').forEach(r => r.oninput = () => { cfg[r.dataset.k] = +r.value; store.set('cfg', cfg); $('v_' + r.dataset.k).textContent = r.value + r.dataset.u; });
-const DEFK = { fpvTilt: ['카메라', 0, '°'], fpvRp: ['엘리베이터', 100, '%'], fpvRr: ['에일러론', 100, '%'], fpvRy: ['러더', 100, '%'], fpvRt: ['스로틀', 100, '%'], fpvExpo: ['엑스포', 30, '%'], fpvPow: ['출력', 'std', '', { std: '표준', hi: '강하게', max: '최강' }], fpvFeel: ['느낌', 'real', '', { real: '실제처럼', soft: '부드럽게' }], fpvMode: ['모드', 'angle', '', { angle: '앵글', acro: '아크로' }], fpvType: ['기체', 'std5', '', { whoop: '1인치', inch3: '3인치', std5: '5인치', trainer: '5인치 교육형', racer: '5인치 레이서', lr7: '7인치' }], fpvThr: ['스로틀 방식', 'fpv', '', { fpv: 'FPV', mid: '교육용' }], fpvFast: ['화면', 'off', '', { on: '빠르게', max: '가장 빠르게', off: '예쁘게' }] };
+const DEFK = { fpvTilt: ['카메라', 0, '°'], fpvRp: ['엘리베이터', 100, '%'], fpvRr: ['에일러론', 100, '%'], fpvRy: ['러더', 100, '%'], fpvRt: ['스로틀', 100, '%'], fpvExpo: ['엑스포', 30, '%'], fpvPow: ['출력', 'std', '', { std: '표준', hi: '강하게', max: '최강' }], fpvFeel: ['느낌', 'real', '', { real: '실제처럼', soft: '부드럽게' }], fpvDrop: ['하강', 'fast', '', { real: '중력 그대로', fast: '빠르게', max: '더 빠르게' }], fpvMode: ['모드', 'angle', '', { angle: '앵글', acro: '아크로' }], fpvType: ['기체', 'std5', '', { whoop: '1인치', inch3: '3인치', std5: '5인치', trainer: '5인치 교육형', racer: '5인치 레이서', lr7: '7인치' }], fpvThr: ['스로틀 방식', 'fpv', '', { fpv: 'FPV', mid: '교육용' }], fpvFast: ['화면', 'off', '', { on: '빠르게', max: '가장 빠르게', off: '예쁘게' }] };
 const defText = d => Object.entries(DEFK).map(([k, [n, v0, u, m]]) => { const v = d[k] ?? v0; return n + ' ' + (m ? m[v] ?? v : v + u); }).join(' · ');
 $('fpvDefSave').onclick = () => { const d = {}; for (const k in DEFK) d[k] = cfg[k] ?? DEFK[k][1]; store.set('fpvDef', d); const t = defText(d); $('fpvDefMsg').innerHTML = `✓ 이 PC의 기본값으로 저장했습니다.<br><b>${t}</b>`; navigator.clipboard?.writeText(t).then(() => { $('fpvDefMsg').innerHTML += '<br>(값이 복사되었습니다 — 붙여넣기로 보낼 수 있습니다)'; }, () => {}); };
 $('fpvSetReset').onclick = () => { const d = store.get('fpvDef', null); for (const k in DEFK) if (d) cfg[k] = d[k]; else if (/Tilt|R[pryt]$|Expo/.test(k)) delete cfg[k]; store.set('cfg', cfg); wiz.go(wiz.s); fpvSetShow(); $('fpvDefMsg').innerHTML = d ? '저장해 둔 기본값으로 되돌렸습니다.' : '처음 값으로 되돌렸습니다.'; };
@@ -8198,7 +8198,7 @@ const FPV = {
     else if (pad) {   // 스로틀 축 원래 값을 FPV 범위(맨 아래 0% ~ 맨 위 100%)로. 범위 밖 값이 나오면 범위를 넓혀 저장
       const m = padMap(pad).thr, raw = (pad.axes[m.i] ?? 0) * m.s; let r = this.thrR || (this.thrR = fpvThrRange(pad) || { lo: -1, hi: 1 });
       if (raw < r.lo - .01 || raw > r.hi + .01) { r.lo = Math.min(r.lo, raw); r.hi = Math.max(r.hi, raw); store.set('fpvThr_' + pad.id, r); }
-      thrIn = clamp((raw - r.lo) / Math.max(.2, r.hi - r.lo), 0, 1);
+      thrIn = clamp((raw - r.lo) / Math.max(.2, r.hi - r.lo), 0, 1); thrIn = Math.max(0, (thrIn - .06) / .94);
     }
     else { this.kThr = clamp((this.kThr || 0) + s.thr * dt * .8, 0, 1); thrIn = this.kThr; }   // 키보드: W/S로 올리고 내린 값이 유지됨
     this.thrIn = thrIn;
@@ -8249,7 +8249,7 @@ const FPV = {
       }
       const up = new V3(0, 1, 0).applyQuaternion(this.q);
       const upY = up.y;   // 아래 계산에서 up이 추력 벡터로 바뀌므로 기울기는 따로 보관
-      let tM = tN; if (real) { this.mT = lerp(this.mT ?? tN, tN, 1 - Math.exp(-dt * (tN > (this.mT ?? 0) ? 24 : 15) * this.agil())); tM = this.mT; }
+      let tM = tN; if (real) { this.mT = lerp(this.mT ?? tN, tN, 1 - Math.exp(-dt * (tN > (this.mT ?? 0) ? 24 : 26) * this.agil())); tM = this.mT; }
       let acc = 9.81 * (tM <= this.HOV ? tM / this.HOV : 1 + (tM - this.HOV) / (1 - this.HOV) * ((real ? this.ty.P.tw : this.ty.k / this.HOV) - 1) * R.t * (this.sim ? 1 : this.pf.k));
       // 빨라질수록 프롭이 밀어낼 공기가 줄어 추력이 떨어짐(프롭 피치 속도 Vp, m/s) — 제자리 분량은 유지
       if (real && acc > 9.81) acc = 9.81 + (acc - 9.81) * clamp(1 - Math.max(0, this.vel.dot(up)) / this.ty.P.Vp, 0, 1);
@@ -8257,6 +8257,7 @@ const FPV = {
       if (real) { if (hG < .9 && !this.landed) acc *= 1 + .13 * (1 - hG / .9); const dn = -this.vel.dot(up); this.wash = lerp(this.wash || 0, !this.landed && dn > 3 && tM > .12 && Math.hypot(this.vel.x, this.vel.z) < 3 ? clamp((dn - 3) / 6, 0, 1) : 0, 1 - Math.exp(-dt * 7)); acc *= 1 - this.wash * .16; } else this.wash = 0;
       const a = up.multiplyScalar(acc); a.y -= 9.81;
       const v = this.vel, sp = v.length();
+      if (!this.sim && !this.landed) a.y -= 9.81 * ({ real: 0, fast: .8, max: 1.6 }[cfg.fpvDrop || 'fast'] ?? .8) * clamp(1 - tM / (this.HOV * .6), 0, 1);   // 하강 느낌: 스로틀을 호버의 60% 아래로 내린 만큼 더 빨리 떨어짐
       if (real) a.addScaledVector(v, -this.ty.P.l - this.ty.P.D * sp); else a.addScaledVector(v, -this.ty.drag - .012 * sp);   // 실제처럼: 천천히 갈 때는 미끄러지고, 빨라질수록 공기가 막음
       a.x += (wind.cur.x - v.x) * .04 * cfg.windSpd * (real ? this.ty.P.w : this.ty.wind); a.z += (wind.cur.z - v.z) * .04 * cfg.windSpd * (real ? this.ty.P.w : this.ty.wind);
       if (this.landed) { if (a.y > .3) { this.landed = false; if (this.t0 < 0) { this.t0 = G.t; this.msg('출발!', 1200); } } else { v.set(0, 0, 0); a.set(0, 0, 0); } }
@@ -8341,10 +8342,10 @@ const FPV = {
     const n = Math.hypot(lx, ly, lz) || 1, c = o ? o.c : 1, s = o ? o.s : 0, w = new V3((lx * c + lz * s) / n, ly / n, (-lx * s + lz * c) / n);
     this.pos.copy(this.prev).addScaledVector(w, .08); const vn = this.vel.dot(w); if (vn < 0) this.vel.addScaledVector(w, -1.3 * vn); this.vel.multiplyScalar(.7); this.tick();
   },
-  // 통과 지점 키우기: 구멍이 5인치로 달리기 좋은 크기(둥근 구멍 지름 4.6m · 네모 4.8×3.4m)가 되도록 구조물·충돌 범위·통과면을 같은 비율로
-  GCAP: { door: 1, garage: 1, under: 1.65, bus: 1.65, bigbus: 1.8, van: 1.8, boxtruck: 1.6, cvtruck: 1.6, ambg: 1.6, helig: 1.6, cargo: 1.45, tirebig: 1.6, tire3: 1.6, contS: 1.7, contL: 1.7, cstack: 1.7, tire: 2.5, log: 2.5, manor: 1.15, house: 2, steel: 1.6 },
+  // 통과 지점 키우기: 구멍이 5인치로 달리기 좋은 크기(둥근 구멍 지름 5.8m · 네모 6×4.3m)가 되도록 구조물·충돌 범위·통과면을 같은 비율로
+  GCAP: { door: 1, garage: 1, under: 2.06, bus: 2.06, bigbus: 2.25, van: 2.25, boxtruck: 2, cvtruck: 2, ambg: 2, helig: 2, cargo: 1.81, tirebig: 2, tire3: 2, contS: 2.12, contL: 2.12, cstack: 2.12, tire: 3.12, log: 3.12, manor: 1.44, house: 2.5, steel: 2 },
   gateGrow(type, gr, ob, sid) {
-    const L = this.gates.filter(q => q.sid === sid); if (!L.length || this.env === 'house') return; let k = 1.2; for (const q of L) k = Math.max(k, q.shape === 'circle' ? 4.6 / (2 * q.r) : Math.max(4.8 / q.w, 3.4 / q.h)); k = Math.min(k, this.GCAP[type] ?? 2.2); ob.k = k; if (k === 1) return;
+    const L = this.gates.filter(q => q.sid === sid); if (!L.length || this.env === 'house') return; let k = 1.4; for (const q of L) k = Math.max(k, q.shape === 'circle' ? 5.8 / (2 * q.r) : Math.max(6 / q.w, 4.3 / q.h)); k = Math.min(k, this.GCAP[type] ?? 2.75); ob.k = k; if (k === 1) return;
     gr.scale.multiplyScalar(k); ob.R *= k; ob.boxes.forEach((b, i) => { ob.boxes[i] = b.map(v => v * k); }); ob.rings.forEach((b, i) => { ob.rings[i] = b.map(v => v * k); });
     for (const q of L) { for (const f of ['ox', 'oy', 'w', 'h', 'r', 'pz', 'fz', 'ex', 'ap']) if (typeof q[f] === 'number') q[f] *= k; q.wp.set(q.x + q.ox * q.c + q.pz * q.s, q.oy + q.by, q.z - q.ox * q.s + q.pz * q.c); }
   },
