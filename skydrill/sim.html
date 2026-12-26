@@ -101,6 +101,8 @@ button.badb{background:rgba(255,77,61,.16);border-color:rgba(255,77,61,.6)}
 /* ---------- 하단 툴바 (참고 화면 스타일) ---------- */
 #toolbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:auto!important;width:auto!important;min-width:44px;min-height:42px;padding-left:4px!important;padding-right:4px!important;padding-top:4px!important;padding-bottom:3px!important} #toolbar button::after{content:attr(data-l);font-size:10px;line-height:1;color:var(--dim);white-space:nowrap} #toolbar button.on::after{color:inherit}
 @media (max-width:560px){#toolbar button::after{display:none}}
+#fullBtn{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:60;width:auto;margin:0;padding:9px 11px;border:1px solid rgba(255,255,255,.22);border-right:none;border-radius:10px 0 0 10px;background:rgba(20,24,28,.78);color:#fff;font:600 13px 'Noto Sans KR',sans-serif;cursor:pointer}
+#fullBtn.hidden{display:none}
 #toolbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:6px;padding:7px 10px;border-radius:16px;background:rgba(28,30,30,.86);z-index:7}
 #toolbar button{width:40px;height:40px;padding:0;border-radius:10px;background:transparent;border:none;font-size:18px;display:flex;align-items:center;justify-content:center}
 #toolbar button:hover{background:rgba(255,255,255,.12)}
@@ -342,6 +344,7 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
 <div id="pracBox" class="hidden" role="dialog" aria-label="구간 연습 결과"></div>
 <div id="flowBox" class="hidden" aria-live="polite"></div>
 
+<button id="fullBtn" type="button" title="전체화면 (F 키)">⛶ 전체화면</button>
 <div id="toolbar" class="hidden">
   <button id="tbZoomOut" title="축소" aria-label="축소"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/></svg></button>
   <button id="tbZoomIn" title="확대" aria-label="확대"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/></svg></button>
@@ -3644,7 +3647,14 @@ $('tbCam').onclick = () => { const ks = Object.keys(CAMS); setFlightCam(ks[(ks.i
 function setTrack(on) { G.track = on; $('tbTrack').classList.toggle('on', on); }
 $('tbZoomIn').onclick = () => { if (G.phase === 'inspect') inspZoom(.8); else if (G.phase === 'debrief') DB.zoom(.85); else zoomBy(-1); };
 $('tbZoomOut').onclick = () => { if (G.phase === 'inspect') inspZoom(1.25); else if (G.phase === 'debrief') DB.zoom(1.18); else zoomBy(1); };
-$('tbFull').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen?.(); else d.documentElement.requestFullscreen?.().catch(() => { }); };
+function toggleFull() {   // 전체화면: 버튼 또는 F 키. 막힌 환경(앱 안 미리보기 등)이면 다른 방법을 알려 준다
+  const d = document, no = () => { const b = $('fullBtn'); b.textContent = '여기서는 막혀 있어요 → F11 키'; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = '⛶ 전체화면'; }, 5000); };
+  if (d.fullscreenElement) { d.exitFullscreen?.(); return; }
+  try { const p = d.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); if (p) p.catch(no); else no(); } catch { no(); }
+}
+$('tbFull').onclick = toggleFull; $('fullBtn').onclick = e => { toggleFull(); e.currentTarget.blur(); };
+document.addEventListener('fullscreenchange', () => $('fullBtn').classList.toggle('hidden', !!document.fullscreenElement));
+addEventListener('keydown', e => { if (e.code !== 'KeyF' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || G.phase === 'sar' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) return; toggleFull(); });
 $('tbMic').onclick = toggleMic; $('tbCall').onclick = manualCall; $('tbTrack').onclick = () => setTrack(!G.track); $('tbMenu').onclick = toggleMenu;
 $('btnOk').onclick = () => markPart('ok'); $('btnBad').onclick = () => markPart('bad');
 document.querySelectorAll('[data-cc]').forEach(b => b.onclick = () => ccBtn(b.dataset.cc)); $('ccConn').onclick = ccConnect;
@@ -8458,7 +8468,7 @@ const FPV = {
     h.innerHTML = `<div class="tl" id="fpvTL"></div><div class="tr" id="fpvTR"></div><div class="tc"><div class="gt" id="fpvGate"></div><div class="tm" id="fpvTime">0.00</div><div class="cn" id="fpvCoin"></div></div>
       <div class="hz" id="fpvHz"></div><div class="bc" id="fpvBC"></div><svg id="fpvGauge" viewBox="0 0 200 200"></svg><div class="msg" id="fpvMsg"></div><div id="fpvFps" style="position:absolute;left:50%;bottom:3px;transform:translateX(-50%);font-size:11px;opacity:.8"></div>
       <canvas id="fpvMini" width="180" height="180"></canvas>
-      <div class="bl">스로틀 W/S · 요 A/D · 피치 ↑↓ · 롤 ←→ · 시동 Space(또는 CSC) · 앵글/아크로 G · 시점 K · 카메라 각도 [ ] · 코스 소개 I · 경로선 L · 안내 켜기/끄기 N · 음악 B · 체크포인트 C · 다시 R · 메뉴 Esc</div>`;
+      <div class="bl">스로틀 W/S · 요 A/D · 피치 ↑↓ · 롤 ←→ · 시동 Space(또는 CSC) · 앵글/아크로 G · 시점 K · 카메라 각도 [ ] · 코스 소개 I · 경로선 L · 안내 켜기/끄기 N · 음악 B · 체크포인트 C · 다시 R · 전체화면 F · 메뉴 Esc</div>`;
     document.body.appendChild(h);
     const r = document.createElement('div'); r.id = 'fpvRes'; r.className = 'hidden'; document.body.appendChild(r);
     const tu = document.createElement('div'); tu.id = 'fpvTour'; tu.className = 'hidden'; tu.innerHTML = '<div id="fpvTourT"></div><button id="fpvTourSkip">건너뛰기 (Space)</button>'; document.body.appendChild(tu);
