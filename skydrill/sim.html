@@ -8815,6 +8815,7 @@ const SAR = {
     const hut = (x, z, w, d) => { const y0 = this.h(x, z); const b = new THREE.Mesh(new THREE.BoxGeometry(w, 3.2, d), wall); b.position.set(x, y0 + 1.6, z); b.castShadow = b.receiveShadow = true; g.add(b);
       const r = new THREE.Mesh(new THREE.BoxGeometry(w + .6, .4, d + .6), roofM); r.position.set(x, y0 + 3.4, z); r.castShadow = true; g.add(r); this.boxes.push({ x, z, hx: w / 2 + .3, hz: d / 2 + .3, h: y0 + 3.6 }); };
     for (const [x, z, w, d] of [[-60, -140, 10, 7], [-48, -150, 6, 5], [100, -170, 12, 8], [-110, -310, 8, 6], [30, -230, 7, 5], [-420, -2300, 9, 6], [610, -3100, 8, 6], [-150, -3900, 10, 7], [900, -1900, 7, 5]]) hut(x, z, w, d);
+    this.roads = null; this.fields = null; this.vilT = []; for (const b of this.boxes) b.rad = Math.hypot(b.hx, b.hz); if (this.far) this.village();
     // ---- 나무 ----
     const pts = [];
     for (const [cx, cz, r] of [[-110, -130, 28], [-95, -230, 34], [-30, -300, 30], [60, -120, 22], [115, -240, 32], [20, -170, 16], [-130, -340, 20], [130, -330, 18], [-70, -200, 14], [70, -210, 14]])
@@ -8827,7 +8828,7 @@ const SAR = {
       if (hz > 300) continue;
       if (d > .55 || (z > -1300 && Math.random() < .12) || Math.random() < .015) pts.push([x, z]);
     }
-    const ok = pts.filter(([x, z]) => !this.inPond(x, z, 3) && !this.boxes.some(b => Math.abs(x - b.x) < b.hx + 2 && Math.abs(z - b.z) < b.hz + 2) && Math.hypot(x - this.HOME[0], z - this.HOME[1]) > 25 && !(Math.abs(x + 20 + (z + 215) * .12) < 4 && z > -400 && z < -30));
+    const ok = pts.filter(([x, z]) => !this.inPond(x, z, 3) && !this.onRoad(x, z, .5) && !this.boxes.some(b => Math.abs(x - b.x) < b.hx + 2 && Math.abs(z - b.z) < b.hz + 2) && Math.hypot(x - this.HOME[0], z - this.HOME[1]) > 25 && !(Math.abs(x + 20 + (z + 215) * .12) < 4 && z > -400 && z < -30));
     this.forest = dens;
     const trunkG = new THREE.CylinderGeometry(.22, .3, 1, 6), crownC = new THREE.ConeGeometry(1, 1, 8), crownB = new THREE.IcosahedronGeometry(1, 1);
     const trunkI = new THREE.InstancedMesh(trunkG, M({ color: 0x4a3626, roughness: 1 }), ok.length);
@@ -8861,7 +8862,7 @@ const SAR = {
         if (x < ar.x0 + 3 || x > ar.x1 - 3 || z < ar.z0 + 3 || z > ar.z1 - 3 || this.inPond(x, z, 1)) continue;
         if (this.far && this.h(x, z) > 140) continue;
         if (!hide && this.treesNear(x, z, 10).some(t => Math.hypot(x - t.x, z - t.z) < t.r + 1.5)) continue;
-        if (this.boxes.some(b => Math.abs(x - b.x) < b.hx + 1 && Math.abs(z - b.z) < b.hz + 1)) continue;
+        if (this.boxes.some(b => Math.abs(x - b.x) < b.hx + (this.far ? 6 : 1) && Math.abs(z - b.z) < b.hz + (this.far ? 6 : 1))) continue;
         if (used.some(([ux, uz]) => Math.hypot(x - ux, z - uz) < minGap)) continue;
         used.push([x, z]); return [x, z];
       }
@@ -9027,7 +9028,7 @@ const SAR = {
     }
     if (this.armed && !this.landed) {
       for (const t of this.treesNear(this.pos.x, this.pos.z, 6)) if (this.pos.y < t.h && Math.hypot(this.pos.x - t.x, this.pos.z - t.z) < (this.pos.y > t.cy - t.r ? t.r * .8 : .4)) { this.hit('나무에 걸림'); break; }
-      for (const b of this.boxes) if (this.pos.y < b.h && Math.abs(this.pos.x - b.x) < b.hx && Math.abs(this.pos.z - b.z) < b.hz) { this.hit('건물 충돌'); break; }
+      for (const b of this.boxes) if (this.pos.y < b.h && Math.abs(this.pos.x - b.x) < b.hx && Math.abs(this.pos.z - b.z) < b.hz && this.inBox(b, this.pos.x, this.pos.z)) { this.hit('건물 충돌'); break; }
       const ag = this.agl(); if (ag < 12 && Math.hypot(this.vel.x, this.vel.z) > 5 && G.t - (this._lowT || 0) > 3) { this._lowT = G.t; this.msg('<span class="warn">⚠ 지면 접근 — 고도를 올리십시오</span>', 1500); this.bp(990, 0, .06); this.bp(990, .1, .06); }
     }
     const dHome = Math.hypot(this.pos.x - this.HOME[0], this.pos.z - this.HOME[1]);
@@ -9084,6 +9085,7 @@ const SAR = {
   blocked(t) {
     const a = camera.position.clone(), b = new V3(t.x, t.y + .2, t.z), ab = b.clone().sub(a), L = ab.length(); ab.divideScalar(L);
     for (let s = 5; s < L - 2; s += Math.max(5, L / 60)) { const p = a.clone().addScaledVector(ab, s); if (p.y < this.h(p.x, p.z) - .5) return true; }   // 산·언덕
+    for (const q of this.boxes) if (q.o && Math.hypot(q.x - t.x, q.z - t.z) > q.rad && Math.hypot(q.x - t.x, q.z - t.z) < q.rad + 60) for (let s = Math.max(0, L - 140); s < L - 1; s += 2) { const p = a.clone().addScaledVector(ab, s); if (p.y < q.h && this.inBox(q, p.x, p.z)) return true; }   // 마을 건물
     const near = this.treesNear(t.x, t.z, Math.min(L, 80));
     for (const tr of near) { const c = new V3(tr.x, tr.cy, tr.z), u = clamp(c.clone().sub(a).dot(ab), 0, L - .5), p = a.clone().addScaledVector(ab, u); if (p.distanceTo(c) < tr.r * .85) return true; }
     return false;
@@ -9158,7 +9160,7 @@ const SAR = {
     x.putImageData(im, 0, 0);
     const sc = W / (this.MAP.x1 - this.MAP.x0); x.fillStyle = 'rgba(30,58,28,.75)';
     for (const t of this.trees) { const [px, py] = this.m2c(t.x, t.z); x.fillRect(px - .6, py - .6, Math.max(1.2, t.r * sc * 2), Math.max(1.2, t.r * sc * 2)); }
-    x.fillStyle = '#d9d0bc'; for (const bx of this.boxes) { const [p, q] = this.m2c(bx.x - bx.hx, bx.z - bx.hz), [r, s] = this.m2c(bx.x + bx.hx, bx.z + bx.hz); x.fillRect(p, q, Math.max(2, r - p), Math.max(2, s - q)); }
+    this.vilMap(x, (a, b) => this.m2c(a, b)); x.fillStyle = '#d9d0bc'; for (const bx of this.boxes) { const [p, q] = this.m2c(bx.x - bx.hx, bx.z - bx.hz), [r, s] = this.m2c(bx.x + bx.hx, bx.z + bx.hz); x.fillRect(p, q, Math.max(2, r - p), Math.max(2, s - q)); }
     if (this.pond) { const [px, py] = this.m2c(this.pond.x, this.pond.z); x.fillStyle = '#2f4f63'; x.beginPath(); x.ellipse(px, py, Math.max(2, this.pond.rx * sc), Math.max(2, this.pond.rz * sc), 0, 0, 7); x.fill(); }
     this.mapBg = b;
   },
@@ -9329,6 +9331,7 @@ Object.assign(SAR, {
     this.camoTargets(spot); this.movers(spot, []);
     for (const [x, z] of [[-420, -2300], [610, -3100], [-150, -3900], [900, -1900]]) this.targets.push({ i: this.targets.length, x, z, y: this.h(x, z) + 1.8, size: 9, r: 25, kind: 'bld', found: false });
     for (const [x, z] of [[-60, -140], [-48, -150], [100, -170], [-110, -310], [30, -230]]) this.targets.push({ i: this.targets.length, x, z, y: this.h(x, z) + 1.8, size: 9, r: 12, kind: 'bld', opt: true, found: false });   // 이륙장 앞 건물: 기록해도 감점 없음
+    for (const t of this.vilT) this.targets.push({ i: this.targets.length, ...t, kind: 'bld', opt: true, found: false });   // 마을 건물도 같음
   },
   recReset() {
     this.plan = this.plan || []; this.alRef = this.alRef || 'agl'; this.sent = false; this.mi = 0; this.msnDone = false; this.marks = []; this.fm = 'gps'; this.jam = 0; this.jamAt = null; this.err = { x: 0, z: 0 }; this.held = null; this.lock = null; this.tx = 0; this.sel = -1; this.preOk = this.PRE.map(() => false); this._endT = 0; this._mkP = null;
@@ -9392,6 +9395,7 @@ Object.assign(SAR, {
     const M = this.MAP, W = 588, H = 770, b = this.pbg = document.createElement('canvas'); b.width = W; b.height = H; const x = b.getContext('2d'), im = x.createImageData(W, H), sx = (M.x1 - M.x0) / W, sz = (M.z1 - M.z0) / H, row = new Float32Array(W + 1);
     for (let j = 0; j < H; j++) { const wz = M.z0 + (j + .5) * sz; for (let i = 0; i <= W; i++) row[i] = this.h(M.x0 + (i + .5) * sx, wz); for (let i = 0; i < W; i++) { const h = row[i], sh = clamp(.9 - (row[i + 1] - h) * .07, .45, 1.2), cl = h > 5 && (h % 40) < 1.6; im.data.set(cl ? [70, 74, 50, 255] : [(104 + h * .35) * sh, (122 + h * .25) * sh, (74 + h * .3) * sh, 255], (j * W + i) * 4); } }
     x.putImageData(im, 0, 0); x.fillStyle = 'rgba(34,62,30,.6)'; for (const t of this.trees) x.fillRect((t.x - M.x0) / sx - .7, (t.z - M.z0) / sz - .7, 1.6, 1.6);
+    this.vilMap(x, (a, b) => [(a - M.x0) / sx, (b - M.z0) / sz]); x.fillStyle = '#efe8d6'; for (const b of this.boxes) if (b.vil) x.fillRect((b.x - b.hx - M.x0) / sx, (b.z - b.hz - M.z0) / sz, Math.max(1.4, b.hx * 2 / sx), Math.max(1.4, b.hz * 2 / sz));
     x.fillStyle = '#2f4f63'; const p = this.pond; x.beginPath(); x.ellipse((p.x - M.x0) / sx, (p.z - M.z0) / sz, p.rx / sx, p.rz / sz, 0, 0, 7); x.fill();
   },
   pFit() { const c = $('spMap'), w = c.clientWidth || 800, h = c.clientHeight || 600, M = this.MAP, s = Math.min(w / (M.x1 - M.x0), h / (M.z1 - M.z0)) * .97; this.pv = { s, x: (M.x0 + M.x1) / 2, z: (M.z0 + M.z1) / 2 }; },
@@ -9458,7 +9462,7 @@ Object.assign(SAR, {
   esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); },
   pDraw() {
     const c = $('spMap'); if (!this.pv) this.pFit(); const W = c.clientWidth, H = c.clientHeight, q = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(W * q) || c.height !== Math.round(H * q)) { c.width = Math.round(W * q); c.height = Math.round(H * q); }
-    const x = c.getContext('2d'), M = this.MAP, s = this.pv.s; x.setTransform(q, 0, 0, q, 0, 0); x.fillStyle = '#26301f'; x.fillRect(0, 0, W, H); const [a, b] = this.pm2c(M.x0, M.z0); x.drawImage(this.pbg, a, b, (M.x1 - M.x0) * s, (M.z1 - M.z0) * s);
+    const x = c.getContext('2d'), M = this.MAP, s = this.pv.s; x.setTransform(q, 0, 0, q, 0, 0); x.fillStyle = '#26301f'; x.fillRect(0, 0, W, H); const [a, b] = this.pm2c(M.x0, M.z0); x.drawImage(this.pbg, a, b, (M.x1 - M.x0) * s, (M.z1 - M.z0) * s); if (this.roads?.length) for (const v of this.vilP) { const [p, q] = this.pm2c(v.x, v.z); x.font = '800 13px sans-serif'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText(v.n, p, q - 14); x.fillStyle = '#ffe9a8'; x.fillText(v.n, p, q - 14); }
     x.strokeStyle = 'rgba(255,255,255,.2)'; x.fillStyle = 'rgba(255,255,255,.75)'; x.font = '600 11px sans-serif'; x.lineWidth = 1; for (let k = -2000; k <= 2000; k += 1000) { const [p] = this.pm2c(k, 0); x.beginPath(); x.moveTo(p, 0); x.lineTo(p, H); x.stroke(); } for (let k = -5000; k <= 0; k += 1000) { const [, p] = this.pm2c(0, k); x.beginPath(); x.moveTo(0, p); x.lineTo(W, p); x.stroke(); x.fillText(-k / 1000 + 'km', 5, p - 4); }
     const tx = (t, X, Y, col = '#fff') => { x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText(t, X, Y); x.fillStyle = col; x.fillText(t, X, Y); }, P = this.plan, [hx, hy] = this.pm2c(...this.HOME); x.textAlign = 'center'; x.textBaseline = 'middle';
     if (P.length) { const r = this.calc(), pts = [[hx, hy], ...P.map(w => this.pm2c(w.x, w.z))];
@@ -9651,7 +9655,7 @@ Object.assign(SAR, {
       this.seedSet(300 + j); const car = k === 'car', len = car ? [180, 380] : [50, 110]; let P = null;
       for (let q = 0; q < 250 && !P; q++) {
         const [x, z] = spot(false), a = Math.random() * 6.283, d = this.rnd(...len) * (q > 150 ? .5 : 1), ex = x + Math.cos(a) * d, ez = z + Math.sin(a) * d, A = this.area; if (ex < A.x0 || ex > A.x1 || ez < A.z0 || ez > A.z1) continue; let ok = true;
-        for (let u = 0; u <= d && ok; u += 6) { const px = x + Math.cos(a) * u, pz = z + Math.sin(a) * u, h = this.h(px, pz); if (this.treesNear(px, pz, 6).some(t => Math.hypot(t.x - px, t.z - pz) < (car ? 4.5 : 2)) || this.boxes.some(b => Math.hypot(b.x - px, b.z - pz) < 14) || Math.abs(this.h(px + Math.cos(a) * 6, pz + Math.sin(a) * 6) - h) > 1.8) ok = false; }
+        for (let u = 0; u <= d && ok; u += 6) { const px = x + Math.cos(a) * u, pz = z + Math.sin(a) * u, h = this.h(px, pz); if (this.treesNear(px, pz, 6).some(t => Math.hypot(t.x - px, t.z - pz) < (car ? 4.5 : 2)) || this.boxes.some(b => Math.abs(b.x - px) < b.hx + 5 && Math.abs(b.z - pz) < b.hz + 5) || Math.abs(this.h(px + Math.cos(a) * 6, pz + Math.sin(a) * 6) - h) > 1.8) ok = false; }
         if (ok) P = { x, z, a, d };
       }
       if (!P) return; const g = new THREE.Group(), kind = j % 2 ? 'truck' : 'suv'; g.rotation.order = 'YXZ';
@@ -9719,6 +9723,79 @@ Object.assign(SAR, {
   },
 });
 SAR.setupInit();
+/* ---------- 마을 · 도로 · 논밭 (산 너머, 항상 같은 자리) ---------- */
+Object.assign(SAR, {
+  mh(x, z) {   // 화면에 보이는 지형면 높이(25m 격자)
+    const u = (x + 3700) / 25, v = (z + 6150) / 25, i = clamp(Math.floor(u), 0, 295), j = clamp(Math.floor(v), 0, 295), a = clamp(u - i, 0, 1), b = clamp(v - j, 0, 1), P = this.terr.geometry.attributes.position, H = (p, q) => P.getY(q * 297 + p);
+    return a + b <= 1 ? H(i, j) + a * (H(i + 1, j) - H(i, j)) + b * (H(i, j + 1) - H(i, j)) : H(i + 1, j + 1) + (1 - a) * (H(i, j + 1) - H(i + 1, j + 1)) + (1 - b) * (H(i + 1, j) - H(i + 1, j + 1));
+  },
+  vilPlan() {   // 가장 평평한 곳 세 군데
+    if (this.vilP) return this.vilP; const out = [];
+    for (const [n, k, x0, x1, z0, z1] of [['1마을', 'farm', -1150, -350, -2250, -1650], ['2마을', 'town', 250, 1150, -2900, -2200], ['3마을', 'farm', -900, 0, -3750, -3100]]) {
+      let B = null; for (let x = x0; x <= x1; x += 50) for (let z = z0; z <= z1; z += 50) for (const a of [0, .5, 1, 1.57, 2.1, 2.6]) { const c = Math.cos(a), s = Math.sin(a); let lo = 1e9, hi = -1e9, sl = 0; for (let p = -110; p <= 110; p += 22) { let l = null; for (const q of [-60, -30, 0, 30, 60]) { const h = this.h(x + p * c - q * s, z + p * s + q * c); lo = Math.min(lo, h); hi = Math.max(hi, h); if (l != null) sl = Math.max(sl, Math.abs(h - l)); l = h; } } const w = hi - lo + sl * 2; if (!B || w < B.w) B = { w, x, z, a, n, k }; }
+      out.push(B);
+    }
+    return this.vilP = out;
+  },
+  vilRoads() {
+    const V = this.vilPlan(), L = V.map(v => [[-150, 0], [-75, 0], [0, 0], [75, 0], [150, 0]].map(([p]) => [v.x + p * Math.cos(v.a), v.z + p * Math.sin(v.a)])), R = [];
+    const join = (A, B) => { let best = null; for (const p of [A, [...A].reverse()]) for (const q of [B, [...B].reverse()]) { const d = Math.hypot(p[4][0] - q[0][0], p[4][1] - q[0][1]); if (!best || d < best.d) best = { d, p, q }; } return best; };
+    const smooth = P => new THREE.CatmullRomCurve3(P.map(p => new V3(p[0], 0, p[1])), false, 'centripetal').getSpacedPoints(Math.round(P.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - P[i][0], p[1] - P[i][1]), 0) / 9)).map(p => [p.x, p.z]);
+    const wob = (a, b, k) => [1, 2, 3].map(i => { const t = i / 4, dx = b[0] - a[0], dz = b[1] - a[1]; let B = null; for (let o = -.22; o <= .22; o += .04) { const x = a[0] + dx * t - dz * o, z = a[1] + dz * t + dx * o, h = this.h(x, z) + Math.abs(o) * 40; if (!B || h < B.h) B = { h, p: [x, z] }; } return B.p; });
+    let j = join(L[0], L[1]); R.push(smooth([...j.p, ...wob(j.p[4], j.q[0]), ...j.q])); j = join(L[0], L[2]); R.push(smooth([j.p[4], ...wob(j.p[4], j.q[0]), ...j.q])); return R;
+  },
+  onRoad(x, z, m) { return this.roads?.some(R => R.some(p => Math.abs(p[0] - x) < 5 + m && Math.abs(p[1] - z) < 5 + m && Math.hypot(p[0] - x, p[1] - z) < 5 + m)) || this.fields?.some(f => { const dx = x - f.x, dz = z - f.z; return Math.abs(dx * f.c + dz * f.s) < f.w / 2 + m && Math.abs(-dx * f.s + dz * f.c) < f.d / 2 + m; }); },
+  drape(rows, mat, up) {   // rows[i][j] = [x, z]
+    const n = rows.length, m = rows[0].length, P = [], U = [], I = []; rows.forEach((r, i) => r.forEach(([x, z], j) => { P.push(x, this.mh(x, z) + up, z); U.push(j / (m - 1), i); if (i < n - 1 && j < m - 1) { const a = i * m + j; I.push(a, a + 1, a + m, a + 1, a + m + 1, a + m); } }));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const o = new THREE.Mesh(g, mat); o.receiveShadow = true; this.grp.add(o); return o;
+  },
+  village() {
+    let sd = 4242; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, rr = (a, b) => a + R() * (b - a), pk = a => a[R() * a.length | 0], V = this.vilPlan(), M = (o, heat) => { const m = new THREE.MeshStandardMaterial({ roughness: .85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8, ...o }); m.userData.heat = heat; return m; }, S = (o, heat) => { const m = new THREE.MeshStandardMaterial({ roughness: .85, ...o }); m.userData.heat = heat; return m; };
+    this.roads = this.vilRoads(); this.fields = []; this.vilT = [];
+    const rT = canvasTex(64, 128, (c, w, h) => { c.fillStyle = '#6f6d68'; c.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { const v = 90 + Math.random() * 50; c.fillStyle = `rgba(${v},${v},${v - 4},.5)`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); } c.fillStyle = '#d8b23a'; c.fillRect(w / 2 - 1.5, 0, 3, 64); }); rT.wrapT = THREE.RepeatWrapping;
+    const strip = (P, w, mat, up) => this.drape(P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; return [-1, -.33, .33, 1].map(k => [p[0] + nx * k * w / 2, p[1] + nz * k * w / 2]); }), mat, up);
+    const asph = M({ map: rT }, [.38]), dirt = M({ color: 0x8d7a5c }, [.33]), yard = M({ color: 0xa79672 }, [.35]); for (const r of this.roads) strip(r, 6, asph, .22);
+    const B = { wall: [], win: [], lit: [], flat: [], gab: [], gh: [], tank: [], pole: [] }, m4 = (x, y, z, ry, sx, sy, sz) => new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), ry), new V3(sx, sy, sz)), add = (k, m, c) => B[k].push([m, c]);
+    const WC = ['#d9d3c4', '#c9bfa8', '#e3e0d8', '#b98f74', '#a9a49a'], RC = ['#3d566f', '#6e4238', '#4a4d50', '#48594c', '#7d5240', '#5b5752'];
+    // 건물 하나: 마을 좌표(p, q), 방향 t
+    const house = (v, p, q, t, w, d, h, o = {}) => {
+      const c = Math.cos(v.a), s = Math.sin(v.a), x = v.x + p * c - q * s, z = v.z + p * s + q * c, ry = -(v.a + t), C = Math.cos(ry), Sn = Math.sin(ry), L = (a, b) => [x + a * C + b * Sn, z - a * Sn + b * C]; let lo = 1e9, hi = -1e9; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const y = this.mh(...L(a * w / 2, b * d / 2)); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+      if (this.roads.some(r => r.some(e => Math.hypot(e[0] - x, e[1] - z) < Math.min(w, d) / 2 + 4.5)) || this.boxes.some(b => Math.hypot(b.x - x, b.z - z) < b.rad + Math.hypot(w, d) / 2 - 1)) return false;
+      const y0 = hi + .1; if (o.gh) { add('gh', m4(x, lo - .1, z, ry, w / 2, h, d)); }
+      else {
+        add('wall', m4(x, (lo - 1 + y0 + h) / 2, z, ry, w, y0 + h - lo + 1, d), o.wc || pk(WC)); const rh = o.flat ? 0 : o.rh || d * .3;
+        if (o.flat) { add('flat', m4(x, y0 + h + .2, z, ry, w + .5, .5, d + .5), '#7f8a80'); if (o.tank) { const e = L(w * .28, 0); add('tank', m4(e[0], y0 + h + 1.4, e[1], ry, 1.1, 2, 1.1), pk(['#e0b52c', '#2f6fb0'])); } } else add('gab', m4(x, y0 + h, z, ry, w + 1, rh, d + 1.2), o.rc || pk(RC));
+        const fl = o.fl || 1, nw = Math.max(2, Math.round(w / (o.ww || 3.4))); for (let f = 0; f < fl; f++) for (let i = 0; i < nw; i++) for (const e of [-1, 1]) { const u = L(-w / 2 + w * (i + .5) / nw, e * (d / 2 + .03)); const lt = R() < .3; add(this.night && lt ? 'lit' : 'win', m4(u[0], y0 + h * (f + .55) / fl, u[1], ry, o.ww ? o.ww * .62 : 1.5, Math.min(1.5, h / fl * .45), .08)); }
+      }
+      const ax = Math.abs(C) * w / 2 + Math.abs(Sn) * d / 2, az = Math.abs(Sn) * w / 2 + Math.abs(C) * d / 2; this.boxes.push({ x, z, hx: ax + .3, hz: az + .3, h: y0 + h + (o.flat ? 1 : d * .2), rad: Math.hypot(w, d) / 2, o: [w / 2 + .4, d / 2 + .4, C, Sn], vil: true });
+      if (!o.sub) this.vilT.push({ x, z, y: y0 + h / 2, size: Math.max(w, d), r: Math.max(9, Math.max(w, d) * .6) }); return true;
+    };
+    for (const v of V) {
+      const at = (p, q) => [v.x + p * Math.cos(v.a) - q * Math.sin(v.a), v.z + p * Math.sin(v.a) + q * Math.cos(v.a)], quad = (p, q, w, d, mat, up) => { const nx = Math.ceil(w / 6), nz = Math.ceil(d / 6), rows = []; for (let i = 0; i <= nx; i++) { const r = []; for (let j = 0; j <= nz; j++) r.push(at(p - w / 2 + w * i / nx, q + d / 2 - d * j / nz)); rows.push(r); } this.drape(rows, mat, up); const [x, z] = at(p, q); this.fields.push({ x, z, w, d, c: Math.cos(v.a), s: Math.sin(v.a) }); };
+      if (v.k === 'town') {
+        quad(-52, -52, 74, 46, yard, .16); house(v, -52, -68, 0, 52, 11, 10.5, { flat: true, fl: 3, ww: 3.2, wc: '#d8cdb4' });   // 학교와 운동장
+        for (const [p, q] of [[45, -30], [45, -52], [84, -32]]) house(v, p, q, 0, 28, 15, 7, { wc: '#9fb0b8', rc: pk(['#4d6f8d', '#77808a']), rh: 2.4, ww: 7 });   // 창고
+        for (let p = -100; p <= 100; p += 18) house(v, p + rr(-2, 2), 15, 0, rr(9, 12), rr(8, 10), 7, { flat: true, fl: 2, tank: true }); for (let p = -90; p <= 95; p += 20) house(v, p + rr(-3, 3), 36, rr(-.1, .1), rr(9, 13), rr(7, 8), 3.2);
+        strip([[-104, 26], [-50, 26], [0, 26], [50, 26], [104, 26]].flatMap(([p, q], i, A) => i ? [0, 1, 2, 3, 4].map(k => at(A[i - 1][0] + (p - A[i - 1][0]) * (k + 1) / 5, q)) : [at(p, q)]), 4, dirt, .18);
+      } else {
+        for (const q of [-17, 17, -39, 39]) for (let p = -92; p <= 92; p += 23) { if (R() < .2) continue; const P = p + rr(-4, 4), Q = q + rr(-3, 3); if (house(v, P, Q, rr(-.25, .25) + (R() < .25 ? 1.57 : 0), rr(9, 13), rr(6, 8), 3.1, R() < .2 ? { flat: true, tank: true } : {}) && R() < .5) house(v, P + 10, Q + (q < 0 ? -7 : 7), 0, 5, 4, 2.5, { sub: true, wc: '#9a968c', rc: '#5f6a72' }); }
+        const gh = v.n === '1마을'; if (gh) for (let i = 0; i < 6; i++) house(v, -34 + i * 9, 70, 0, 6.5, 34, 2.7, { gh: true });
+        for (let i = 0; i < 4; i++) quad(-75 + i * 50, gh ? 112 : 72, 46, 40, M({ color: pk(['#66793a', '#857f45', '#5a7034', '#6f5c42']) }, [.24]), .16);
+      }
+      for (let p = -145; p <= 145; p += 32) { const [x, z] = at(p, 4.6); add('pole', m4(x, this.mh(x, z) + 4, z, 0, .16, 9, .16)); }
+    }
+    const box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 14), half = new THREE.CylinderGeometry(1, 1, 1, 18, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2), gab = new THREE.BufferGeometry();
+    { const p = [[-.5, 0, .5], [.5, 0, .5], [.5, 1, 0], [-.5, 1, 0], [.5, 0, -.5], [-.5, 0, -.5]], f = [[0, 1, 2], [0, 2, 3], [4, 5, 3], [4, 3, 2], [1, 4, 2], [5, 0, 3], [0, 5, 4], [0, 4, 1]]; gab.setAttribute('position', new THREE.Float32BufferAttribute(f.flat().flatMap(i => p[i]), 3)); gab.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(48), 2)); gab.computeVertexNormals(); }
+    const litM = new THREE.MeshBasicMaterial({ color: 0xffc870 }); litM.userData.heat = [.6];
+    const G = { wall: [box, S({}, [.4])], win: [box, S({ color: 0x27313a, roughness: .25 }, [.52])], lit: [box, litM], flat: [box, S({}, [.46])], gab: [gab, S({ roughness: .7 }, [.46])], gh: [half, S({ color: 0xdfe6e4, roughness: .35, side: THREE.DoubleSide }, [.36])], tank: [cyl, S({ roughness: .5 }, [.3])], pole: [cyl, S({ color: 0x8f8d86 }, [.27])] }, tc = new THREE.Color();
+    for (const k in B) { if (!B[k].length) continue; const I = new THREE.InstancedMesh(...G[k], B[k].length); B[k].forEach(([m, c], i) => { I.setMatrixAt(i, m); if (c) I.setColorAt(i, tc.set(c)); }); I.castShadow = !['win', 'lit'].includes(k); I.receiveShadow = true; I.frustumCulled = false; this.grp.add(I); }
+  },
+  inBox(b, x, z) { if (!b.o) return true; const [w, d, c, s] = b.o, dx = x - b.x, dz = z - b.z; return Math.abs(dx * c - dz * s) < w && Math.abs(dx * s + dz * c) < d; },
+  vilMap(x, m2c) {   // 지도에 도로 · 논밭 · 이름
+    if (!this.roads?.length) return; const px = Math.abs(m2c(100, 0)[0] - m2c(0, 0)[0]) / 100; for (const f of this.fields) { const [a, b] = m2c(f.x, f.z); x.save(); x.translate(a, b); x.rotate(Math.atan2(f.s, f.c)); x.fillStyle = '#a5a25a'; x.fillRect(-f.w / 2 * px, -f.d / 2 * px, f.w * px, f.d * px); x.restore(); }
+    x.strokeStyle = '#e6dcc0'; x.lineWidth = Math.max(1.5, 7 * px); for (const R of this.roads) { x.beginPath(); R.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...m2c(...p))); x.stroke(); }
+  },
+});
 { let p0 = 0; const E = renderer.domElement, ds = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);   // 손가락 두 개로 확대
   E.addEventListener('touchstart', e => { if (G.phase === 'sar' && e.touches.length === 2) p0 = ds(e); }, { passive: true }); E.addEventListener('touchmove', e => { if (G.phase === 'sar' && e.touches.length === 2 && p0) { const d = ds(e); SAR.zoom = clamp(SAR.zoom * d / p0, 1, SAR.ZMAX); p0 = d; if (drag) drag.moved = 99; } }, { passive: true }); }
 

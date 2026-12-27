@@ -30,7 +30,25 @@ Photorealistic, natural overcast daylight with no strong cast shadow, single obj
 |---|---|
 | N1 | Woodland camouflage netting with cut fabric leaves in green and brown, dense, no gaps |
 
-## 4. 차량 · 전차 · 건물 — 3D 변환용 그림
+## 4. 건물 표면 (마을에 바로 입힐 수 있어 효과가 큽니다)
+공통 문장 대신 이 문장을 붙이기:
+```
+Photorealistic, perfectly flat orthographic view, no perspective, even overcast lighting, no cast shadow, fills the whole frame, no text, no signs, no people, 1024x1024.
+```
+| 번호 | 프롬프트 |
+|---|---|
+| H1 | Front wall of a small rural Korean single-storey house, cream plaster, aluminium sliding windows, wooden door, slight weathering |
+| H2 | Front wall of a two-storey Korean town house, red brick, white framed windows in a regular grid |
+| H3 | Front wall of a three-storey Korean elementary school building, beige paint, long rows of windows |
+| H4 | Corrugated metal warehouse wall, pale blue-grey, one large rolling shutter door, light rust |
+| R1 | Korean rural house roof seen from directly above, dark grey ribbed tiles, seamless tileable texture |
+| R2 | Weathered blue painted metal sheet roof seen from directly above, seamless tileable texture |
+| R3 | Flat concrete rooftop with green waterproof paint seen from directly above, worn patches, seamless tileable texture |
+| F1 | Rice paddy with rows of young green rice seen from directly above, seamless tileable texture |
+| F2 | Ploughed brown vegetable field with straight ridges seen from directly above, seamless tileable texture |
+| F3 | Worn asphalt rural road surface seen from directly above, fine cracks, no lane markings, seamless tileable texture |
+
+## 5. 차량 · 전차 · 건물 — 3D 변환용 그림
 네 방향(앞 · 뒤 · 옆 · 위)을 같은 기체로 만든 뒤 3D 변환 도구에서 GLB로 바꾸면 가장 좋습니다.
 ```
 Vehicle reference sheet, four views of the same vehicle: front, rear, side, top. Orthographic, consistent proportions, plain light grey background, even lighting, photorealistic, no text, 16:9.
@@ -38,4 +56,4 @@ Vehicle reference sheet, four views of the same vehicle: front, rear, side, top.
 앞에 붙일 말: V1 `Parked olive drab military utility truck with canvas cover` · V2 `Parked olive drab 4x4 military jeep` · V3 `Parked main battle tank, woodland camouflage paint` · B1 `Small rural Korean concrete house with tiled roof`
 
 ## 먼저 만들 순서
-T1 → T2 → T3 → T4 → G1 → N1
+T1 → T2 (소나무 한 쌍) → H1 → R1 (집 한 채) → T3 → T4 → G1 → F1
