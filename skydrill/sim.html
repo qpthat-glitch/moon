@@ -462,12 +462,13 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
       <div class="cards catCards" id="segCat">
         <button class="card" data-v="edu"><b>🎓 1종 실기 교육훈련</b><span>비행 전 점검부터 1종 실기 코스 비행, 채점·리플레이까지</span></button>
         <button class="card" data-v="fpv"><b>🏁 FPV 비행훈련</b><span>1인칭(고글) 조종 · 군 훈련장 장애물 게이트 코스 · 기록 측정</span></button>
-        <button class="card" data-v="sar"><b>🔍 수색 드론</b><span>카메라 드론으로 실종자·숨겨진 번호판 찾기 · 격자 자동 수색 · 지도</span></button>
+        <button class="card" data-v="sar"><b>🔍 정찰 · 수색 드론</b><span>지도 경로 자동 임무비행 · 표적 기록(위도/경도) · GPS 교란 · 실종자·번호판 찾기</span></button>
       </div>
       <div id="sarOpts" class="row2 hidden" style="margin-bottom:10px">
-        <div><label class="f">임무</label><div class="seg" id="segSarMis"><button data-v="far">산 너머 번호판 1~5 (원거리 5km)</button><button data-v="person">실종자 수색 (근거리)</button><button data-v="board">번호판 찾기 (근거리)</button></div></div>
+        <div><label class="f">임무</label><div class="seg" id="segSarMis"><button data-v="recon">🛰 정찰 임무비행 (자동 경로 + 표적 기록)</button><button data-v="far">산 너머 번호판 1~5 (원거리 5km)</button><button data-v="person">실종자 수색 (근거리)</button><button data-v="board">번호판 찾기 (근거리)</button></div></div>
         <div><label class="f">난이도</label><div class="seg" id="segSarLv"><button data-v="beg">초급</button><button data-v="mid">중급</button><button data-v="adv">고급</button></div></div>
-        <div style="grid-column:1/-1;font-size:13px;opacity:.75;margin-top:-2px">원거리: 약 1km 앞 큰 산 너머 숲(최대 5km)에 흰 종이 번호판 1~5 — 초급 큰 종이·개활지 25분 / 중급 절반은 나무 밑 20분 / 고급 대부분 나무 밑·작은 종이·흰 바위 16분<br>근거리: 초급 4개·개활지 12분 / 중급 6개·숲 가장자리 10분 / 고급 8개·나무 밑·수풀색 옷 8분</div>
+        <div style="grid-column:1/-1;font-size:13px;opacity:.75;margin-top:-2px"><b>정찰 임무비행</b>: 점검 → 지도에 경로 점(최대 30개)을 찍고 점마다 고도·속도·대기 시간 설정 → 기체로 전송 → 시동 → 자동 이륙·비행·귀환·착륙. 비행하는 동안 카메라로 건물·차량 등을 찾아 화면을 눌러 기록(위도/경도)<br>원거리: 약 1km 앞 큰 산 너머 숲(최대 5km)에 흰 종이 번호판 1~5 — 초급 큰 종이·개활지 25분 / 중급 절반은 나무 밑 20분 / 고급 대부분 나무 밑·작은 종이·흰 바위 16분<br>근거리: 초급 4개·개활지 12분 / 중급 6개·숲 가장자리 10분 / 고급 8개·나무 밑·수풀색 옷 8분</div>
+        <div><label class="f">GPS 교란 상황 (정찰 임무비행)</label><div class="seg" id="segSarJam"><button data-v="off">없음</button><button data-v="on">비행 중 갑자기 발생</button></div></div>
         <div><label class="f">자동 비행 고도(지면 위) <span class="num" id="v_sarAlt"></span></label><input type="range" id="in_sarAlt" min="15" max="150" step="5"></div>
         <div><label class="f">자동 비행 속도 <span class="num" id="v_sarSpd"></span></label><input type="range" id="in_sarSpd" min="3" max="18" step="1"></div>
       </div>
@@ -2021,6 +2022,7 @@ renderer.domElement.addEventListener('pointermove', e => {
   if (INSP_PH.has(G.phase) && G.insp) { $('pickTip').classList.add('hidden');
     if (e.shiftKey || (e.buttons & 2)) inspPan(dx, dy); else { G.insp.yaw -= dx * .008; G.insp.pitch = clamp(G.insp.pitch + dy * .006, -.35, 1.45); } }
   else if (G.phase === 'debrief') { DB.orbit(dx, dy, e.shiftKey || (e.buttons & 2)); }
+  else if (G.phase === 'sar') SAR.camDrag(dx, dy);
   else { G.walk.yaw -= dx * .004; G.walk.pitch = clamp(G.walk.pitch - dy * .004, -1.2, 1.2); G.lookIdle = 0; }
 });
 renderer.domElement.addEventListener('pointerleave', () => $('pickTip').classList.add('hidden'));
@@ -4682,7 +4684,7 @@ const wiz = {
     $('wizPrev').style.visibility = n ? 'visible' : 'hidden';
     $('wizNext').textContent = n === 4 ? '훈련 시작 ▶' : cfg.cat === 'fpv' && n === 1 ? 'FPV 비행 시작 ▶' : cfg.cat === 'sar' && n === 1 ? '수색 시작 ▶' : '다음';
     [...$('wizSteps').children].forEach((li, i) => li.classList.toggle('off', (cfg.cat === 'fpv' || cfg.cat === 'sar') && i > 1));
-    setSeg('segCat', cfg.cat || 'edu'); $('fpvOpts').classList.toggle('hidden', cfg.cat !== 'fpv'); $('sarOpts').classList.toggle('hidden', cfg.cat !== 'sar'); setSeg('segSarMis', cfg.sarMis || 'far'); setSeg('segSarLv', cfg.sarLv || 'beg'); $('in_sarAlt').value = cfg.sarAlt ?? 35; $('v_sarAlt').textContent = (cfg.sarAlt ?? 35) + 'm'; $('in_sarSpd').value = cfg.sarSpd ?? 8; $('v_sarSpd').textContent = (cfg.sarSpd ?? 8) + 'm/s'; fpvCourseShow(); setSeg('segFpvMode', cfg.fpvMode || 'angle'); setSeg('segFpvGhost', cfg.fpvGhost || 'none'); fpvSetShow(); setSeg('segFpvThr', cfg.fpvThr || 'lin'); const ftk = FPV.TYPES[cfg.fpvType] ? cfg.fpvType : 'std5'; setSeg('segFpvType', ftk); setSeg('segFpvColor', cfg.fpvColor && cfg.fpvColor !== 'black' ? cfg.fpvColor : 'orange'); $('fpvTypeD').textContent = FPV.TYPES[ftk].d;
+    setSeg('segCat', cfg.cat || 'edu'); $('fpvOpts').classList.toggle('hidden', cfg.cat !== 'fpv'); $('sarOpts').classList.toggle('hidden', cfg.cat !== 'sar'); setSeg('segSarMis', cfg.sarMis || 'far'); setSeg('segSarLv', cfg.sarLv || 'beg'); setSeg('segSarJam', cfg.sarJam || 'off'); $('in_sarAlt').value = cfg.sarAlt ?? 35; $('v_sarAlt').textContent = (cfg.sarAlt ?? 35) + 'm'; $('in_sarSpd').value = cfg.sarSpd ?? 8; $('v_sarSpd').textContent = (cfg.sarSpd ?? 8) + 'm/s'; fpvCourseShow(); setSeg('segFpvMode', cfg.fpvMode || 'angle'); setSeg('segFpvGhost', cfg.fpvGhost || 'none'); fpvSetShow(); setSeg('segFpvThr', cfg.fpvThr || 'lin'); const ftk = FPV.TYPES[cfg.fpvType] ? cfg.fpvType : 'std5'; setSeg('segFpvType', ftk); setSeg('segFpvColor', cfg.fpvColor && cfg.fpvColor !== 'black' ? cfg.fpvColor : 'orange'); $('fpvTypeD').textContent = FPV.TYPES[ftk].d;
     if (n === 0) { $('inName').value = cfg.name || ''; renderRecs(); setTimeout(() => $('inName').focus(), 50); }
     if (n === 4) { drawDial(); $('windV').textContent = cfg.windSpd.toFixed(1); $('inWind').value = cfg.windSpd; $('inGust').value = cfg.gust; $('inFHdg').value = String(cfg.fieldHdg || 0); setSeg('segRun', cfg.run); runDesc(); $('inEmg').value = cfg.emg || 'off'; $('inBase').value = cfg.baseAsk === false ? String(cfg.baseAlt ?? 3) : 'ask'; $('inCir').value = cfg.cirDir || 'cw'; $('inSeg').innerHTML = '<option value="-1">전체 코스 (비행 전 절차부터)</option>' + STEPS.map((x, k) => `<option value="${k}">구간 연습 · ${String(k + 1).padStart(2, '0')}. ${SHEET_BY[x.cat].n} · ${x.name}</option>`).join(''); }
   },
@@ -4717,7 +4719,7 @@ const DEFK = { fpvTilt: ['카메라', 0, '°'], fpvRp: ['엘리베이터', 100, 
 const defText = d => Object.entries(DEFK).map(([k, [n, v0, u, m]]) => { const v = d[k] ?? v0; return n + ' ' + (m ? m[v] ?? v : v + u); }).join(' · ');
 $('fpvDefSave').onclick = () => { const d = {}; for (const k in DEFK) d[k] = cfg[k] ?? DEFK[k][1]; store.set('fpvDef', d); const t = defText(d); $('fpvDefMsg').innerHTML = `✓ 이 PC의 기본값으로 저장했습니다.<br><b>${t}</b>`; navigator.clipboard?.writeText(t).then(() => { $('fpvDefMsg').innerHTML += '<br>(값이 복사되었습니다 — 붙여넣기로 보낼 수 있습니다)'; }, () => {}); };
 $('fpvSetReset').onclick = () => { const d = store.get('fpvDef', null); for (const k in DEFK) if (d) cfg[k] = d[k]; else if (/Tilt|R[pryt]$|Expo/.test(k)) delete cfg[k]; store.set('cfg', cfg); wiz.go(wiz.s); fpvSetShow(); $('fpvDefMsg').innerHTML = d ? '저장해 둔 기본값으로 되돌렸습니다.' : '처음 값으로 되돌렸습니다.'; };
-for (const [id, k] of [['segSarMis', 'sarMis'], ['segSarLv', 'sarLv']]) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg[k] = b.dataset.v; store.set('cfg', cfg); setSeg(id, b.dataset.v); };
+for (const [id, k] of [['segSarMis', 'sarMis'], ['segSarLv', 'sarLv'], ['segSarJam', 'sarJam']]) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg[k] = b.dataset.v; store.set('cfg', cfg); setSeg(id, b.dataset.v); };
 for (const [k, u] of [['sarAlt', 'm'], ['sarSpd', 'm/s']]) $('in_' + k).oninput = e => { cfg[k] = +e.target.value; store.set('cfg', cfg); $('v_' + k).textContent = e.target.value + u; };
 $('segCat').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.cat = b.dataset.v; store.set('cfg', cfg); wiz.go(wiz.s); };
 $('wizNext').onclick = () => wiz.next(); $('wizPrev').onclick = () => wiz.go(Math.max(0, wiz.s - 1));
@@ -8739,7 +8741,7 @@ const SAR = {
     mid: { n: '중급', N: 6, hide: .5, dull: false, limit: 600, board: 1.0, decoy: 3, farHide: .5, farBoard: 1.2, farLimit: 1200 },
     adv: { n: '고급', N: 8, hide: .75, dull: true, limit: 480, board: .7, decoy: 6, farHide: .8, farBoard: .9, farLimit: 960 },
   },
-  MIS: { person: '실종자 수색', board: '번호판 찾기', far: '산 너머 번호판 1~5' },
+  MIS: { person: '실종자 수색', board: '번호판 찾기', far: '산 너머 번호판 1~5', recon: '정찰 임무비행' },
   // 지형 높이(m): 가까운 곳은 평지, 약 1km에 큰 산줄기, 그 너머 구릉·숲, 5km 밖 먼 산
   h(x, z) {
     const near = clamp((-z - 420) / 260, 0, 1), n = near * near * (3 - 2 * near);
@@ -8754,16 +8756,16 @@ const SAR = {
   start() {
     this.on = true; G.phase = 'sar'; G.paused = false; hideHUD(); $('setup').classList.add('hidden'); audioInit();
     this.lvKey = this.LV[cfg.sarLv] ? cfg.sarLv : 'beg'; this.lv = this.LV[this.lvKey]; this.mis = this.MIS[cfg.sarMis] ? cfg.sarMis : 'far';
-    this.far = this.mis === 'far'; this.area = { ...(this.far ? this.FAR : this.lvKey === 'beg' ? { x0: -95, x1: 95, z0: -260, z1: -95 } : this.NEAR) };
+    this.rec = this.mis === 'recon'; this.far = this.mis === 'far' || this.rec; this.area = { ...(this.far ? this.FAR : this.lvKey === 'beg' ? { x0: -95, x1: 95, z0: -260, z1: -95 } : this.NEAR) };
     this.MAP = this.far ? { x0: -2100, x1: 2100, z0: -5250, z1: 250 } : { x0: -165, x1: 165, z0: -375, z1: 30 };
-    this.cell = this.far ? 400 : 30; this.limit = this.far ? this.lv.farLimit : this.lv.limit;
+    this.cell = this.far ? 400 : 30; this.limit = this.rec ? 0 : this.far ? this.lv.farLimit : this.lv.limit;
     if (typeof course !== 'undefined' && course) { this._courseVis = course.visible; course.visible = false; }
     if (drone) drone.g.visible = false;
     if (typeof CORR !== 'undefined' && CORR.grp) CORR.grp.visible = false;
     if (bgGroup) bgGroup.visible = false;
     this._env = { far: camera.far, fn: scene.fog?.near, ff: scene.fog?.far, sky: sky.scale.x };
     camera.far = 14000; if (scene.fog) { scene.fog.near = 1500; scene.fog.far = 11000; } sky.scale.setScalar(4);
-    this.build(); this.ui(); this.reset();
+    this.build(); this.ui(); this.recUi(); $('sarHud').classList.toggle('rec', this.rec); this.reset();
   },
   cleanup() {
     if (!this.on) return; this.on = false;
@@ -8772,7 +8774,7 @@ const SAR = {
     if (drone) drone.g.visible = true;
     if (bgGroup) bgGroup.visible = true;
     if (this._env) { camera.far = this._env.far; if (scene.fog) { scene.fog.near = this._env.fn; scene.fog.far = this._env.ff; } sky.scale.setScalar(this._env.sky); }
-    ['sarHud', 'sarRes', 'sarAsk'].forEach(i => $(i)?.classList.add('hidden'));
+    ['sarHud', 'sarRes', 'sarAsk', 'sarPlan', 'sarMk'].forEach(i => $(i)?.classList.add('hidden'));
     this.sound(0); camera.fov = G.fov || 55; camera.near = .05; camera.updateProjectionMatrix();
   },
   rnd(a, b) { return a + Math.random() * (b - a); },
@@ -8859,6 +8861,7 @@ const SAR = {
       }
       return [this.rnd(ar.x0, ar.x1), this.rnd(ar.z0, ar.z1)];
     };
+    if (this.rec) { this.recTargets(spot); return; }
     const bright = [0xff5a1f, 0xe8262a, 0xffd21a, 0x2b7de0, 0xf2f2f2], dull = [0x556b3a, 0x6b5a45, 0x5c5f63, 0x3c4a5c, 0x7a6a4f];
     for (let i = 0; i < N; i++) {
       const hide = Math.random() < hideP, [x, z] = spot(hide), y0 = this.h(x, z);
@@ -8907,7 +8910,8 @@ const SAR = {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(.01, .06, .01), dark); leg.position.set(x * .7, .02, z); m.add(leg);
     }
     const gb = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .05), dark); gb.position.set(0, .015, -.15); m.add(gb);
-    const led = new THREE.Mesh(new THREE.BoxGeometry(.03, .01, .01), new THREE.MeshBasicMaterial({ color: 0xff2a20 })); led.position.set(0, .06, .155); m.add(led);
+    const led = new THREE.Mesh(new THREE.BoxGeometry(.03, .01, .01), new THREE.MeshBasicMaterial({ color: 0xff2a20 })); led.position.set(0, .06, .155); m.add(led); m.userData.led = led;
+    const gw = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(64, 64, (c, w, h) => { const q = c.createRadialGradient(32, 32, 1, 32, 32, 31); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.25, 'rgba(255,255,255,.6)'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.clearRect(0, 0, w, h); c.fillStyle = q; c.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); gw.scale.setScalar(.22); gw.position.set(0, .06, .17); gw.visible = false; m.add(gw); m.userData.glow = gw;
     m.userData.props = props; m.scale.setScalar(2.2); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.grp.add(m); return m;
   },
   reset() {
@@ -8916,7 +8920,7 @@ const SAR = {
     this.targets.forEach(t => t.found = false); this.rect = null; this.ask = null; this.cscT = 0; this.cscLock = false; this.armT = 0; this.lowT = 0; this.autoOffT = 0; this._sw = null;
     ['sarRes', 'sarAsk'].forEach(i => $(i).classList.add('hidden'));
     this.msg(this.far ? '<b>산 너머 숲 속 흰 종이 번호판 1~5</b>를 찾으십시오 · 시동 CSC 후 스로틀 올려 이륙 (또는 [T] 자동 이륙) · 산은 약 1km 앞' : `<b>${this.mis === 'board' ? '숨겨진 번호판' : '실종자'} ${this.lv.N}${this.mis === 'board' ? '개' : '명'}</b>을 찾으십시오 · [T] 자동 이륙`, 6000);
-    this.covInit(); this.drawMap();
+    this.covInit(); this.err = { x: 0, z: 0 }; this.fm = 'gps'; this.jam = 0; this.lock = null; this._mkP = null; if (this.rec) this.recReset(); this.drawMap();
   },
   msg(h, ms = 2500) { const m = $('sarMsg'); m.innerHTML = h; m.classList.add('show'); this.msgT = performance.now() + ms; },
   bp(f, d = 0, dur = .08) { try { beep(f, d, dur); } catch (e) {} },
@@ -8945,8 +8949,9 @@ const SAR = {
     if (camMode) {   // 짐벌·확대 (확대할수록 천천히)
       const k = 1 / Math.sqrt(this.zoom);
       this.tilt = clamp(this.tilt + s.thr * 55 * k * dt, -90, 20); this.pan = wrapPi(rad(this.pan) - (s.yaw * 70 + s.rol * 25) * k * rad(1) * dt) * 180 / Math.PI;
-      this.zoom = clamp(this.zoom * Math.exp(-s.pit * 1.4 * dt), 1, this.ZMAX);
+      this.zoom = clamp(this.zoom * Math.exp(-s.pit * 1.4 * dt), 1, this.ZMAX); if (this.lock && Math.abs(s.thr) + Math.abs(s.yaw) + Math.abs(s.rol) > .1) this.reLock();
     }
+    if (this.rec) this.recTick(dt);
     const man = Math.abs(fs.pit) + Math.abs(fs.rol) + Math.abs(fs.yaw) + Math.abs(fs.thr) > .08;
     // 시동: 1종 교육용 드론과 같음 — CSC(왼쪽 스틱 5시 + 오른쪽 스틱 7시, 아래 가운데로 모아 0.5초)로 켜고 끔,
     // 시동 후 스로틀을 가운데 위로 올리면 이륙, 착지 후 스로틀 최하단 2초 또는 CSC로 시동 끔
@@ -8970,21 +8975,22 @@ const SAR = {
     let vz = 0, yawR = 0;
     const gH = this.h(this.pos.x, this.pos.z);
     if (this.armed && !this.landed) {
-      if (man && this.auto && this.auto.k !== 'land') { this.auto = null; this.msg('수동 조종 — 자동 비행 정지', 1500); }
+      if (man && this.auto && this.auto.k !== 'land') { const ms = this.auto.k === 'msn'; this.auto = null; this.msg(ms ? '수동 조종 — 임무 일시정지 · [P] 재개' : '수동 조종 — 자동 비행 정지', 2000); }
       if (!this.auto) {
         const f = -fs.pit * vmax, r = fs.rol * vmax;
         tv.set(-sy * f + cy * r, 0, -cy * f - sy * r); vz = fs.thr * 5; yawR = -fs.yaw * rad(70);
       } else {
-        const a = this.auto; let tx = null, tz = null;
+        const a = this.auto; let tx = null, tz = null, tv0 = null;
         // 지형 따라가기: 지금·4초·8초 뒤 지면 중 가장 높은 곳 + 설정 고도
         const ah = Math.max(gH, this.h(this.pos.x + this.vel.x * 4, this.pos.z + this.vel.z * 4), this.h(this.pos.x + this.vel.x * 8, this.pos.z + this.vel.z * 8));
         let ta = ah + this.altSet;
         if (a.k === 'alt') { if (Math.abs(this.pos.y - ta) < .6) { this.auto = null; this.msg('이륙 완료 — 제자리 비행 · [C] 카메라 조작', 1800); } }
-        else if (a.k === 'rth') { tx = this.HOME[0]; tz = this.HOME[1]; const dh = Math.hypot(this.pos.x - tx, this.pos.z - tz); ta = dh < 80 ? Math.max(ah + 8, Math.min(this.pos.y, ta)) : Math.max(ta, ah + 30); if (Math.hypot(this.pos.x - tx, this.pos.z - tz) < 1) this.auto = { k: 'land' }; }
+        else if (a.k === 'rth') { tx = this.HOME[0]; tz = this.HOME[1]; const dh = Math.hypot(this.pos.x - tx, this.pos.z - tz); ta = dh < 80 ? Math.max(ah + 8, Math.min(this.pos.y, ta)) : Math.max(ta, ah + 30); if (Math.hypot(this.pos.x - tx, this.pos.z - tz) < 1) this.auto = { k: 'land', hx: tx, hz: tz }; }
         else if (a.k === 'wp') { const w = this.wps[this.wpi]; if (!w) { this.auto = null; this.msg('경유점 비행 완료 — 제자리 비행', 2000); this.bp(1320); } else { tx = w[0]; tz = w[1]; if (Math.hypot(this.pos.x - tx, this.pos.z - tz) < 3) { this.wpi++; this.drawMap(); } } }
-        if (a.k === 'land') { vz = this.agl() > 3 ? -3 : -.8; ta = null; }
+        else if (a.k === 'msn') { const r = this.msnStep(a, ah); if (r) { ta = r.y; if (r.x != null) { tx = r.x; tz = r.z; tv0 = r.v; } } else ta = this.pos.y; }
+        if (a.k === 'land') { vz = this.agl() > 3 ? -3 : -.8; ta = null; a.hx ??= this.pos.x; a.hz ??= this.pos.z; tv.set(clamp((a.hx - this.pos.x) * .8, -3, 3), 0, clamp((a.hz - this.pos.z) * .8, -3, 3)); }
         if (tx != null) {
-          const dx = tx - this.pos.x, dz = tz - this.pos.z, d = Math.hypot(dx, dz), v = Math.min(a.k === 'rth' ? vmax : this.spd, d * .6), climb = ta - this.pos.y > 15 ? .35 : 1;
+          const dx = tx - this.pos.x, dz = tz - this.pos.z, d = Math.hypot(dx, dz), v = tv0 ?? Math.min(a.k === 'rth' ? vmax : this.spd, d * .6), climb = ta - this.pos.y > 15 ? .35 : 1;
           tv.set(dx / d * v * climb, 0, dz / d * v * climb);
           if (d > 4) { const want = Math.atan2(-dx, -dz); yawR = clamp(wrapPi(want - this.yaw) * 1.5, -rad(60), rad(60)); }
         }
@@ -8992,8 +8998,14 @@ const SAR = {
       }
     }
     const k = 1 - Math.exp(-dt * 2.2);
-    this.vel.x = lerp(this.vel.x, tv.x + (wind.cur.x || 0) * .05 * cfg.windSpd, k); this.vel.z = lerp(this.vel.z, tv.z + (wind.cur.z || 0) * .05 * cfg.windSpd, k);
+    if (this.fm === 'atti' && !this.landed && this.armed) {   // 자세모드: 기울인 만큼 가속, 스틱을 놓아도 미끄러지고 바람에 밀림
+      const w = Math.hypot(wind.cur.x || 0, wind.cur.z || 0), wx = w > 1.5 ? wind.cur.x : 1.8, wz = w > 1.5 ? wind.cur.z : 1;
+      const m = this.auto ? 0 : 1; this.vel.x += (tv.x * m * .25 - (this.vel.x - wx) * .25) * dt; this.vel.z += (tv.z * m * .25 - (this.vel.z - wz) * .25) * dt;
+    } else {
+    this.vel.x = lerp(this.vel.x, tv.x, k); this.vel.z = lerp(this.vel.z, tv.z, k);
+    }
     this.vel.y = lerp(this.vel.y, this.armed && !this.landed ? vz : -3, 1 - Math.exp(-dt * 4));
+    if (this.landed) { this.vel.x = 0; this.vel.z = 0; }
     this.yaw = wrapPi(this.yaw + yawR * dt);
     this.pos.addScaledVector(this.vel, dt);
     if (this.pos.y > 900) { this.pos.y = 900; this.vel.y = Math.min(0, this.vel.y); }
@@ -9034,17 +9046,18 @@ const SAR = {
     m.position.copy(this.pos);
     const lv = new V3(this.vel.x, 0, this.vel.z).applyAxisAngle(new V3(0, 1, 0), -this.yaw);
     m.rotation.set(clamp(lv.z * .025, -.35, .35), this.yaw, clamp(-lv.x * .025, -.35, .35), 'YXZ');
-    m.visible = this.cam !== 'gimbal';
+    m.visible = this.cam !== 'gimbal' || (this.rec && this.tx > 0); { const L = m.userData.led, t = this.rec ? this.tx : 0, on = t > 0 && (t * 4 | 0) & 1; L.material.color.setHex(t > 0 ? (on ? (t > 1.6 ? 0x3aa0ff : 0x35ff70) : 0x102010) : 0xff2a20); m.userData.glow.visible = !!on; m.userData.glow.material.color.copy(L.material.color); }
     m.userData.props.forEach(p => p.material.opacity = this.armed ? .35 : 0);
   },
   camUpdate() {
     const c = camera;
-    if (this.cam === 'gimbal') { c.fov = 70 / this.zoom; c.near = .3; c.position.set(this.pos.x, this.pos.y - .1, this.pos.z); c.rotation.set(rad(this.tilt), this.yaw + rad(this.pan), 0, 'YXZ'); }
+    if (this.rec && this.tx > 0) { c.fov = 40; c.near = .05; c.position.set(this.pos.x + 1.5, this.pos.y + 1, this.pos.z + 2.4); c.lookAt(this.pos.x, this.pos.y + .1, this.pos.z); }
+    else if (this.cam === 'gimbal') { c.fov = 70 / this.zoom; c.near = .3; c.position.set(this.pos.x, this.pos.y - .1, this.pos.z); c.rotation.set(rad(this.tilt), this.yaw + rad(this.pan), 0, 'YXZ'); }
     else { c.fov = 55; c.near = .2; const back = new V3(Math.sin(this.yaw), 0, Math.cos(this.yaw)).multiplyScalar(10); c.position.set(this.pos.x + back.x, Math.max(this.h(this.pos.x + back.x, this.pos.z + back.z) + 1.5, this.pos.y + 4), this.pos.z + back.z); c.lookAt(this.pos.x, this.pos.y, this.pos.z); }
     c.updateProjectionMatrix();
   },
   key(code) {
-    if (this.ask) return;
+    if (this.ask || (this.rec && this.recKey(code))) return;
     if (code === 'KeyT') this.takeoff();
     else if (code === 'KeyL') this.land();
     else if (code === 'KeyH') this.rth();
@@ -9071,6 +9084,7 @@ const SAR = {
     return false;
   },
   pick(sx, sy) {
+    if (this.rec) { this.recPick(sx, sy); return; }
     if (this.done || this.ask) return;
     if (this.cam !== 'gimbal') { this.msg('카메라 화면([K])에서 식별하십시오', 1500); return; }
     if (!this.armed && this.landed) { this.msg('먼저 이륙하십시오 ([T])', 1500); return; }
@@ -9154,16 +9168,17 @@ const SAR = {
     if (this.far) { x.strokeStyle = 'rgba(255,255,255,.35)'; x.beginPath(); const [hx0, hy0] = this.m2c(this.HOME[0], this.HOME[1]); x.arc(hx0, hy0, this.RANGE * W / (M.x1 - M.x0), 0, 7); x.stroke(); }
     if (this.rect) { const [p, q] = this.m2c(this.rect.x0, this.rect.z0), [r, s] = this.m2c(this.rect.x1, this.rect.z1); x.strokeStyle = '#ffd21a'; x.lineWidth = 2; x.strokeRect(p, q, r - p, s - q); }
     if (this.wps.length) { x.strokeStyle = 'rgba(80,200,255,.9)'; x.lineWidth = 1.5; x.beginPath(); this.wps.forEach(([wx, wz], i) => { const [px, py] = this.m2c(wx, wz); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); this.wps.forEach(([wx, wz], i) => { const [px, py] = this.m2c(wx, wz); x.fillStyle = i < this.wpi ? '#888' : '#50c8ff'; x.beginPath(); x.arc(px, py, 2.5, 0, 7); x.fill(); }); }
+    if (this.rec) this.recMap(x);
     if (this.path?.length > 1) { x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 1.2; x.beginPath(); this.path.forEach((p, i) => { const [px, py] = this.m2c(p.x, p.z); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); }
     const [hx, hy] = this.m2c(this.HOME[0], this.HOME[1]); x.fillStyle = '#fff'; x.font = '800 11px sans-serif'; x.fillText('H', hx - 4, hy + 4);
     for (const fd of this.found) { const t = this.targets[fd.i], [px, py] = this.m2c(t.x, t.z); x.fillStyle = '#35e07a'; x.beginPath(); x.arc(px, py, 4.5, 0, 7); x.fill(); x.strokeStyle = '#000'; x.lineWidth = 1; x.stroke(); if (fd.num) { x.fillStyle = '#fff'; x.font = '800 10px sans-serif'; x.fillText(fd.num, px + 6, py + 4); } }
     if (this.armed && this.cam === 'gimbal') { const fp = this.footprint(this.far ? 2500 : 400); x.fillStyle = 'rgba(255,255,255,.16)'; x.beginPath(); fp.forEach(([a2, b2], i) => { const [px, py] = this.m2c(a2, b2); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.closePath(); x.fill(); }
-    const [dx, dy] = this.m2c(this.pos.x, this.pos.z); x.save(); x.translate(dx, dy); x.rotate(-this.yaw); x.fillStyle = '#ff3b30'; x.beginPath(); x.moveTo(0, -7); x.lineTo(5, 5); x.lineTo(-5, 5); x.closePath(); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.stroke();
+    const [dx, dy] = this.m2c(this.pos.x + this.err.x, this.pos.z + this.err.z); x.save(); x.translate(dx, dy); x.rotate(-this.yaw); x.fillStyle = '#ff3b30'; x.beginPath(); x.moveTo(0, -7); x.lineTo(5, 5); x.lineTo(-5, 5); x.closePath(); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.stroke();
     x.rotate(-rad(this.pan)); x.strokeStyle = '#ffd21a'; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -14); x.stroke(); x.restore();
   },
   mapDown(e) { const c = $('sarMap'), r = c.getBoundingClientRect(), px = (e.clientX - r.left) * c.width / r.width, py = (e.clientY - r.top) * c.height / r.height; this._md = { px, py, p: this.c2m(px, py) }; },
   mapUp(e) {
-    const c = $('sarMap'), r = c.getBoundingClientRect(), px = (e.clientX - r.left) * c.width / r.width, py = (e.clientY - r.top) * c.height / r.height, md = this._md; this._md = null; if (!md) return;
+    const c = $('sarMap'), r = c.getBoundingClientRect(), px = (e.clientX - r.left) * c.width / r.width, py = (e.clientY - r.top) * c.height / r.height, md = this._md; this._md = null; if (!md) return; if (this.rec) { this.planOpen(); return; }
     const p = this.c2m(px, py), A = this.area;
     if (Math.hypot(px - md.px, py - md.py) > 8) {
       this.rect = { x0: clamp(Math.min(md.p[0], p[0]), A.x0, A.x1), x1: clamp(Math.max(md.p[0], p[0]), A.x0, A.x1), z0: clamp(Math.min(md.p[1], p[1]), A.z0, A.z1), z1: clamp(Math.max(md.p[1], p[1]), A.z0, A.z1) };
@@ -9217,7 +9232,7 @@ const SAR = {
 <div class="help">시동·끄기 <b>CSC</b>(두 스틱 아래 가운데) · <b>C</b> 기체 조종 ↔ 카메라 조작 · 카메라 조작 중: 스로틀 = 카메라 상하 · 러더 = 좌우 · 엘리베이터 = 확대/축소 · V 정면 &nbsp;|&nbsp; <b>화면 클릭 / Enter = 식별 보고</b> · Z/X·휠 확대 · K 시점 · Esc 메뉴</div>
 <div id="sarPanel"><canvas id="sarMap" width="250" height="328"></canvas>
   <div class="bt"><button id="sarGrid">격자 수색 (B)</button><button id="sarWp">경유점 비행</button><button id="sarClr">지우기</button></div>
-  <div style="opacity:.7;margin-top:4px;font-weight:500">지도 클릭 = 경유점 · 끌기 = 수색 구역</div></div>
+  <div id="sarMapNote" style="opacity:.7;margin-top:4px;font-weight:500">지도 클릭 = 경유점 · 끌기 = 수색 구역</div></div>
 <div id="sarCtl"><button id="sarTO" class="pri">자동 이륙 (T)</button><button id="sarLand">착륙 (L)</button><button id="sarRth">귀환 (H)</button>
   <button id="sarCm">카메라 조작 (C)</button><button id="sarZm">축소 (X)</button><button id="sarZp">확대 (Z)</button>
   <button id="sarGu">카메라 ▲</button><button id="sarGd">카메라 ▼</button><button id="sarCen">정면 (V)</button>
@@ -9237,15 +9252,16 @@ const SAR = {
     $('sarMap').onpointerdown = e => { e.stopPropagation(); this.mapDown(e); }; $('sarMap').onpointerup = e => { e.stopPropagation(); this.mapUp(e); };
   },
   hud() {
+    if (this.rec) this.recHud();
     const dist = Math.hypot(this.pos.x - this.HOME[0], this.pos.z - this.HOME[1]), sp = Math.hypot(this.vel.x, this.vel.z) * 3.6, left = this.limit ? Math.max(0, this.limit - this.t) : 0;
-    $('sarTL').innerHTML = `🔍 ${this.MIS[this.mis]} · ${this.lv.n}<br>발견 <b class="ok">${this.found.length}</b> / ${this.targets.length} · 오인 ${this.wrong}<br>수색 범위 ${this.covPct.toFixed(0)}% · ${this.auto ? { alt: '자동 이륙', rth: '자동 귀환', wp: `자동 비행 ${Math.min(this.wpi + 1, this.wps.length)}/${this.wps.length}`, land: '착륙 중' }[this.auto.k] : this.armed ? (this.landed ? '시동 ON' : '위치유지') : '시동 OFF'}<br>위치 ${this.gridName(this.pos.x, this.pos.z)}`;
+    if (!this.rec) $('sarTL').innerHTML = `🔍 ${this.MIS[this.mis]} · ${this.lv.n}<br>발견 <b class="ok">${this.found.length}</b> / ${this.targets.length} · 오인 ${this.wrong}<br>수색 범위 ${this.covPct.toFixed(0)}% · ${this.auto ? { alt: '자동 이륙', rth: '자동 귀환', wp: `자동 비행 ${Math.min(this.wpi + 1, this.wps.length)}/${this.wps.length}`, land: '착륙 중' }[this.auto.k] : this.armed ? (this.landed ? '시동 ON' : '위치유지') : '시동 OFF'}<br>위치 ${this.gridName(this.pos.x, this.pos.z)}`;
     $('sarTC').innerHTML = `${fmtT(this.t)}${this.limit ? ` <small style="display:inline;font-size:13px">남은 ${fmtT(left)}</small>` : ''}`;
     const m = $('sarMode'); m.textContent = this.ctl === 'cam' ? '🎥 카메라 조작 (C)' : '✈ 기체 조종 (C)'; m.classList.toggle('cam', this.ctl === 'cam');
     $('sarTR').innerHTML = `<span class="${this.bat < 20 ? 'bad' : this.bat < 35 ? 'warn' : ''}">배터리 ${this.bat.toFixed(0)}%</span><br>고도 ${this.pos.y.toFixed(0)} m <span style="opacity:.7">(지면 위 ${this.agl().toFixed(0)} m)</span><br>속도 ${sp.toFixed(0)} km/h<br>거리 ${dist >= 1000 ? (dist / 1000).toFixed(2) + ' km' : dist.toFixed(0) + ' m'}<br>카메라 ${Math.round(this.tilt)}° · 좌우 ${Math.round(this.pan)}°`;
     $('sarGb').style.top = ((20 - this.tilt) / 110 * 146) + 'px'; $('sarPb').style.left = (50 + this.pan / 180 * 50) + '%'; $('sarZ').textContent = this.zoom.toFixed(this.zoom < 10 && this.zoom % 1 ? 1 : 0) + '×';
   },
   result(why) {
-    if (this.done) return; this.done = true; this.auto = null;
+    if (this.done) return; this.done = true; this.auto = null; if (this.rec) { this.recResult(why); return; }
     const N = this.targets.length, n = this.found.length, home = this.homeLanded && !this.crashed;
     const score = Math.max(0, Math.round(n / N * 70 + Math.min(this.covPct, 100) / 100 * 10 + (home ? 10 : 0) + (this.limit && this.t <= this.limit && n === N ? 10 : 0) - this.wrong * 5));
     const key = `sarBest_${this.mis}_${this.lvKey}`, best = store.get(key, null), nb = !best || score > best.s;
@@ -9271,6 +9287,268 @@ const SAR = {
     this.snd.o.frequency.setTargetAtTime(150 + load * 60, t, .2); this.snd.o2.frequency.setTargetAtTime(153 + load * 61, t, .2); this.snd.g.gain.setTargetAtTime(load * gain, t, .3);
   },
 };
+
+/* ==========================================================================
+   정찰 임무비행 (수색 드론 임무 'recon'): 점검 → 지도 경로(최대 30점) → 전송·수신 → 자동 임무비행
+   · GPS 교란 시 자세모드 · 표적 기록(종류 + 가상 위도/경도) · 결과 보고
+   ========================================================================== */
+Object.assign(SAR, {
+  WMAX: 30, GEO: { lat: 36.5, lon: 128.0 },   // 훈련용 가상 원점(이륙장)
+  OT: { bld: ['건물', '🏠', '#ffd21a'], car: ['차량', '🚙', '#50c8ff'], man: ['사람', '🧍', '#35e07a'], tank: ['전차', '🛡', '#ff8a1f'], unit: ['부대', '⛺', '#ff5a50'], etc: ['기타', '❓', '#d8d8d8'] },
+  PRE: ['기체 외관 · 프롭 4개 고정, 균열 없음', '배터리 완전 충전 · 잠금 확인', '카메라 · 짐벌 보호 커버 제거, 움직임 정상', 'GPS 위성 수신 · 나침반 정상', '조종기 – 기체 통신, 영상 수신 정상', '이륙장 주변 인원 · 장애물, 풍향 풍속 확인'],
+  ll(x, z) { return [this.GEO.lat - z / 110950, this.GEO.lon + x / (111320 * Math.cos(rad(this.GEO.lat)))]; },
+  llT(x, z) { const [a, o] = this.ll(x, z); return `${a.toFixed(6)}°N, ${o.toFixed(6)}°E`; },
+  dms(v) { const d = Math.floor(v), m = Math.floor((v - d) * 60), s = ((v - d) * 60 - m) * 60; return `${d}°${String(m).padStart(2, '0')}′${s.toFixed(1).padStart(4, '0')}″`; },
+  kmT(d) { return d >= 1000 ? (d / 1000).toFixed(2) + 'km' : Math.round(d) + 'm'; },
+  // ---------- 관측 대상 배치 ----------
+  recTargets(spot) {
+    const N = { beg: ['bld', 'car', 'tank', 'unit', 'man', 'car', 'bld', 'tank'], mid: ['bld', 'car', 'tank', 'unit', 'man', 'car', 'bld', 'tank', 'unit', 'car', 'man'], adv: ['bld', 'car', 'tank', 'unit', 'man', 'car', 'bld', 'tank', 'unit', 'car', 'man', 'tank', 'car', 'man'] }[this.lvKey], hideP = { beg: 0, mid: .25, adv: .5 }[this.lvKey];
+    const wall = new THREE.MeshStandardMaterial({ color: 0xb9b2a3, roughness: .85 }), roof = new THREE.MeshStandardMaterial({ color: 0x5c4a40, roughness: .8 }), win = new THREE.MeshStandardMaterial({ color: 0x27313a, roughness: .3 }), cloth = new THREE.MeshStandardMaterial({ color: 0x59623f, roughness: .95, side: THREE.DoubleSide });
+    const V = (g, k, x, z, ry, tint = '') => { const o = new THREE.Group(); FPV.veh(o, k, tint); o.position.set(x, 0, z); o.rotation.y = ry; g.add(o); return o; };
+    const box = (g, m, w, h, d, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; g.add(b); };
+    const tent = (g, x, z, ry) => { const sh = new THREE.Shape([[-2.6, 0], [2.6, 0], [2.6, 1.6], [0, 3], [-2.6, 1.6]].map(q => new THREE.Vector2(...q))), t = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 8, bevelEnabled: false }).translate(0, 0, -4), cloth); t.position.set(x, 0, z); t.rotation.y = ry; t.castShadow = t.receiveShadow = true; g.add(t); };
+    N.forEach((k, i) => {
+      const flat = k === 'unit' ? 16 : 5; let p; for (let q = 0; q < 60; q++) { p = spot(k !== 'unit' && k !== 'bld' && Math.random() < hideP); const h0 = this.h(...p); if ((flat > 5 || k === 'bld') && this.treesNear(p[0], p[1], 40).some(t => Math.hypot(t.x - p[0], t.z - p[1]) < (flat > 5 ? 24 : 14))) continue; if (Math.max(...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => Math.abs(this.h(p[0] + a * flat, p[1] + b * flat) - h0))) < flat * .2) break; }
+      const [x, z] = p, g = new THREE.Group(), R = Math.random; let size = 6, y = 1.2, r = 25;
+      if (k === 'bld') { const w = this.rnd(10, 16), d = this.rnd(7, 10), h = this.rnd(4, 7.5); box(g, wall, w, h + 1.5, d, 0, h / 2 - .75, 0); box(g, roof, w + .8, .5, d + .8, 0, h + .25, 0); for (let e = 0; e < 4; e++) for (const s of [-1, 1]) box(g, win, 1.2, 1.2, .1, -w / 2 + w * (e + .5) / 4, h * .55, s * (d / 2 + .02)); size = w; y = h / 2; this.boxes.push({ x, z, hx: w / 2 + .5, hz: w / 2 + .5, h: this.h(x, z) + h + .6, rec: true }); }
+      else if (k === 'car') { V(g, i % 2 ? 'suv' : 'truck', 0, 0, 0, i % 3 === 2 ? 'sand' : ''); size = 6; }
+      else if (k === 'tank') { V(g, 'tank', 0, 0, 0, i % 2 ? 'sand' : ''); size = 8; }
+      else if (k === 'man') { for (let e = 0; e < 3; e++) { const m = this.makePerson([0x3a5f9a, 0xb84a2a, 0xe0d8c8][e], 2); m.g.children[0].position.y = 0; m.g.position.set((e - 1) * 1.6, 0, R() * 1.5); m.g.rotation.y = R() * 6; g.add(m.g); } size = 3.5; y = .9; }
+      else { tent(g, -9, -4, .1); tent(g, 0, -6, 0); tent(g, 9, -4, -.1); V(g, 'truck', -8, 8, 1.4); V(g, 'suv', 2, 8, 1.7); V(g, 'suv', 9, 8, 1.5); size = 26; y = 1.5; r = 40; }
+      const y0 = this.h(x, z); g.position.set(x, y0, z); g.rotation.y = R() * 6.283; this.grp.add(g);
+      if (k === 'unit') { g.updateMatrixWorld(true); for (const c of g.children) { const w = c.getWorldPosition(new V3()); c.position.y += this.h(w.x, w.z) - y0; } }
+      this.targets.push({ i, x, z, y: y0 + y, size, r, kind: k, g, hide: false, found: false });
+    });
+    for (const [x, z] of [[-420, -2300], [610, -3100], [-150, -3900], [900, -1900]]) this.targets.push({ i: this.targets.length, x, z, y: this.h(x, z) + 1.8, size: 9, r: 25, kind: 'bld', found: false });
+    for (const [x, z] of [[-60, -140], [-48, -150], [100, -170], [-110, -310], [30, -230]]) this.targets.push({ i: this.targets.length, x, z, y: this.h(x, z) + 1.8, size: 9, r: 12, kind: 'bld', opt: true, found: false });   // 이륙장 앞 건물: 기록해도 감점 없음
+  },
+  recReset() {
+    this.plan = this.plan || []; this.alRef = this.alRef || 'agl'; this.sent = false; this.mi = 0; this.msnDone = false; this.marks = []; this.fm = 'gps'; this.jam = 0; this.jamAt = null; this.err = { x: 0, z: 0 }; this.held = null; this.lock = null; this.tx = 0; this.sel = -1; this.preOk = this.PRE.map(() => false); this._endT = 0; this._mkP = null;
+    $('sarMks').innerHTML = ''; $('sarMk').classList.add('hidden'); this.planOpen('edit');
+  },
+  // ---------- 화면 만들기 ----------
+  recUi() {
+    if ($('sarPlan')) return;
+    const st = document.createElement('style'); st.textContent = `
+#sarPlan{position:fixed;inset:0;z-index:62;background:#0d1318;color:#eef2f5;display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:minmax(0,1fr) 120px;font:500 14px/1.45 "Noto Sans KR",sans-serif}
+#sarPlan.hidden,#sarMk.hidden{display:none}
+#spMapW{position:relative;overflow:hidden;background:#3c4a30}#spMap{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#spTip{position:absolute;left:12px;top:12px;background:rgba(10,16,22,.8);padding:7px 12px;border-radius:9px;font-size:13px;pointer-events:none;max-width:70%}
+#spZ{position:absolute;right:12px;top:12px;display:grid;gap:6px}#spZ button{width:42px;height:42px;font-size:20px;padding:0}
+#spProf{width:100%;height:120px;display:block;background:#10181f;border-top:1px solid #2b3946}
+#spSide{grid-row:1/3;grid-column:2;overflow:auto;padding:14px 16px;border-left:1px solid #2b3946;background:#131b22}
+#sarPlan h3{margin:0 0 8px;font-size:18px}#sarPlan h4{margin:14px 0 6px;font-size:14px;color:#ffb066}
+#sarPlan button,#sarMk button,#recBar button{font:700 13.5px "Noto Sans KR",sans-serif;padding:9px 11px;border-radius:9px;border:1px solid rgba(255,255,255,.28);background:#22303b;color:#fff;cursor:pointer}
+#sarPlan button.pri,#sarMk button.pri,#recBar button.pri{background:#ff8a1f;border-color:#ff8a1f;color:#111}#sarPlan button:disabled,#recBar button:disabled{opacity:.4;cursor:default}
+#sarPlan button.on,#sarMk button.on{outline:3px solid #ff8a1f;background:#3a2a17}
+.spRow{display:flex;gap:7px;flex-wrap:wrap;margin:6px 0}.spF{display:grid;grid-template-columns:92px 1fr 58px;gap:8px;align-items:center;margin:7px 0}.spF input[type=range]{width:100%}.spF input[type=number]{width:58px;background:#0d1318;color:#fff;border:1px solid #435463;border-radius:6px;padding:4px;font:600 13px monospace}
+#spList{width:100%;border-collapse:collapse;font-size:12.5px}#spList td,#spList th{padding:5px 4px;border-bottom:1px solid #26333e;text-align:right;white-space:nowrap}#spList td:first-child,#spList th:first-child{text-align:center}#spList tr{cursor:pointer}#spList tr.on{background:#3a2a17}
+.spW{color:#ffb020;font-size:13px;margin:3px 0}.spB{color:#ff6a60;font-size:13px;margin:3px 0}.spPre label{display:flex;gap:9px;padding:8px;border:1px solid #2b3946;border-radius:9px;margin:6px 0;cursor:pointer}.spPre input{width:19px;height:19px;accent-color:#ff8a1f;flex:none}
+.spSum{display:grid;grid-template-columns:1fr 1fr;gap:7px}.spSum div{background:#1b262f;border-radius:9px;padding:8px 10px}.spSum b{display:block;font:800 19px ui-monospace,monospace;color:#ffb066}
+#sarMk{position:fixed;z-index:61;right:24px;top:50%;transform:translateY(-50%);width:330px;background:rgba(14,20,26,.96);border:1px solid #ff8a1f;border-radius:14px;padding:16px;color:#fff;font:500 14px "Noto Sans KR",sans-serif}
+#sarMk .g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin:10px 0}#sarMk .g button{font-size:14px;padding:11px 4px}#sarMk input{width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #435463;background:#0d1318;color:#fff;font:500 14px "Noto Sans KR",sans-serif}#sarMk img{width:100%;border-radius:8px;display:block;margin-bottom:8px}
+#sarMk .c{font:700 13px ui-monospace,monospace;color:#ffd21a;margin:4px 0 10px}
+.sarTag{position:absolute;transform:translate(-50%,-100%);padding:2px 7px;border-radius:7px;background:rgba(10,16,22,.78);border:1px solid;font:700 12px "Noto Sans KR",sans-serif;white-space:nowrap}
+#recBar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:7px;pointer-events:auto}#recBar button{padding:11px 14px;white-space:nowrap}
+#recJam{position:absolute;left:50%;top:104px;transform:translateX(-50%);padding:6px 16px;border-radius:9px;background:rgba(190,30,24,.9);font:800 15px "Noto Sans KR",sans-serif;display:none}#recJam.show{display:block}
+#sarHud.rec #sarPanel .bt,#sarHud.rec #sarGrid{display:none}#sarHud.rec #sarTO{display:none}#sarHud:not(.rec) #recBar,#sarHud:not(.rec) #recNote,#sarHud:not(.rec) #recJam{display:none}#sarHud.rec #sarMapNote{display:none}#sarHud.rec .help{display:none}
+#sarRes img{width:92px;border-radius:5px;display:block}
+@media(max-width:820px){#sarPlan{grid-template-columns:1fr;grid-template-rows:46vh 80px minmax(0,1fr)}#spSide{grid-row:3;grid-column:1;border-left:0}#spProf{height:80px}#recBar{bottom:auto;top:150px;flex-wrap:wrap;justify-content:center;width:94vw}}`; document.head.appendChild(st);
+    const p = document.createElement('div'); p.id = 'sarPlan'; p.className = 'hidden'; p.innerHTML = `<div id="spMapW"><canvas id="spMap"></canvas><div id="spTip"></div><div id="spZ"><button id="spZi">+</button><button id="spZo">−</button><button id="spZh" title="전체 보기">⤢</button></div></div><canvas id="spProf"></canvas><div id="spSide"></div>`; document.body.appendChild(p);
+    const k = document.createElement('div'); k.id = 'sarMk'; k.className = 'hidden'; document.body.appendChild(k);
+    for (const e of [p, k]) for (const ev of ['keydown', 'keyup']) e.addEventListener(ev, x => { if (/^(INPUT|TEXTAREA)$/.test(x.target.tagName) || (e === k && x.key === 'Escape')) { x.stopPropagation(); if (e === k && x.key === 'Enter') this.mkOk(); if (e === k && x.key === 'Escape') this.mkClose(); } });
+    const H = $('sarHud'), add = h => { const d = document.createElement('div'); d.innerHTML = h; while (d.firstChild) H.appendChild(d.firstChild); };
+    add(`<div id="sarMks"></div><div id="recJam"></div><div id="recBar"><button id="rbPlan">🗺 지도 (M)</button><button id="rbArm">시동</button><button id="rbGo" class="pri">임무비행 실시 (N)</button><button id="rbPause">일시정지 (P)</button><button id="rbLock">지점 고정 (Y)</button><button id="rbMode">GPS 모드 (G)</button></div>`);
+    $('sarPanel').insertAdjacentHTML('beforeend', '<div id="recNote" style="margin-top:4px;font-weight:600"></div>');
+    const on = (id, f) => $(id).onclick = e => { e.stopPropagation(); e.currentTarget.blur(); f(); };
+    on('rbPlan', () => this.planOpen()); on('rbArm', () => this.recArm()); on('rbGo', () => this.msnGo()); on('rbPause', () => this.msnPause()); on('rbLock', () => this.lockTo()); on('rbMode', () => this.setFm());
+    on('spZi', () => this.pZoom(1.4)); on('spZo', () => this.pZoom(1 / 1.4)); on('spZh', () => { this.pv = null; this.pDraw(); });
+    const c = $('spMap'), P = new Map(); let d = null, pin = 0;
+    c.onpointerdown = e => { c.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.offsetX, e.offsetY]); if (P.size > 1) { d = null; pin = 0; return; } const i = this.pMode === 'edit' ? this.pHit(e.offsetX, e.offsetY) : -1; d = { x: e.offsetX, y: e.offsetY, i, mv: 0 }; if (i >= 0) { this.sel = i; this.pSide(); this.pDraw(); } };
+    c.onpointermove = e => { if (P.has(e.pointerId)) P.set(e.pointerId, [e.offsetX, e.offsetY]);
+      if (P.size === 2) { const [a, b] = [...P.values()], q = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pin) this.pZoom(q / pin, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pin = q; return; }
+      if (!d) return; const dx = e.offsetX - d.x, dy = e.offsetY - d.y; d.mv += Math.abs(dx) + Math.abs(dy); d.x = e.offsetX; d.y = e.offsetY; if (d.mv < 6) return;
+      if (d.i >= 0) { const [wx, wz] = this.pc2m(e.offsetX, e.offsetY); Object.assign(this.plan[d.i], this.pClamp(wx, wz)); this.sent = false; } else { this.pv.x -= dx / this.pv.s; this.pv.z -= dy / this.pv.s; } this.pDraw(); };
+    c.onpointerup = c.onpointercancel = e => { P.delete(e.pointerId); if (!d) return; const q = d; d = null; if (e.type === 'pointercancel') return; if (q.i >= 0) { this.pSide(); return; } if (q.mv < 6 && this.pMode === 'edit') this.pAdd(...this.pc2m(e.offsetX, e.offsetY)); };
+    c.onwheel = e => { e.preventDefault(); this.pZoom(e.deltaY > 0 ? 1 / 1.2 : 1.2, e.offsetX, e.offsetY); };
+    addEventListener('resize', () => { if (!p.classList.contains('hidden')) this.pDraw(); });
+  },
+  // ---------- 경로 계획 지도 ----------
+  planOpen(mode) {
+    if (mode !== 'edit' && !$('sarPlan').classList.contains('hidden')) { this.planClose(); return; }
+    this.pMode = mode === 'edit' || (this.landed && !this.armed && !this.done) ? 'edit' : 'view'; if (this.pMode === 'edit') { this.sent = false; this.pStep = this.preOk.every(Boolean) ? 'route' : 'pre'; }
+    $('sarPlan').classList.remove('hidden'); this.pv = null; if (this._pbg !== this.grp) { this._pbg = this.grp; this.pBake(); } this.pSide(); this.pDraw();
+  },
+  planClose() { $('sarPlan').classList.add('hidden'); },
+  pBake() {
+    const M = this.MAP, W = 588, H = 770, b = this.pbg = document.createElement('canvas'); b.width = W; b.height = H; const x = b.getContext('2d'), im = x.createImageData(W, H), sx = (M.x1 - M.x0) / W, sz = (M.z1 - M.z0) / H, row = new Float32Array(W + 1);
+    for (let j = 0; j < H; j++) { const wz = M.z0 + (j + .5) * sz; for (let i = 0; i <= W; i++) row[i] = this.h(M.x0 + (i + .5) * sx, wz); for (let i = 0; i < W; i++) { const h = row[i], sh = clamp(.9 - (row[i + 1] - h) * .07, .45, 1.2), cl = h > 5 && (h % 40) < 1.6; im.data.set(cl ? [70, 74, 50, 255] : [(104 + h * .35) * sh, (122 + h * .25) * sh, (74 + h * .3) * sh, 255], (j * W + i) * 4); } }
+    x.putImageData(im, 0, 0); x.fillStyle = 'rgba(34,62,30,.6)'; for (const t of this.trees) x.fillRect((t.x - M.x0) / sx - .7, (t.z - M.z0) / sz - .7, 1.6, 1.6);
+    x.fillStyle = '#2f4f63'; const p = this.pond; x.beginPath(); x.ellipse((p.x - M.x0) / sx, (p.z - M.z0) / sz, p.rx / sx, p.rz / sz, 0, 0, 7); x.fill();
+  },
+  pFit() { const c = $('spMap'), w = c.clientWidth || 800, h = c.clientHeight || 600, M = this.MAP, s = Math.min(w / (M.x1 - M.x0), h / (M.z1 - M.z0)) * .97; this.pv = { s, x: (M.x0 + M.x1) / 2, z: (M.z0 + M.z1) / 2 }; },
+  pm2c(x, z) { const c = $('spMap'), v = this.pv; return [(x - v.x) * v.s + c.clientWidth / 2, (z - v.z) * v.s + c.clientHeight / 2]; },
+  pc2m(x, y) { const c = $('spMap'), v = this.pv; return [(x - c.clientWidth / 2) / v.s + v.x, (y - c.clientHeight / 2) / v.s + v.z]; },
+  pClamp(x, z) { const M = this.MAP; return { x: clamp(x, M.x0, M.x1), z: clamp(z, M.z0, M.z1) }; },
+  pZoom(k, cx, cy) { if (!this.pv) this.pFit(); const c = $('spMap'); cx ??= c.clientWidth / 2; cy ??= c.clientHeight / 2; const [a, b] = this.pc2m(cx, cy); this.pv.s = clamp(this.pv.s * k, .06, 3); const [e, f] = this.pc2m(cx, cy); this.pv.x += a - e; this.pv.z += b - f; this.pDraw(); },
+  pHit(px, py) { let b = -1, bd = 18; this.plan.forEach((w, i) => { const [x, y] = this.pm2c(w.x, w.z), d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; b = i; } }); return b; },
+  pAdd(x, z) {
+    if (this.pStep !== 'route') { this.pTip('먼저 오른쪽 <b>비행 전 점검</b>을 마치십시오'); return; }
+    if (this.plan.length >= this.WMAX) { this.pTip(`경로는 최대 <b>${this.WMAX}개</b>까지 찍을 수 있습니다`); return; }
+    const l = this.plan[this.plan.length - 1]; this.plan.push({ ...this.pClamp(x, z), alt: l?.alt ?? Math.max(20, cfg.sarAlt ?? 60), spd: l?.spd ?? cfg.sarSpd ?? 12, hold: 0 }); this.sel = this.plan.length - 1; this.sent = false; this.bp(900, 0, .04); this.pSide(); this.pDraw();
+  },
+  pTip(h) { $('spTip').innerHTML = h; },
+  tgtY(k, f, gh) { const a = this.plan[k - 1] || this.plan[0], b = this.plan[k], al = lerp(a.alt, b.alt, f); return this.alRef === 'agl' ? gh + al : this.h(...this.HOME) + al; },   // k번 구간의 목표 높이
+  // 구간별 거리 · 예상 시간 · 최저 여유 고도(지면까지)
+  calc() {
+    const P = this.plan, L = [], prof = []; let tot = 0, T = 0, bat = 0, far = 0; const use = (t, v) => { T += t; bat += t * (100 / 1800) * (1 + v / 40); };
+    if (!P.length) return { L, tot, T, bat, far, prof };
+    use(P[0].alt / 4.5 + 3, 0); let px = this.HOME[0], pz = this.HOME[1], py = null;
+    P.forEach((w, k) => {
+      const d = Math.hypot(w.x - px, w.z - pz), n = Math.max(1, Math.ceil(d / 25)); let t = 0, mn = 1e9, mx = 0;
+      for (let i = 0; i <= n; i++) { const f = i / n, x = lerp(px, w.x, f), z = lerp(pz, w.z, f), g = this.h(x, z), y = this.tgtY(k, f, g); mn = Math.min(mn, y - g); mx = Math.max(mx, y - g); if (i) t += Math.max(d / n / w.spd, Math.abs(y - py) / 4); py = y; prof.push([tot + d * f, g, y, i === n ? k : -1]); }
+      if (w.hold > 0) t += 4; use(t, w.spd); use(w.hold, 0); tot += d; far = Math.max(far, Math.hypot(w.x, w.z)); L.push({ d, t, mn, mx }); px = w.x; pz = w.z;
+    });
+    const rd = Math.hypot(px, pz); use(rd / 16 + 12, 17); use(25, 0);
+    return { L, tot: tot + rd, out: tot, rd, T, bat, far, prof };
+  },
+  warn(r) {
+    const W = []; r.L.forEach((l, i) => { if (l.mn < 15) W.push(['b', `${i ? i : '이륙장'} → ${i + 1}번: 지면까지 최저 ${Math.round(l.mn)}m — 산에 부딪힐 수 있습니다. 고도를 올리십시오`]); else if (l.mx > 150) W.push(['w', `${i ? i : '이륙장'} → ${i + 1}번: 지면 위 최고 ${Math.round(l.mx)}m — 150m를 넘습니다`]); });
+    if (r.far > this.RANGE - 200) W.push(['b', `가장 먼 지점 ${this.kmT(r.far)} — 통신 거리(5.5km)를 벗어납니다`]);
+    if (r.bat > 85) W.push(['b', `예상 배터리 사용 ${Math.round(r.bat)}% — 돌아올 배터리가 부족합니다`]); else if (r.bat > 65) W.push(['w', `예상 배터리 사용 ${Math.round(r.bat)}% — 여유가 적습니다`]);
+    return W;
+  },
+  pSide() {
+    const s = $('spSide'), P = this.plan, r = this.calc(), W = this.warn(r), B = (id, f) => { const e = $(id); if (e) e.onclick = f; };
+    const sum = `<div class="spSum"><div>총 비행 거리<b>${this.kmT(r.tot)}</b></div><div>예상 비행 시간<b>${fmtT(r.T)}</b></div><div>경로 점<b>${P.length} / ${this.WMAX}</b></div><div>예상 배터리<b>${Math.round(r.bat)}%</b></div></div>`, wn = W.map(([k, t]) => `<div class="${k === 'b' ? 'spB' : 'spW'}">⚠ ${t}</div>`).join('');
+    const list = `<table id="spList"><tr><th>점</th><th>구간 거리</th><th>고도</th><th>속도</th><th>대기</th></tr>${P.map((w, i) => `<tr data-i="${i}" class="${i === this.sel ? 'on' : ''}"><td><b>${i + 1}</b></td><td>${this.kmT(r.L[i].d)}</td><td>${w.alt}m</td><td>${w.spd}m/s</td><td>${w.hold}초</td></tr>`).join('')}${P.length ? `<tr style="opacity:.7"><td>H</td><td>${this.kmT(r.rd)}</td><td colspan="3">자동 귀환 · 착륙</td></tr>` : ''}</table>`;
+    if (this.pMode === 'view') { s.innerHTML = `<h3>전체 지도</h3><button class="pri" id="spX">카메라 화면으로 (M)</button><h4>기록한 표적 ${this.marks.length}개</h4>${this.marks.map(m => `<div style="padding:6px 0;border-bottom:1px solid #26333e">${m.n}. ${this.OT[m.k][1]} <b>${this.OT[m.k][0]}</b> ${m.memo ? '· ' + this.esc(m.memo) : ''}<br><span style="font:600 12px monospace;color:#ffd21a">${m.ll}</span></div>`).join('') || '<div style="opacity:.7">아직 없습니다</div>'}<h4>비행 경로</h4>${list}`; B('spX', () => this.planClose()); this.pTip('비행은 계속되고 있습니다'); return; }
+    if (this.pStep === 'pre') {
+      s.innerHTML = `<h3>① 비행 전 점검</h3><div class="spPre">${this.PRE.map((t, i) => `<label><input type="checkbox" data-i="${i}" ${this.preOk[i] ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div><div class="spRow"><button class="pri" id="spN" ${this.preOk.every(Boolean) ? '' : 'disabled'}>이상 무 — 경로 설정으로 ▶</button></div><div class="spRow"><button id="spMan">경로 없이 수동 비행</button><button id="spBk">설정 화면으로</button></div>`;
+      s.querySelectorAll('.spPre input').forEach(e => e.onchange = () => { this.preOk[+e.dataset.i] = e.checked; $('spN').disabled = !this.preOk.every(Boolean); }); B('spN', () => { this.pStep = 'route'; this.pSide(); }); this.pTip('비행 전 점검을 하나씩 확인하십시오');
+    } else if (this.pStep === 'route') {
+      const w = P[this.sel], F = (k, n, mn, mx, st, u) => `<div class="spF"><span>${n}</span><input type="range" data-k="${k}" min="${mn}" max="${mx}" step="${st}" value="${w[k]}"><input type="number" data-k="${k}" min="${mn}" max="${mx}" value="${w[k]}" title="${u}"></div>`;
+      s.innerHTML = `<h3>② 경로 설정</h3><div class="spRow"><button id="spU" ${P.length ? '' : 'disabled'}>마지막 점 취소</button><button id="spC" ${P.length ? '' : 'disabled'}>모두 지우기</button><button id="spEx">예시 경로</button>${store.get('sarPlan', null) ? '<button id="spL">저장한 경로</button>' : ''}</div>
+        <div class="spRow"><span style="align-self:center">고도 기준</span><button data-r="agl" class="${this.alRef === 'agl' ? 'on' : ''}">지면 위 (지형 따라)</button><button data-r="rel" class="${this.alRef === 'rel' ? 'on' : ''}">이륙장 기준</button></div>
+        ${w ? `<h4>${this.sel + 1}번 점 · ${this.sel ? this.sel + '번' : '이륙장'}에서 <span id="spD">${this.kmT(r.L[this.sel].d)}</span></h4>${F('alt', '고도 (m)', 20, 400, 5, 'm')}${F('spd', '속도 (m/s)', 3, 18, 1, 'm/s')}${F('hold', '대기 (초)', 0, 300, 5, '초')}<div style="font:600 12px monospace;color:#ffd21a">${this.llT(w.x, w.z)}</div><div class="spRow"><button id="spA">이 값을 모든 점에</button><button id="spDel">이 점 삭제</button></div>` : '<div style="opacity:.75;margin:10px 0">왼쪽 지도를 눌러 경로 점을 찍으십시오.</div>'}
+        <h4>전체 경로</h4>${list}<div style="height:8px"></div>${sum}${wn}<div class="spRow"><button class="pri" id="spOk" ${P.length ? '' : 'disabled'}>확인 — 최종 검토 ▶</button><button id="spMan">경로 없이 수동 비행</button></div>`;
+      const set = e => { const v = clamp(+e.target.value || 0, +e.target.min, +e.target.max); w[e.target.dataset.k] = v; s.querySelectorAll(`[data-k="${e.target.dataset.k}"]`).forEach(q => { if (q !== e.target) q.value = v; }); this.pDraw(); };
+      s.querySelectorAll('.spF input').forEach(e => { e.oninput = e.type === 'range' ? set : null; e.onchange = x => { set(x); this.pSide(); }; });
+      s.querySelectorAll('[data-r]').forEach(e => e.onclick = () => { this.alRef = e.dataset.r; this.pSide(); this.pDraw(); }); s.querySelectorAll('tr[data-i]').forEach(e => e.onclick = () => { this.sel = +e.dataset.i; this.pSide(); this.pDraw(); });
+      const re = f => () => { f(); this.sel = Math.min(this.sel, this.plan.length - 1); this.pSide(); this.pDraw(); };
+      B('spU', re(() => P.pop())); B('spC', re(() => { this.plan = []; })); B('spDel', re(() => P.splice(this.sel, 1))); B('spA', re(() => P.forEach(q => Object.assign(q, { alt: w.alt, spd: w.spd, hold: w.hold }))));
+      B('spL', re(() => { const q = store.get('sarPlan', null); this.plan = q.p.slice(0, this.WMAX).map(e => ({ ...e })); this.alRef = q.r; this.sel = 0; }));
+      B('spEx', re(() => { this.plan = [[-300, -900, 90, 15, 0], [-500, -1700, 80, 14, 0], [-420, -2300, 70, 12, 10], [-900, -3000, 80, 14, 5], [-150, -3800, 80, 14, 10], [610, -3100, 70, 12, 10], [1000, -2300, 80, 14, 5], [500, -1500, 80, 14, 0]].map(([x, z, alt, spd, hold]) => ({ x, z, alt, spd, hold })); this.sel = 0; }));
+      B('spOk', () => { this.pStep = 'rev'; this.pSide(); }); this.pTip('지도 누르기 = 점 추가 · 점 누르기 = 선택 · 점 끌기 = 이동 · 빈 곳 끌기 / 휠 = 지도 이동·확대');
+    } else {
+      s.innerHTML = `<h3>③ 최종 검토</h3>${sum}<div style="margin-top:8px">경로 ${this.kmT(r.out)} + 귀환 ${this.kmT(r.rd)} · 가장 먼 지점 ${this.kmT(r.far)} · 고도 기준 <b>${this.alRef === 'agl' ? '지면 위' : '이륙장'}</b></div>${wn || '<div style="color:#35e07a;margin:8px 0">✓ 고도 · 거리 · 배터리 이상 없음</div>'}<h4>전체 경로</h4>${list}<div class="spRow"><button id="spE">◀ 수정</button><button class="pri" id="spS">📡 기체로 전송</button></div>`;
+      B('spE', () => { this.pStep = 'route'; this.pSide(); }); B('spS', () => this.send()); s.querySelectorAll('tr[data-i]').forEach(e => e.onclick = () => { this.sel = +e.dataset.i; this.pDraw(); }); this.pTip('이상이 없으면 [기체로 전송]을 누르십시오');
+    }
+    B('spMan', () => { this.planClose(); this.msg('수동 비행 — [시동] 후 스로틀을 올려 이륙 · 지도는 [M]', 3500); }); B('spBk', () => { this.cleanup(); goSetup(); });
+  },
+  esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); },
+  pDraw() {
+    const c = $('spMap'); if (!this.pv) this.pFit(); const W = c.clientWidth, H = c.clientHeight, q = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(W * q) || c.height !== Math.round(H * q)) { c.width = Math.round(W * q); c.height = Math.round(H * q); }
+    const x = c.getContext('2d'), M = this.MAP, s = this.pv.s; x.setTransform(q, 0, 0, q, 0, 0); x.fillStyle = '#26301f'; x.fillRect(0, 0, W, H); const [a, b] = this.pm2c(M.x0, M.z0); x.drawImage(this.pbg, a, b, (M.x1 - M.x0) * s, (M.z1 - M.z0) * s);
+    x.strokeStyle = 'rgba(255,255,255,.2)'; x.fillStyle = 'rgba(255,255,255,.75)'; x.font = '600 11px sans-serif'; x.lineWidth = 1; for (let k = -2000; k <= 2000; k += 1000) { const [p] = this.pm2c(k, 0); x.beginPath(); x.moveTo(p, 0); x.lineTo(p, H); x.stroke(); } for (let k = -5000; k <= 0; k += 1000) { const [, p] = this.pm2c(0, k); x.beginPath(); x.moveTo(0, p); x.lineTo(W, p); x.stroke(); x.fillText(-k / 1000 + 'km', 5, p - 4); }
+    const tx = (t, X, Y, col = '#fff') => { x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText(t, X, Y); x.fillStyle = col; x.fillText(t, X, Y); }, P = this.plan, [hx, hy] = this.pm2c(...this.HOME); x.textAlign = 'center'; x.textBaseline = 'middle';
+    if (P.length) { const r = this.calc(), pts = [[hx, hy], ...P.map(w => this.pm2c(w.x, w.z))];
+      for (let i = 1; i < pts.length; i++) { x.strokeStyle = r.L[i - 1].mn < 15 ? '#ff5a50' : '#50c8ff'; x.lineWidth = 3; x.beginPath(); x.moveTo(...pts[i - 1]); x.lineTo(...pts[i]); x.stroke(); } x.setLineDash([7, 6]); x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 2; x.beginPath(); x.moveTo(...pts[pts.length - 1]); x.lineTo(hx, hy); x.stroke(); x.setLineDash([]);
+      x.font = '700 12px sans-serif'; for (let i = 1; i < pts.length; i++) if (Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) > 46) tx(this.kmT(r.L[i - 1].d), (pts[i][0] + pts[i - 1][0]) / 2, (pts[i][1] + pts[i - 1][1]) / 2);
+      P.forEach((w, i) => { const [X, Y] = pts[i + 1], sl = i === this.sel; x.fillStyle = this.pMode === 'view' && i < this.mi ? '#7c8790' : sl ? '#ff8a1f' : '#1f8fd0'; x.beginPath(); x.arc(X, Y, sl ? 14 : 12, 0, 7); x.fill(); x.lineWidth = 2; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = '#fff'; x.font = '800 12px sans-serif'; x.fillText(i + 1, X, Y + .5); if (w.hold) { x.font = '700 11px sans-serif'; tx('⏱' + w.hold + '초', X, Y + 23, '#ffd21a'); } }); this.pProf(r); } else this.pProf(null);
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(hx, hy, 11, 0, 7); x.fill(); x.fillStyle = '#111'; x.font = '900 13px sans-serif'; x.fillText('H', hx, hy + .5);
+    x.font = '700 12px sans-serif'; for (const m of this.marks) { const [X, Y] = this.pm2c(m.x, m.z); x.fillStyle = this.OT[m.k][2]; x.beginPath(); x.arc(X, Y, 6, 0, 7); x.fill(); x.strokeStyle = '#000'; x.lineWidth = 1.5; x.stroke(); tx(`${m.n} ${this.OT[m.k][0]}`, X, Y - 14); }
+    if (this.pMode === 'view') { const [X, Y] = this.pm2c(this.pos.x + this.err.x, this.pos.z + this.err.z); x.save(); x.translate(X, Y); x.rotate(-this.yaw); x.fillStyle = '#ff3b30'; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, -13); x.lineTo(9, 9); x.lineTo(-9, 9); x.closePath(); x.fill(); x.stroke(); x.restore(); }
+    x.textAlign = 'start'; x.textBaseline = 'alphabetic';
+  },
+  pProf(r) {   // 고도 단면: 지형과 비행 높이
+    const c = $('spProf'), W = c.clientWidth, H = c.clientHeight, q = Math.min(2, devicePixelRatio || 1); c.width = W * q; c.height = H * q; const x = c.getContext('2d'); x.scale(q, q); x.font = '600 12px "Noto Sans KR",sans-serif'; x.fillStyle = '#9fb0bd'; x.fillText('고도 단면 (갈색 = 지형 · 하늘색 = 비행 높이)', 10, 16); if (!r?.prof.length) return;
+    const top = Math.max(100, ...r.prof.map(p => p[2])) * 1.1, X = d => 10 + d / Math.max(1, r.out) * (W - 20), Y = h => H - 8 - h / top * (H - 34); x.fillStyle = '#7a6548'; x.beginPath(); x.moveTo(10, H); r.prof.forEach(p => x.lineTo(X(p[0]), Y(p[1]))); x.lineTo(W - 10, H); x.fill(); x.strokeStyle = '#50c8ff'; x.lineWidth = 2; x.beginPath(); r.prof.forEach((p, i) => i ? x.lineTo(X(p[0]), Y(p[2])) : x.moveTo(X(p[0]), Y(p[2]))); x.stroke();
+    r.prof.forEach(p => { if (p[3] >= 0) { x.fillStyle = p[3] === this.sel ? '#ff8a1f' : '#fff'; x.beginPath(); x.arc(X(p[0]), Y(p[2]), 4, 0, 7); x.fill(); x.fillText(p[3] + 1, X(p[0]) - 4, Y(p[2]) - 7); } });
+  },
+  // ---------- 전송 · 시동 · 임무 ----------
+  send() { if (!this.plan.length) return; store.set('sarPlan', { p: this.plan, r: this.alRef }); this.planClose(); this.tx = 4.2; this._txB = 0; this.msg('📡 임무 전송 중…', 4000); },
+  recArm() { if (this.done || this.crashed) return; if (this.tx > 0) { this.msg('수신이 끝난 뒤 시동을 거십시오', 1500); return; } if (!this.landed) { this.msg('공중에서는 시동을 끌 수 없습니다', 1500); return; } this.armed = !this.armed; this.armT = 0; this.auto = null; if (this.armed) { if (this.t0 < 0) this.t0 = G.t; this.bp(900); this.bp(1200, .15); this.msg(this.sent ? '시동 ON — <b>[임무비행 실시]</b>를 누르십시오' : '시동 ON — 스로틀을 올려 이륙', 3000); } else { this.bp(500); this.msg('시동 OFF', 1500); } },
+  msnGo() {
+    if (this.done || this.crashed) return; if (this.jam) { this.msg('<span class="bad">GPS 교란 중 — 자동 임무비행을 할 수 없습니다</span>', 2000); return; }
+    if (!this.landed && this.sent && !this.msnDone) { if (this.auto?.k !== 'msn') this.msnRes(); return; }
+    if (!this.sent) { this.msg('먼저 지도에서 경로를 설정하고 기체로 전송하십시오 ([M])', 2500); return; } if (!this.armed) { this.msg('먼저 <b>[시동]</b>을 거십시오', 2000); return; }
+    this.fm = 'gps'; this.mi = 0; this.msnDone = false; this.landed = false; this.auto = { k: 'msn', st: 'up' }; this.setCtl('cam', true); this.tilt = -30; this.bp(880); this.bp(1320, .1); this.msg('임무비행 시작 — 자동 이륙 · 스틱은 <b>카메라</b>를 움직입니다', 3500); if (cfg.sarJam === 'on') this.jamAt = G.t + this.rnd(70, 160);
+  },
+  msnPause() { if (this.auto?.k === 'msn') { this.held = this.auto; this.auto = null; this.msg('임무 일시정지 — 제자리 비행 · [P] 재개', 2500); } else this.msnRes(); },
+  msnRes() { if (this.landed || this.done || !this.sent || this.jam) return; if (this.msnDone) { this.rth(); return; } this.fm = 'gps'; this.auto = { k: 'msn', st: 'go' }; this.held = null; this.setCtl('cam', true); this.msg(`임무 재개 — ${this.mi + 1}번 점으로`, 2000); this.bp(880); },
+  setFm() { if (this.jam) { this.msg('<span class="bad">GPS 수신 불가 — 자세모드로만 비행할 수 있습니다</span>', 2000); return; } this.fm = this.fm === 'gps' ? 'atti' : 'gps'; if (this.fm === 'atti' && this.auto && !['alt', 'land'].includes(this.auto.k)) { this.auto = null; this.setCtl('fly', true); } this.bp(700); this.msg(this.fm === 'atti' ? '<b>자세모드</b> — 바람에 밀립니다 · 카메라로 주변을 보며 조종' : '<b>GPS 모드</b> — 위치 유지', 2500); },
+  jamSet(on) {
+    if (on === !!this.jam) return; if (!on) { this.jam = 0; this.err = { x: 0, z: 0 }; this.fm = 'gps'; this.bp(880); this.bp(1320, .12); this.msg('<span class="ok">GPS 복구</span> — 위치 유지' + (this.sent && !this.msnDone && !this.landed ? ' · <b>[P] 임무 재개</b>' : ''), 4000); return; }
+    this.jam = this.rnd(45, 75); this.jamAt = null; this.fm = 'atti'; this.lock = null; if (this.auto && !['alt', 'land'].includes(this.auto.k)) this.auto = null; this.ctl = 'fly'; for (const t of [0, .2, .4]) this.bp(990, t, .1); this.msg('<span class="bad">⚠ GPS 교란 — 자세모드 전환!</span> 자동비행 정지 · 카메라로 산과 길을 보며 직접 조종', 5000);
+  },
+  msnStep(a, ah) {   // 자동 임무: [목표 x, z, 높이, 속도] 를 돌려줌
+    const P = this.plan, w = P[this.mi]; if (!w) { this.msnDone = true; this.auto = { k: 'rth' }; this.msg('경로 완료 — 자동 귀환', 3000); this.bp(1320); return null; }
+    const pr = P[this.mi - 1] || { x: this.HOME[0], z: this.HOME[1] };
+    if (a.st === 'up') { const y = Math.max(this.tgtY(0, 0, this.h(this.pos.x, this.pos.z)), ah + 15); if (this.pos.y > y - 1.5) { a.st = 'go'; this.msg('1번 점으로 이동', 1800); } return { x: null, y }; }
+    const L = Math.hypot(w.x - pr.x, w.z - pr.z) || 1, d = Math.hypot(w.x - this.pos.x, w.z - this.pos.z), y = Math.max(this.tgtY(this.mi, clamp(1 - d / L, 0, 1), this.alRef === 'agl' ? ah : 0), ah + 15);
+    if (a.st === 'hold') { if (G.t > a.until) { a.st = 'go'; this.mi++; if (P[this.mi]) this.msg(`${this.mi + 1}번 점으로 이동`, 1500); } return { x: d > 1 ? w.x : null, z: w.z, y, v: 2 }; }
+    if (d < (w.hold ? 3 : Math.max(6, w.spd * .9))) { this.bp(1100, 0, .06); if (w.hold) { a.st = 'hold'; a.until = G.t + w.hold; this.msg(`${this.mi + 1}번 점 도착 — ${w.hold}초 대기`, 2000); } else { this.mi++; this.msg(P[this.mi] ? `${this.mi}번 통과 → ${this.mi + 1}번` : `${this.mi}번 통과`, 1500); } }
+    return { x: w.x, z: w.z, y, v: w.hold ? Math.min(w.spd, Math.max(1, d * .6)) : w.spd };
+  },
+  recTick(dt) {
+    if (this.tx > 0) { this.tx -= dt; const n = Math.floor(this.tx * 4); if (n !== this._txB) { this._txB = n; if (n & 1) this.bp(this.tx > 1.6 ? 1500 : 2000, 0, .03); } if (this.tx <= 1.6 && !this.sent) { this.sent = true; this.msg('<span class="ok">✓ 기체 수신 완료</span> — 표시등 점멸', 2000); } if (this.tx <= 0) this.msg(`임무 ${this.plan.length}개 점 저장됨 — <b>[시동]</b> 후 <b>[임무비행 실시]</b>`, 6000); }
+    if (this.jamAt && G.t > this.jamAt && !this.landed && this.auto?.k === 'msn') this.jamSet(true);
+    if (this.jam) { this.jam -= dt; this.err.x += Math.sin(G.t * .13) * .8 * dt; this.err.z += Math.cos(G.t * .09) * .8 * dt; if (this.jam <= 0) this.jamSet(false); }
+    if (this.lock && !this.landed) { const d = new V3(this.lock.x - this.pos.x, this.lock.y - this.pos.y, this.lock.z - this.pos.z); this.tilt = clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)) * 180 / Math.PI, -90, 20); this.pan = wrapPi(Math.atan2(-d.x, -d.z) - this.yaw) * 180 / Math.PI; }
+    if (this.msnDone && this.homeLanded && !this.armed && !this.done) { this._endT += dt; if (this._endT > 2) this.result(); }
+  },
+  // ---------- 표적 기록 ----------
+  ground(sx, sy) {
+    const d = new V3(sx / innerWidth * 2 - 1, 1 - sy / innerHeight * 2, .5).unproject(camera).sub(camera.position).normalize(), o = camera.position; let t = 0;
+    for (let k = 0; k < 900 && t < 6500; k++) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t, g = y - this.h(x, z); if (g < 0) { let a = Math.max(0, t - this._gs), b = t; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (o.y + d.y * m < this.h(o.x + d.x * m, o.z + d.z * m)) b = m; else a = m; } return { x: o.x + d.x * b, y: o.y + d.y * b, z: o.z + d.z * b, d: b }; } this._gs = Math.max(1.5, Math.min(g * .7, 40)); t += this._gs; }
+    return null;
+  },
+  recPick(sx, sy) {
+    if (this.done || this._mkP) return; if (this.cam !== 'gimbal') { this.msg('카메라 화면([K])에서 기록하십시오', 1500); return; } if (this.landed) { this.msg('이륙한 뒤 기록할 수 있습니다', 1500); return; }
+    camera.updateMatrixWorld(); let best = null; for (const t of this.targets) { const p = new V3(t.x, t.y, t.z).project(camera); if (p.z > 1) continue; const dd = Math.hypot((p.x + 1) / 2 * innerWidth - sx, (1 - p.y) / 2 * innerHeight - sy), sz = this.pxSize(t); if (dd < Math.max(14, sz * .6) && (!best || dd < best.dd) && !this.blocked(t)) best = { t, dd }; }
+    const g = best ? { x: best.t.x, z: best.t.z } : this.ground(sx, sy); if (!g) { this.msg('지면을 누르십시오 (하늘은 기록할 수 없습니다)', 1800); return; }
+    const x = g.x + this.err.x, z = g.z + this.err.z; if (this.marks.some(m => Math.hypot(m.tx - g.x, m.tz - g.z) < (best?.t.r || 8) * .8)) { this.msg('이미 기록한 위치입니다', 1500); return; }
+    let img = ''; try { const w = 320, h = 180, k = document.createElement('canvas'), R = renderer.domElement, q = R.width / innerWidth, cw = clamp(best ? this.pxSize(best.t) * 2.2 : 0, innerHeight * .28, innerHeight * .8), ch = cw * 9 / 16; k.width = w; k.height = h; renderer.render(scene, camera); k.getContext('2d').drawImage(R, clamp(sx - cw / 2, 0, innerWidth - cw) * q, clamp(sy - ch / 2, 0, innerHeight - ch) * q, cw * q, ch * q, 0, 0, w, h); img = k.toDataURL('image/jpeg', .75); } catch (e) {}
+    this._mkP = { x, z, tx: g.x, tz: g.z, obj: best?.t || null, img, k: null }; this.mark(sx, sy, true); this.bp(900, 0, .05); this.stickHold = true;
+    const [la, lo] = this.ll(x, z), D = Math.hypot(x, z), e = $('sarMk'); e.innerHTML = `${img ? `<img src="${img}" alt="촬영 화면">` : ''}<b>무엇이 보입니까?</b><div class="g">${Object.entries(this.OT).map(([k, v]) => `<button data-k="${k}">${v[1]} ${v[0]}</button>`).join('')}</div><input id="mkMemo" maxlength="40" placeholder="메모 (예: 트럭 2대, 북쪽 방향)"><div class="c" style="margin-top:9px">위도 ${la.toFixed(6)}° (${this.dms(la)} N)<br>경도 ${lo.toFixed(6)}° (${this.dms(lo)} E)<br>${this.gridName(x, z)} · 이륙장에서 ${this.kmT(D)}${this.jam ? '<br><span style="color:#ff6a60">GPS 교란 중 — 추정 좌표</span>' : ''}</div><button class="pri" id="mkOk" disabled>확인</button> <button id="mkNo">취소</button>`;
+    e.classList.remove('hidden'); e.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { this._mkP.k = b.dataset.k; e.querySelectorAll('[data-k]').forEach(q => q.classList.toggle('on', q === b)); $('mkOk').disabled = false; }); $('mkOk').onclick = () => this.mkOk(); $('mkNo').onclick = () => this.mkClose();
+  },
+  mkClose() { this._mkP = null; $('sarMk').classList.add('hidden'); document.activeElement?.blur?.(); },
+  mkOk() {
+    const p = this._mkP; if (!p?.k) return; const o = p.obj || this.targets.filter(t => !this.marks.some(m => m.obj === t) && Math.hypot(t.x - p.tx, t.z - p.tz) < t.r).sort((a, b) => Math.hypot(a.x - p.tx, a.z - p.tz) - Math.hypot(b.x - p.tx, b.z - p.tz))[0] || null;
+    const m = { ...p, obj: o, n: this.marks.length + 1, memo: $('mkMemo').value.trim(), ll: this.llT(p.x, p.z), t: this.t, est: !!this.jam }; this.marks.push(m); const d = m.el = document.createElement('div'); d.className = 'sarTag'; d.style.borderColor = this.OT[m.k][2]; d.textContent = `${m.n} ${this.OT[m.k][0]}`; $('sarMks').appendChild(d);
+    this.mkClose(); this.bp(880); this.bp(1320, .08); this.msg(`<span class="ok">✓ ${m.n}번 ${this.OT[m.k][0]} 기록</span> · ${m.ll}`, 3500); this.drawMap();
+  },
+  lockTo() { if (this.lock) { this.lock = null; this.msg('지점 고정 해제', 1200); return; } if (this.landed) return; const g = this.ground(innerWidth / 2, innerHeight / 2); if (!g) { this.msg('화면 가운데에 지면이 오게 하십시오', 1500); return; } this.lock = g; this.msg('📍 지점 고정 — 기체가 움직여도 카메라가 이곳을 계속 봅니다', 2500); },
+  camDrag(dx, dy) { if (this.cam !== 'gimbal' || this._mkP) return; const k = camera.fov / innerHeight; this.tilt = clamp(this.tilt + dy * k, -90, 20); this.pan = wrapPi(rad(this.pan + dx * k)) * 180 / Math.PI; if (this.lock) this.reLock(); },
+  reLock() { this.camUpdate(); camera.updateMatrixWorld(); this.lock = this.ground(innerWidth / 2, innerHeight / 2); },
+  recHud() {
+    const v = new V3(), P = this.plan, a = this.auto; for (const m of this.marks) { v.set(m.tx, this.h(m.tx, m.tz) + (m.obj ? Math.max(3, m.obj.size * .5) : 2), m.tz).project(camera); const s = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 && this.cam === 'gimbal'; m.el.style.display = s ? '' : 'none'; if (s) { m.el.style.left = (v.x + 1) / 2 * innerWidth + 'px'; m.el.style.top = (1 - v.y) / 2 * innerHeight + 'px'; } }
+    const st = a?.k === 'msn' ? (a.st === 'up' ? '임무비행 · 자동 이륙' : a.st === 'hold' ? `임무비행 · ${this.mi + 1}번 대기 ${Math.max(0, a.until - G.t).toFixed(0)}초` : `임무비행 · ${this.mi + 1}/${P.length}번으로`) : a ? { alt: '자동 이륙', rth: '자동 귀환', land: '착륙 중' }[a.k] : this.tx > 0 ? '임무 수신 중' : !this.armed ? (this.sent ? '임무 저장됨 · 시동 OFF' : '시동 OFF') : this.landed ? '시동 ON' : this.fm === 'atti' ? '수동 (자세모드)' : '수동 (위치 유지)';
+    $('sarTL').innerHTML = `🛰 정찰 임무비행 · ${this.lv.n}<br>${st}<br>기록한 표적 <b class="ok">${this.marks.length}</b>개<br><span class="${this.jam ? 'bad' : this.fm === 'atti' ? 'warn' : 'ok'}">${this.jam ? 'GPS 교란' : this.fm === 'atti' ? '자세모드' : 'GPS 모드'}</span><br><span style="font-size:12.5px">${this.jam ? '추정 ' : ''}${this.llT(this.pos.x + this.err.x, this.pos.z + this.err.z)}</span>`;
+    const w = P[this.mi]; $('recNote').innerHTML = a?.k === 'msn' && w ? `${this.mi + 1}번까지 ${this.kmT(Math.hypot(w.x - this.pos.x, w.z - this.pos.z))} · 고도 ${w.alt}m · ${w.spd}m/s` : this.sent ? `경로 ${P.length}개 점 · 지도를 누르면 크게` : '지도를 누르면 경로 설정';
+    const J = $('recJam'); J.classList.toggle('show', !!this.jam); if (this.jam) J.textContent = `⚠ GPS 교란 — 자세모드 · 카메라로 보며 조종`;
+    $('rbArm').textContent = this.armed ? '시동 끄기' : '시동'; $('rbArm').disabled = !this.landed; $('rbGo').style.display = this.landed ? '' : 'none'; $('rbGo').disabled = !this.sent || !this.armed; $('rbPause').style.display = this.landed || !this.sent || this.msnDone ? 'none' : ''; $('rbPause').textContent = a?.k === 'msn' ? '일시정지 (P)' : '임무 재개 (P)'; $('rbPause').disabled = !!this.jam; $('rbLock').classList.toggle('pri', !!this.lock); $('rbLock').textContent = this.lock ? '고정 해제 (Y)' : '지점 고정 (Y)'; $('rbMode').textContent = this.fm === 'gps' ? 'GPS 모드 (G)' : '자세모드 (G)';
+    if (!$('sarPlan').classList.contains('hidden') && this.pMode === 'view' && G.t - (this._pvT || 0) > .2) { this._pvT = G.t; this.pDraw(); }
+  },
+  recMap(x) {   // 왼쪽 아래 작은 지도 위 경로 · 표적
+    const P = this.plan || []; if (P.length) { x.strokeStyle = '#50c8ff'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(...this.m2c(...this.HOME)); P.forEach(w => x.lineTo(...this.m2c(w.x, w.z))); x.stroke(); P.forEach((w, i) => { const [a, b] = this.m2c(w.x, w.z); x.fillStyle = i < this.mi ? '#7c8790' : i === this.mi ? '#ff8a1f' : '#1f8fd0'; x.beginPath(); x.arc(a, b, 6, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '800 8px sans-serif'; x.textAlign = 'center'; x.fillText(i + 1, a, b + 3); x.textAlign = 'start'; }); }
+    for (const m of this.marks || []) { const [a, b] = this.m2c(m.x, m.z); x.fillStyle = this.OT[m.k][2]; x.strokeStyle = '#000'; x.lineWidth = 1; x.beginPath(); x.rect(a - 4, b - 4, 8, 8); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.font = '700 9px sans-serif'; x.fillText(m.n + this.OT[m.k][0], a + 6, b + 3); }
+  },
+  recKey(c) { const f = { KeyM: () => this.planOpen(), KeyN: () => this.msnGo(), KeyP: () => this.msnPause(), KeyY: () => this.lockTo(), KeyG: () => this.setFm(), KeyJ: () => { if (!this.landed) this.jamSet(!this.jam); }, KeyR: () => {}, KeyB: () => {}, KeyT: () => { if (this.landed) this.takeoff(); } }[c]; if (f) f(); return !!f; },
+  recResult(why) {
+    this.mkClose(); this.planClose(); const T = this.targets.filter(t => !t.opt), used = new Set(); let ok = 0, half = 0, bad = 0;
+    const jd = this.marks.map(m => { if (!m.obj || used.has(m.obj)) { if (m.k !== 'etc') bad++; return m.k === 'etc' ? '참고' : '<span style="color:#ff5a50">대상 없음</span>'; } used.add(m.obj); const r = m.obj.kind === m.k; if (!m.obj.opt) r ? ok++ : half++; return r ? '<span style="color:#35e07a">✓ 정확</span>' : `<span style="color:#ffb020">종류 다름 (${this.OT[m.obj.kind][0]})</span>`; });
+    const home = this.homeLanded && !this.crashed, score = Math.max(0, Math.round((ok + half * .5) / T.length * 70 + (this.msnDone ? 15 : 0) + (home ? 15 : 0) - bad * 3)), miss = T.filter(t => !used.has(t)), key = `sarBest_recon_${this.lvKey}`, best = store.get(key, null); if (!best || score > best.s) store.set(key, { s: score, name: cfg.name || '', date: new Date().toISOString().slice(0, 10) });
+    $('sarRes').innerHTML = `<h2>${why ? '💥 ' + why : '정찰 결과 보고'}</h2><div style="opacity:.8">${this.lv.n} · ${this.esc(cfg.name || '')} · 비행 ${fmtT(this.t)}</div><div class="big">${score}<small style="font-size:18px;color:#fff"> 점</small></div><div>대상 <b>${T.length}</b>개 중 정확 <b>${ok}</b> · 종류 다름 ${half} · 대상 없음 ${bad} · 경로 ${this.msnDone ? '완주 ✓' : '미완주'} · 이륙장 착륙 ${home ? '✓' : '✗'}${best ? ` · 최고 ${Math.max(best.s, score)}점` : ''}</div>
+      ${this.marks.length ? `<table><tr style="opacity:.7"><td>촬영</td><td>표적</td><td>위도 · 경도</td><td>거리</td><td>시각</td><td>판정</td></tr>${this.marks.map((m, i) => `<tr><td>${m.img ? `<img src="${m.img}" alt="">` : ''}</td><td><b>${m.n}. ${this.OT[m.k][0]}</b>${m.memo ? '<br>' + this.esc(m.memo) : ''}</td><td style="font:600 12px monospace">${m.ll.replace(', ', '<br>')}${m.est ? '<br>(추정)' : ''}</td><td>${this.kmT(Math.hypot(m.x, m.z))}</td><td>${fmtT(m.t)}</td><td>${jd[i]}</td></tr>`).join('')}</table>` : '<p>기록한 표적이 없습니다.</p>'}
+      ${miss.length ? `<div style="font-size:13px;margin:8px 0">못 찾은 대상: ${miss.map(t => `${this.OT[t.kind][0]}(${this.gridName(t.x, t.z)})`).join(', ')}</div>` : ''}<div style="font-size:12.5px;opacity:.7;margin-bottom:10px">점수 = 표적 70(종류가 다르면 절반) + 경로 완주 15 + 이륙장 착륙 15 − 대상 없는 기록 1건당 3 · 좌표는 훈련용 가상 좌표입니다</div><button class="pri" id="sarAgain">다시 (새 배치)</button><button id="sarBack">설정 화면으로</button>`;
+    $('sarRes').classList.remove('hidden'); $('sarAgain').onclick = () => { this.build(); this.reset(); }; $('sarBack').onclick = () => { this.cleanup(); goSetup(); };
+  },
+});
+{ let p0 = 0; const E = renderer.domElement, ds = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);   // 손가락 두 개로 확대
+  E.addEventListener('touchstart', e => { if (G.phase === 'sar' && e.touches.length === 2) p0 = ds(e); }, { passive: true }); E.addEventListener('touchmove', e => { if (G.phase === 'sar' && e.touches.length === 2 && p0) { const d = ds(e); SAR.zoom = clamp(SAR.zoom * d / p0, 1, SAR.ZMAX); p0 = d; if (drag) drag.moved = 99; } }, { passive: true }); }
 
 /* 코스 간격: 5인치 속도에 맞춰 통과 지점 사이를 넓힘 (건물 내부수색은 그대로) */
 for (const [k, c] of Object.entries(FPV.COURSES)) { const q = c.k = k === 'm_house' ? 1 : k.startsWith('m_') ? 1.4 : 1.6; c.start = c.start.map((v, i) => i < 2 ? v * q : v); c.path = c.path.map(p => [p[0] * q, p[1] * q, ...p.slice(2)]); }
