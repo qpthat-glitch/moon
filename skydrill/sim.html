@@ -467,7 +467,7 @@ body:has(#flowBox:not(.hidden)) #prompt{left:240px;right:440px;max-width:none}
       <div id="sarOpts" class="row2 hidden" style="margin-bottom:10px">
         <div><label class="f">임무</label><div class="seg" id="segSarMis"><button data-v="recon">🛰 정찰 임무비행 (자동 경로 + 표적 기록)</button><button data-v="far">산 너머 번호판 1~5 (원거리 5km)</button><button data-v="person">실종자 수색 (근거리)</button><button data-v="board">번호판 찾기 (근거리)</button></div></div>
         <div><label class="f">난이도</label><div class="seg" id="segSarLv"><button data-v="beg">초급</button><button data-v="mid">중급</button><button data-v="adv">고급</button></div></div>
-        <div style="grid-column:1/-1;font-size:13px;opacity:.75;margin-top:-2px"><b>정찰 임무비행</b>: 점검 → 지도에 경로 점(최대 30개)을 찍고 점마다 고도·속도·대기 시간 설정 → 기체로 전송 → 시동 → 자동 이륙·비행·귀환·착륙. 비행하는 동안 카메라로 건물·차량 등을 찾아 화면을 눌러 기록(위도/경도)<br>원거리: 약 1km 앞 큰 산 너머 숲(최대 5km)에 흰 종이 번호판 1~5 — 초급 큰 종이·개활지 25분 / 중급 절반은 나무 밑 20분 / 고급 대부분 나무 밑·작은 종이·흰 바위 16분<br>근거리: 초급 4개·개활지 12분 / 중급 6개·숲 가장자리 10분 / 고급 8개·나무 밑·수풀색 옷 8분</div>
+        <div style="grid-column:1/-1;font-size:13px;opacity:.75;margin-top:-2px"><b>정찰 임무비행</b>: 점검 → 지도에 경로 점(최대 30개)을 찍고 점마다 고도·속도·대기 시간 설정 → 기체로 전송 → 시동 → 자동 이륙·비행·귀환·착륙. 비행하는 동안 카메라로 건물·차량 등을 찾아 화면을 눌러 기록(위도/경도). <b>위장한 군인·차량·전차·텐트</b>는 주간 카메라로 잘 안 보이므로 <b>적외선 카메라(I)</b>로 찾기 — 백상 · 흑상 · 컬러(O)<br>원거리: 약 1km 앞 큰 산 너머 숲(최대 5km)에 흰 종이 번호판 1~5 — 초급 큰 종이·개활지 25분 / 중급 절반은 나무 밑 20분 / 고급 대부분 나무 밑·작은 종이·흰 바위 16분<br>근거리: 초급 4개·개활지 12분 / 중급 6개·숲 가장자리 10분 / 고급 8개·나무 밑·수풀색 옷 8분</div>
         <div><label class="f">GPS 교란 상황 (정찰 임무비행)</label><div class="seg" id="segSarJam"><button data-v="off">없음</button><button data-v="on">비행 중 갑자기 발생</button></div></div>
         <div><label class="f">자동 비행 고도(지면 위) <span class="num" id="v_sarAlt"></span></label><input type="range" id="in_sarAlt" min="15" max="150" step="5"></div>
         <div><label class="f">자동 비행 속도 <span class="num" id="v_sarSpd"></span></label><input type="range" id="in_sarSpd" min="3" max="18" step="1"></div>
@@ -8768,7 +8768,7 @@ const SAR = {
     this.build(); this.ui(); this.recUi(); $('sarHud').classList.toggle('rec', this.rec); this.reset();
   },
   cleanup() {
-    if (!this.on) return; this.on = false;
+    if (!this.on) return; this.on = false; this.irApply(false); this.ir = false;
     if (this.grp) { scene.remove(this.grp); this.grp.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'emissiveMap', 'alphaMap']) m[k]?.dispose(); }); this.grp = null; }
     if (typeof course !== 'undefined' && course) course.visible = this._courseVis ?? true;
     if (drone) drone.g.visible = true;
@@ -8779,7 +8779,7 @@ const SAR = {
   },
   rnd(a, b) { return a + Math.random() * (b - a); },
   build() {
-    if (this.grp) scene.remove(this.grp);
+    this.irApply(false); if (this.grp) scene.remove(this.grp);
     const g = this.grp = new THREE.Group(); scene.add(g); this.trees = []; this.boxes = []; this.targets = []; this.model = null;
     const M = o => new THREE.MeshStandardMaterial(o), A = this.NEAR;
     // ---- 지형 (7km × 7km, 25m 격자) ----
@@ -8803,9 +8803,9 @@ const SAR = {
     // ---- 가까운 수색 구역 ----
     const stake = M({ color: 0xff7a1a, roughness: .6, emissive: 0x401800 }), ar = this.area;
     for (const [x, z] of [[ar.x0, ar.z0], [ar.x1, ar.z0], [ar.x0, ar.z1], [ar.x1, ar.z1]]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(this.far ? 2 : .15, this.far ? 2 : .15, this.far ? 30 : 3, 8), stake); s.position.set(x, this.h(x, z) + (this.far ? 15 : 1.5), z); g.add(s); }
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(5, 380), M({ color: 0x8a7656, roughness: 1 })); road.rotation.x = -Math.PI / 2; road.rotation.z = .12; road.position.set(-20, .08, -215); road.receiveShadow = true; g.add(road);
-    const pond = new THREE.Mesh(new THREE.CircleGeometry(16, 40), M({ color: 0x2f4f63, roughness: .15, metalness: .3 })); pond.rotation.x = -Math.PI / 2; pond.scale.set(1.5, 1, 1); pond.position.set(80, .1, -300); g.add(pond); this.pond = { x: 80, z: -300, rx: 24, rz: 16 };
-    const wall = M({ color: 0xb9b2a3, roughness: .85 }), roofM = M({ color: 0x6b3a2a, roughness: .7 });
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(5, 380), M({ color: 0x8a7656, roughness: 1 })); road.rotation.x = -Math.PI / 2; road.rotation.z = .12; road.position.set(-20, .08, -215); road.receiveShadow = true; road.userData.heat = [.36]; g.add(road);
+    const pond = new THREE.Mesh(new THREE.CircleGeometry(16, 40), M({ color: 0x2f4f63, roughness: .15, metalness: .3 })); pond.rotation.x = -Math.PI / 2; pond.scale.set(1.5, 1, 1); pond.position.set(80, .1, -300); pond.userData.heat = [.1]; g.add(pond); this.pond = { x: 80, z: -300, rx: 24, rz: 16 };
+    const wall = M({ color: 0xb9b2a3, roughness: .85 }), roofM = M({ color: 0x6b3a2a, roughness: .7 }); wall.userData.heat = [.4]; roofM.userData.heat = [.46];
     const hut = (x, z, w, d) => { const y0 = this.h(x, z); const b = new THREE.Mesh(new THREE.BoxGeometry(w, 3.2, d), wall); b.position.set(x, y0 + 1.6, z); b.castShadow = b.receiveShadow = true; g.add(b);
       const r = new THREE.Mesh(new THREE.BoxGeometry(w + .6, .4, d + .6), roofM); r.position.set(x, y0 + 3.4, z); r.castShadow = true; g.add(r); this.boxes.push({ x, z, hx: w / 2 + .3, hz: d / 2 + .3, h: y0 + 3.6 }); };
     for (const [x, z, w, d] of [[-60, -140, 10, 7], [-48, -150, 6, 5], [100, -170, 12, 8], [-110, -310, 8, 6], [30, -230, 7, 5], [-420, -2300, 9, 6], [610, -3100, 8, 6], [-150, -3900, 10, 7], [900, -1900, 7, 5]]) hut(x, z, w, d);
@@ -8888,7 +8888,7 @@ const SAR = {
     if (pose === 0) { p.rotation.x = -Math.PI / 2; p.position.y = .14; }
     else if (pose === 1) { p.rotation.x = -.35; p.position.y = -.25; p.scale.y = .85; }
     else { p.children[4].rotation.z = 2.6; p.children[4].position.set(-.3, 1.5, 0); }
-    g.add(p); return { g, y: pose === 0 ? .2 : pose === 1 ? .6 : .9, size: 1.7 };
+    g.userData.heat = [.9]; g.add(p); return { g, y: pose === 0 ? .2 : pose === 1 ? .6 : .9, size: 1.7 };
   },
   makeBoard(fixed, sc) {   // 흰 종이에 큰 번호(말뚝에 비스듬히 세움)
     const g = new THREE.Group(), num = fixed || String(10 + ((Math.random() * 89) | 0));
@@ -9033,7 +9033,7 @@ const SAR = {
     if (this.path.length === 0 || this.pos.distanceTo(this.path[this.path.length - 1]) > (this.far ? 20 : 3)) { this.path.push(this.pos.clone()); if (this.path.length > 4000) this.path.shift(); }
     this.covTick(dt);
     if (performance.now() > this.msgT) $('sarMsg').classList.remove('show');
-    this.place(dt); this.camUpdate(); this.hud(); this.sound(this.armed && !this.landed ? 1 : this.armed ? .4 : 0);
+    this.place(dt); this.irTick(); this.camUpdate(); this.hud(); this.sound(this.armed && !this.landed ? 1 : this.armed ? .4 : 0);
     if (this._mapT === undefined || G.t - this._mapT > .25) { this._mapT = G.t; this.drawMap(); }
   },
   hit(why) {
@@ -9057,7 +9057,7 @@ const SAR = {
     c.updateProjectionMatrix();
   },
   key(code) {
-    if (this.ask || (this.rec && this.recKey(code))) return;
+    if (this.ask) return; if (code === 'KeyI') { this.irSet(); return; } if (code === 'KeyO') { this.irNext(); return; } if (this.rec && this.recKey(code)) return;
     if (code === 'KeyT') this.takeoff();
     else if (code === 'KeyL') this.land();
     else if (code === 'KeyH') this.rth();
@@ -9207,7 +9207,7 @@ const SAR = {
 #sarHud .gb b{position:absolute;right:14px;font:600 10px monospace;white-space:nowrap}
 #sarHud .pb{position:absolute;left:50%;top:86px;transform:translateX(-50%);width:220px;height:8px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.4);border-radius:4px}
 #sarHud .pb i{position:absolute;top:-4px;width:4px;height:14px;margin-left:-2px;background:#ffd21a;border-radius:2px}
-#sarHud .zb{position:absolute;right:40px;bottom:150px;font:800 22px monospace}
+#sarHud .zb{position:absolute;right:40px;bottom:196px;font:800 22px monospace}
 #sarPanel{position:absolute;left:12px;bottom:12px;pointer-events:auto;background:rgba(10,16,22,.72);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px;font:600 12px "Noto Sans KR",sans-serif}
 #sarMap{display:block;width:250px;height:328px;border-radius:8px;cursor:crosshair;background:#5b6b3e}
 #sarPanel .bt{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:6px}
@@ -9227,7 +9227,7 @@ const SAR = {
     document.head.appendChild(st);
     const h = document.createElement('div'); h.id = 'sarHud'; h.innerHTML = `
 <div class="tl" id="sarTL"></div><div class="tc"><span id="sarTC"></span><br><span id="sarMode">✈ 기체 조종</span></div><div class="tr" id="sarTR"></div><div class="xh"></div>
-<div class="gb"><i id="sarGb"></i><b style="top:-6px">+20°</b><b style="bottom:-6px">−90°</b></div><div class="pb"><i id="sarPb"></i></div><div class="zb" id="sarZ"></div>
+<div class="gb"><i id="sarGb"></i><b style="top:-6px">+20°</b><b style="bottom:-6px">−90°</b></div><div class="pb"><i id="sarPb"></i></div><div class="zb" id="sarZ"></div><div class="zb" id="sarIrT" style="bottom:230px;font-size:15px;color:#ffb020"></div>
 <div id="sarMsg"></div>
 <div class="help">시동·끄기 <b>CSC</b>(두 스틱 아래 가운데) · <b>C</b> 기체 조종 ↔ 카메라 조작 · 카메라 조작 중: 스로틀 = 카메라 상하 · 러더 = 좌우 · 엘리베이터 = 확대/축소 · V 정면 &nbsp;|&nbsp; <b>화면 클릭 / Enter = 식별 보고</b> · Z/X·휠 확대 · K 시점 · Esc 메뉴</div>
 <div id="sarPanel"><canvas id="sarMap" width="250" height="328"></canvas>
@@ -9236,7 +9236,7 @@ const SAR = {
 <div id="sarCtl"><button id="sarTO" class="pri">자동 이륙 (T)</button><button id="sarLand">착륙 (L)</button><button id="sarRth">귀환 (H)</button>
   <button id="sarCm">카메라 조작 (C)</button><button id="sarZm">축소 (X)</button><button id="sarZp">확대 (Z)</button>
   <button id="sarGu">카메라 ▲</button><button id="sarGd">카메라 ▼</button><button id="sarCen">정면 (V)</button>
-  <button id="sarCam">시점 (K)</button><button id="sarEnd" style="grid-column:span 2">수색 종료</button></div>`;
+  <button id="sarCam">시점 (K)</button><button id="sarEnd" style="grid-column:span 2">수색 종료</button><button id="sarIr" style="grid-column:span 2">🌡 적외선 카메라 (I)</button><button id="sarIrP">백상·흑상 (O)</button></div>`;
     document.body.appendChild(h);
     const a = document.createElement('div'); a.id = 'sarAsk'; a.className = 'hidden'; a.innerHTML = `<b>번호판에 적힌 번호</b>를 입력하십시오<div style="margin:12px 0"><input id="sarAskIn" inputmode="numeric" maxlength="3"></div><div id="sarAskHint" style="color:#ffb020;font-size:13px;min-height:18px"></div><div style="margin-top:8px"><button class="pri" id="sarAskOk">보고</button><button id="sarAskNo">취소</button></div>`; document.body.appendChild(a);
     const r = document.createElement('div'); r.id = 'sarRes'; r.className = 'hidden'; document.body.appendChild(r);
@@ -9246,7 +9246,7 @@ const SAR = {
     on('sarCm', () => this.setCtl(this.ctl === 'cam' ? 'fly' : 'cam')); on('sarMode', () => this.setCtl(this.ctl === 'cam' ? 'fly' : 'cam'));
     on('sarZm', () => this.zoomBy(-1)); on('sarZp', () => this.zoomBy(1)); on('sarCam', () => this.cam = this.cam === 'gimbal' ? 'chase' : 'gimbal'); on('sarCen', () => { this.pan = 0; this.tilt = -15; });
     on('sarGu', () => this.tilt = clamp(this.tilt + 5, -90, 20)); on('sarGd', () => this.tilt = clamp(this.tilt - 5, -90, 20));
-    on('sarEnd', () => this.result());
+    on('sarEnd', () => this.result()); on('sarIr', () => this.irSet()); on('sarIrP', () => this.irNext());
     on('sarAskOk', () => this.answer($('sarAskIn').value)); on('sarAskNo', () => this.answer(null));
     $('sarAskIn').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') this.answer($('sarAskIn').value); if (e.key === 'Escape') this.answer(null); };
     $('sarMap').onpointerdown = e => { e.stopPropagation(); this.mapDown(e); }; $('sarMap').onpointerup = e => { e.stopPropagation(); this.mapUp(e); };
@@ -9294,7 +9294,7 @@ const SAR = {
    ========================================================================== */
 Object.assign(SAR, {
   WMAX: 30, GEO: { lat: 36.5, lon: 128.0 },   // 훈련용 가상 원점(이륙장)
-  OT: { bld: ['건물', '🏠', '#ffd21a'], car: ['차량', '🚙', '#50c8ff'], man: ['사람', '🧍', '#35e07a'], tank: ['전차', '🛡', '#ff8a1f'], unit: ['부대', '⛺', '#ff5a50'], etc: ['기타', '❓', '#d8d8d8'] },
+  OT: { bld: ['건물', '🏠', '#ffd21a'], car: ['차량', '🚙', '#50c8ff'], man: ['사람', '🧍', '#35e07a'], tank: ['전차', '🛡', '#ff8a1f'], unit: ['부대·텐트', '⛺', '#ff5a50'], etc: ['기타', '❓', '#d8d8d8'] },
   PRE: ['기체 외관 · 프롭 4개 고정, 균열 없음', '배터리 완전 충전 · 잠금 확인', '카메라 · 짐벌 보호 커버 제거, 움직임 정상', 'GPS 위성 수신 · 나침반 정상', '조종기 – 기체 통신, 영상 수신 정상', '이륙장 주변 인원 · 장애물, 풍향 풍속 확인'],
   ll(x, z) { return [this.GEO.lat - z / 110950, this.GEO.lon + x / (111320 * Math.cos(rad(this.GEO.lat)))]; },
   llT(x, z) { const [a, o] = this.ll(x, z); return `${a.toFixed(6)}°N, ${o.toFixed(6)}°E`; },
@@ -9304,9 +9304,10 @@ Object.assign(SAR, {
   recTargets(spot) {
     const N = { beg: ['bld', 'car', 'tank', 'unit', 'man', 'car', 'bld', 'tank'], mid: ['bld', 'car', 'tank', 'unit', 'man', 'car', 'bld', 'tank', 'unit', 'car', 'man'], adv: ['bld', 'car', 'tank', 'unit', 'man', 'car', 'bld', 'tank', 'unit', 'car', 'man', 'tank', 'car', 'man'] }[this.lvKey], hideP = { beg: 0, mid: .25, adv: .5 }[this.lvKey];
     const wall = new THREE.MeshStandardMaterial({ color: 0xb9b2a3, roughness: .85 }), roof = new THREE.MeshStandardMaterial({ color: 0x5c4a40, roughness: .8 }), win = new THREE.MeshStandardMaterial({ color: 0x27313a, roughness: .3 }), cloth = new THREE.MeshStandardMaterial({ color: 0x59623f, roughness: .95, side: THREE.DoubleSide });
-    const V = (g, k, x, z, ry, tint = '') => { const o = new THREE.Group(); FPV.veh(o, k, tint); o.position.set(x, 0, z); o.rotation.y = ry; g.add(o); return o; };
+    wall.userData.heat = [.4]; roof.userData.heat = [.46]; win.userData.heat = [.62];
+    const V = (g, k, x, z, ry, tint = '') => { const o = new THREE.Group(); FPV.veh(o, k, tint); o.userData.heat = this.HOT[k]; o.position.set(x, 0, z); o.rotation.y = ry; g.add(o); return o; };
     const box = (g, m, w, h, d, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; g.add(b); };
-    const tent = (g, x, z, ry) => { const sh = new THREE.Shape([[-2.6, 0], [2.6, 0], [2.6, 1.6], [0, 3], [-2.6, 1.6]].map(q => new THREE.Vector2(...q))), t = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 8, bevelEnabled: false }).translate(0, 0, -4), cloth); t.position.set(x, 0, z); t.rotation.y = ry; t.castShadow = t.receiveShadow = true; g.add(t); };
+    const tent = (g, x, z, ry) => { const sh = new THREE.Shape([[-2.6, 0], [2.6, 0], [2.6, 1.6], [0, 3], [-2.6, 1.6]].map(q => new THREE.Vector2(...q))), t = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 8, bevelEnabled: false }).translate(0, 0, -4), cloth); t.position.set(x, 0, z); t.rotation.y = ry; t.castShadow = t.receiveShadow = true; t.userData.heat = this.HOT.tent; g.add(t); };
     N.forEach((k, i) => {
       const flat = k === 'unit' ? 16 : 5; let p; for (let q = 0; q < 60; q++) { p = spot(k !== 'unit' && k !== 'bld' && Math.random() < hideP); const h0 = this.h(...p); if ((flat > 5 || k === 'bld') && this.treesNear(p[0], p[1], 40).some(t => Math.hypot(t.x - p[0], t.z - p[1]) < (flat > 5 ? 24 : 14))) continue; if (Math.max(...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => Math.abs(this.h(p[0] + a * flat, p[1] + b * flat) - h0))) < flat * .2) break; }
       const [x, z] = p, g = new THREE.Group(), R = Math.random; let size = 6, y = 1.2, r = 25;
@@ -9319,6 +9320,7 @@ Object.assign(SAR, {
       if (k === 'unit') { g.updateMatrixWorld(true); for (const c of g.children) { const w = c.getWorldPosition(new V3()); c.position.y += this.h(w.x, w.z) - y0; } }
       this.targets.push({ i, x, z, y: y0 + y, size, r, kind: k, g, hide: false, found: false });
     });
+    this.camoTargets(spot);
     for (const [x, z] of [[-420, -2300], [610, -3100], [-150, -3900], [900, -1900]]) this.targets.push({ i: this.targets.length, x, z, y: this.h(x, z) + 1.8, size: 9, r: 25, kind: 'bld', found: false });
     for (const [x, z] of [[-60, -140], [-48, -150], [100, -170], [-110, -310], [30, -230]]) this.targets.push({ i: this.targets.length, x, z, y: this.h(x, z) + 1.8, size: 9, r: 12, kind: 'bld', opt: true, found: false });   // 이륙장 앞 건물: 기록해도 감점 없음
   },
@@ -9517,7 +9519,7 @@ Object.assign(SAR, {
   mkClose() { this._mkP = null; $('sarMk').classList.add('hidden'); document.activeElement?.blur?.(); },
   mkOk() {
     const p = this._mkP; if (!p?.k) return; const o = p.obj || this.targets.filter(t => !this.marks.some(m => m.obj === t) && Math.hypot(t.x - p.tx, t.z - p.tz) < t.r).sort((a, b) => Math.hypot(a.x - p.tx, a.z - p.tz) - Math.hypot(b.x - p.tx, b.z - p.tz))[0] || null;
-    const m = { ...p, obj: o, n: this.marks.length + 1, memo: $('mkMemo').value.trim(), ll: this.llT(p.x, p.z), t: this.t, est: !!this.jam }; this.marks.push(m); const d = m.el = document.createElement('div'); d.className = 'sarTag'; d.style.borderColor = this.OT[m.k][2]; d.textContent = `${m.n} ${this.OT[m.k][0]}`; $('sarMks').appendChild(d);
+    const m = { ...p, obj: o, n: this.marks.length + 1, memo: $('mkMemo').value.trim(), ll: this.llT(p.x, p.z), t: this.t, est: !!this.jam, ir: !!this._irOn }; this.marks.push(m); const d = m.el = document.createElement('div'); d.className = 'sarTag'; d.style.borderColor = this.OT[m.k][2]; d.textContent = `${m.n} ${this.OT[m.k][0]}`; $('sarMks').appendChild(d);
     this.mkClose(); this.bp(880); this.bp(1320, .08); this.msg(`<span class="ok">✓ ${m.n}번 ${this.OT[m.k][0]} 기록</span> · ${m.ll}`, 3500); this.drawMap();
   },
   lockTo() { if (this.lock) { this.lock = null; this.msg('지점 고정 해제', 1200); return; } if (this.landed) return; const g = this.ground(innerWidth / 2, innerHeight / 2); if (!g) { this.msg('화면 가운데에 지면이 오게 하십시오', 1500); return; } this.lock = g; this.msg('📍 지점 고정 — 기체가 움직여도 카메라가 이곳을 계속 봅니다', 2500); },
@@ -9539,12 +9541,75 @@ Object.assign(SAR, {
   recKey(c) { const f = { KeyM: () => this.planOpen(), KeyN: () => this.msnGo(), KeyP: () => this.msnPause(), KeyY: () => this.lockTo(), KeyG: () => this.setFm(), KeyJ: () => { if (!this.landed) this.jamSet(!this.jam); }, KeyR: () => {}, KeyB: () => {}, KeyT: () => { if (this.landed) this.takeoff(); } }[c]; if (f) f(); return !!f; },
   recResult(why) {
     this.mkClose(); this.planClose(); const T = this.targets.filter(t => !t.opt), used = new Set(); let ok = 0, half = 0, bad = 0;
-    const jd = this.marks.map(m => { if (!m.obj || used.has(m.obj)) { if (m.k !== 'etc') bad++; return m.k === 'etc' ? '참고' : '<span style="color:#ff5a50">대상 없음</span>'; } used.add(m.obj); const r = m.obj.kind === m.k; if (!m.obj.opt) r ? ok++ : half++; return r ? '<span style="color:#35e07a">✓ 정확</span>' : `<span style="color:#ffb020">종류 다름 (${this.OT[m.obj.kind][0]})</span>`; });
+    const jd = this.marks.map(m => { if (!m.obj || used.has(m.obj)) { if (m.k !== 'etc') bad++; return m.k === 'etc' ? '참고' : '<span style="color:#ff5a50">대상 없음</span>'; } used.add(m.obj); const r = m.obj.kind === m.k; if (!m.obj.opt) r ? ok++ : half++; return r ? `<span style="color:#35e07a">✓ 정확${m.obj.camo ? ' (위장)' : ''}</span>` : `<span style="color:#ffb020">종류 다름 (${this.OT[m.obj.kind][0]})</span>`; });
     const home = this.homeLanded && !this.crashed, score = Math.max(0, Math.round((ok + half * .5) / T.length * 70 + (this.msnDone ? 15 : 0) + (home ? 15 : 0) - bad * 3)), miss = T.filter(t => !used.has(t)), key = `sarBest_recon_${this.lvKey}`, best = store.get(key, null); if (!best || score > best.s) store.set(key, { s: score, name: cfg.name || '', date: new Date().toISOString().slice(0, 10) });
     $('sarRes').innerHTML = `<h2>${why ? '💥 ' + why : '정찰 결과 보고'}</h2><div style="opacity:.8">${this.lv.n} · ${this.esc(cfg.name || '')} · 비행 ${fmtT(this.t)}</div><div class="big">${score}<small style="font-size:18px;color:#fff"> 점</small></div><div>대상 <b>${T.length}</b>개 중 정확 <b>${ok}</b> · 종류 다름 ${half} · 대상 없음 ${bad} · 경로 ${this.msnDone ? '완주 ✓' : '미완주'} · 이륙장 착륙 ${home ? '✓' : '✗'}${best ? ` · 최고 ${Math.max(best.s, score)}점` : ''}</div>
-      ${this.marks.length ? `<table><tr style="opacity:.7"><td>촬영</td><td>표적</td><td>위도 · 경도</td><td>거리</td><td>시각</td><td>판정</td></tr>${this.marks.map((m, i) => `<tr><td>${m.img ? `<img src="${m.img}" alt="">` : ''}</td><td><b>${m.n}. ${this.OT[m.k][0]}</b>${m.memo ? '<br>' + this.esc(m.memo) : ''}</td><td style="font:600 12px monospace">${m.ll.replace(', ', '<br>')}${m.est ? '<br>(추정)' : ''}</td><td>${this.kmT(Math.hypot(m.x, m.z))}</td><td>${fmtT(m.t)}</td><td>${jd[i]}</td></tr>`).join('')}</table>` : '<p>기록한 표적이 없습니다.</p>'}
-      ${miss.length ? `<div style="font-size:13px;margin:8px 0">못 찾은 대상: ${miss.map(t => `${this.OT[t.kind][0]}(${this.gridName(t.x, t.z)})`).join(', ')}</div>` : ''}<div style="font-size:12.5px;opacity:.7;margin-bottom:10px">점수 = 표적 70(종류가 다르면 절반) + 경로 완주 15 + 이륙장 착륙 15 − 대상 없는 기록 1건당 3 · 좌표는 훈련용 가상 좌표입니다</div><button class="pri" id="sarAgain">다시 (새 배치)</button><button id="sarBack">설정 화면으로</button>`;
+      ${this.marks.length ? `<table><tr style="opacity:.7"><td>촬영</td><td>표적</td><td>위도 · 경도</td><td>거리</td><td>시각</td><td>판정</td></tr>${this.marks.map((m, i) => `<tr><td>${m.img ? `<img src="${m.img}" alt="">` : ''}</td><td><b>${m.n}. ${this.OT[m.k][0]}</b>${m.memo ? '<br>' + this.esc(m.memo) : ''}</td><td style="font:600 12px monospace">${m.ll.replace(', ', '<br>')}${m.est ? '<br>(추정)' : ''}</td><td>${this.kmT(Math.hypot(m.x, m.z))}</td><td>${fmtT(m.t)}${m.ir ? '<br>적외선' : ''}</td><td>${jd[i]}</td></tr>`).join('')}</table>` : '<p>기록한 표적이 없습니다.</p>'}
+      ${miss.length ? `<div style="font-size:13px;margin:8px 0">못 찾은 대상: ${miss.map(t => `${this.OT[t.kind][0]}(${t.camo ? '위장 · ' : ''}${this.gridName(t.x, t.z)})`).join(', ')}</div>` : ''}<div style="font-size:12.5px;opacity:.7;margin-bottom:10px">점수 = 표적 70(종류가 다르면 절반) + 경로 완주 15 + 이륙장 착륙 15 − 대상 없는 기록 1건당 3 · 좌표는 훈련용 가상 좌표입니다</div><button class="pri" id="sarAgain">다시 (새 배치)</button><button id="sarBack">설정 화면으로</button>`;
     $('sarRes').classList.remove('hidden'); $('sarAgain').onclick = () => { this.build(); this.reset(); }; $('sarBack').onclick = () => { this.cleanup(); goSetup(); };
+  },
+});
+/* ---------- 적외선(열화상) 카메라 · 위장 표적 ---------- */
+Object.assign(SAR, {
+  ir: false, irPal: 0, IRP: ['백상 (뜨거운 것이 하얗게)', '흑상 (뜨거운 것이 검게)', '적외선 컬러'],
+  irU: { uPal: { value: 0 }, uT: { value: 0 } }, irM: new Map(),
+  irMat(heat, hot, gnd) {
+    const k = heat + '|' + (hot || '') + '|' + (gnd ? 1 : 0); if (this.irM.has(k)) return this.irM.get(k);
+    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...this.irU, uH: { value: heat }, uG: { value: gnd ? 1 : 0 }, uP: { value: new THREE.Vector4(...(hot || [0, 0, 0, 1])) }, uA: { value: hot ? hot[4] : 0 } },
+      vertexShader: `varying vec3 vL, vW, vN; varying float vD;
+void main(){ vec4 p = vec4(position, 1.); vec3 n = normal;
+#ifdef USE_INSTANCING
+p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+#endif
+vL = position; vec4 w = modelMatrix * p; vW = w.xyz; vN = normalize(mat3(modelMatrix) * n); vec4 v = viewMatrix * w; vD = -v.z; gl_Position = projectionMatrix * v; }`,
+      fragmentShader: `uniform float uH, uG, uA, uT, uPal; uniform vec4 uP; varying vec3 vL, vW, vN; varying float vD;
+float h2(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+vec3 iron(float t){ return clamp(vec3(1.6 * t - .05, 1.9 * t * t - .35, t < .45 ? .25 + 1.3 * t * (1. - t * 1.6) : max(0., 3.2 * t - 2.2)), 0., 1.); }
+void main(){ float t = uH + .06 * dot(normalize(vN), vec3(.45, .75, .48));
+if (uG > .5) t += (ns(vW.xz * .02) - .5) * .09 + (ns(vW.xz * .25) - .5) * .05 * smoothstep(900., 100., vD);
+vec3 q = vL - uP.xyz; t += uA * exp(-dot(q, q) / (uP.w * uP.w));
+t = mix(t, .24, 1. - exp(-vD / 5200.)); t += (h2(gl_FragCoord.xy + fract(uT) * 311.) - .5) * .035; t = clamp(t, 0., 1.);
+gl_FragColor = vec4(uPal < .5 ? vec3(t) : uPal < 1.5 ? vec3(1. - t) : iron(t), 1.); }` });
+    this.irM.set(k, m); return m;
+  },
+  irHeat(o) { for (let p = o; p && p !== this.grp.parent; p = p.parent) if (p.userData.heat) return p.userData.heat; const m = [].concat(o.material)[0]; return m?.userData.heat || (o === this.terr ? [.27, null, true] : [.2]); },
+  irApply(on) {   // 화면 전체 재질을 열 분포로 바꿈(원래 재질은 보관했다가 되돌림)
+    if (on === !!this._irOn || !this.grp) return; this._irOn = on;
+    this.grp.traverse(o => { if (!o.isMesh || (this.model && (o === this.model || o.parent === this.model))) return;
+      if (on) { if (o.material.isMeshBasicMaterial && o.material.transparent) return; o.userData.dayM = o.material; o.material = this.irMat(...this.irHeat(o)); if (o.userData.net) o.visible = false; }
+      else if (o.userData.dayM) { o.material = o.userData.dayM; delete o.userData.dayM; if (o.userData.net) o.visible = true; } });
+    if (on) { this._irS = [sky.visible, scene.background]; sky.visible = false; scene.background = new THREE.Color(); this.irBg(); } else if (this._irS) { [sky.visible, scene.background] = this._irS; this._irS = null; }
+  },
+  irBg() { this.irU.uPal.value = this.irPal; if (this._irOn) scene.background.set(['#0d0d0d', '#f0f0f0', '#0a0428'][this.irPal]); },
+  irSet() { this.ir = !this.ir; this.bp(this.ir ? 1500 : 900, 0, .05); this.msg(this.ir ? `🌡 <b>적외선 카메라</b> — ${this.IRP[this.irPal]} · [O] 백상 · 흑상 · 컬러` : '📷 <b>주간 카메라</b>', 2200); },
+  irNext() { this.irPal = (this.irPal + 1) % 3; this.irBg(); if (!this.ir) this.irSet(); else this.msg(`🌡 적외선 — <b>${this.IRP[this.irPal]}</b>`, 1500); },
+  irTick() { this.irApply(this.ir && this.cam === 'gimbal' && !(this.rec && this.tx > 0)); this.irU.uT.value = G.t % 100; $('sarIr').textContent = this.ir ? '📷 주간 카메라 (I)' : '🌡 적외선 카메라 (I)'; $('sarIr').classList.toggle('pri', this.ir); $('sarIrT').textContent = this._irOn ? 'IR · ' + ['백상', '흑상', '컬러'][this.irPal] : ''; },
+  HOT: { tank: [.6, [0, 1.6, 2.6, 1.7, .42]], suv: [.5, [0, 1, -1.5, 1.1, .45]], truck: [.48, [0, 1.3, -2.8, 1.4, .45]], tent: [.44, [0, 1.6, 0, 2.6, .22]] },
+  // 땅 색을 그대로 따라 한 위장막
+  camoNet(g, x, z, rx, rz, h, natural) {
+    const geo = new THREE.SphereGeometry(1, 30, 12, 0, 6.2832, 0, Math.PI / 2), P = geo.attributes.position, uv = geo.attributes.uv, C = new Float32Array(P.count * 3), T = this.terr.geometry.attributes, y0 = this.h(x, z);
+    for (let i = 0; i < P.count; i++) {
+      const a = P.getX(i), b = P.getY(i), c = P.getZ(i), n = Math.sin(a * 9 + c * 5) * Math.cos(c * 8 - a * 4), X = a * rx * (1 + n * .05), Z = c * rz * (1 + n * .05), Y = Math.pow(b, .75) * h * (1 + n * .1); P.setXYZ(i, X, Y + this.h(x + X, z + Z) - y0 - .1, Z); uv.setXY(i, X / 8, Z / 8);
+      const gi = clamp(Math.round((x + X + 3700) / 25), 0, 296), gj = clamp(Math.round((z + Z + 6150) / 25), 0, 296), k = gj * 297 + gi, v = .9 + n * .1 + Math.random() * .06; C.set([T.color.getX(k) * v, T.color.getY(k) * v, T.color.getZ(k) * v], i * 3);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.computeVertexNormals(); { const N = geo.attributes.normal, v = new V3(); for (let i = 0; i < N.count; i++) { v.fromBufferAttribute(N, i).multiplyScalar(.3); v.y += .7; v.normalize(); N.setXYZ(i, v.x, v.y, v.z); } } const m = new THREE.Mesh(geo, this.terr.material); m.userData.net = !natural; m.userData.heat = [.24]; m.receiveShadow = true; g.add(m);
+    for (let i = 0; i < 7; i++) { const a = Math.random() * 6.283, s = this.rnd(.4, .9), b = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), this.bushM ||= new THREE.MeshStandardMaterial({ color: 0x4f6e34, roughness: 1 })), X = Math.cos(a) * rx * 1.02, Z = Math.sin(a) * rz * 1.02; b.scale.y = .7; b.position.set(X, this.h(x + X, z + Z) - y0 + s * .3, Z); b.castShadow = true; g.add(b); }
+  },
+  camoTargets(spot) {
+    const L = { beg: ['man', 'car', 'tank'], mid: ['man', 'car', 'tank', 'unit', 'man'], adv: ['man', 'car', 'tank', 'unit', 'man', 'car', 'man'] }[this.lvKey], green = new THREE.MeshStandardMaterial({ color: 0x55703a, roughness: 1 }), cloth = new THREE.MeshStandardMaterial({ color: 0x59623f, roughness: .95, side: THREE.DoubleSide });
+    L.forEach((k, j) => {
+      let p; for (let q = 0; q < 60; q++) { p = spot(k === 'man'); const h0 = this.h(...p); if (k === 'man' || Math.max(...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => Math.abs(this.h(p[0] + a * 6, p[1] + b * 6) - h0))) < 1.2 && !this.treesNear(p[0], p[1], 20).some(t => Math.hypot(t.x - p[0], t.z - p[1]) < 9)) break; }
+      const [x, z] = p, g = new THREE.Group(), o = new THREE.Group(), i = this.targets.length, y0 = this.h(x, z); let size = 8, r = 25, y = 1.3; g.add(o);
+      if (k === 'man') { for (let e = 0; e < 3; e++) { const m = this.makePerson(0x55703a, 0); m.g.traverse(q => { if (q.isMesh) q.material = green; }); const X = (e - 1) * 1.7, Z = Math.random() * 1.4; m.g.position.set(X, this.h(x + X, z + Z) - y0, Z); m.g.rotation.y = .4 * Math.random(); o.add(m.g); } size = 4; y = .4; }
+      else if (k === 'unit') { const sh = new THREE.Shape([[-2.6, 0], [2.6, 0], [2.6, 1.6], [0, 3], [-2.6, 1.6]].map(q => new THREE.Vector2(...q))), t = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 8, bevelEnabled: false }).translate(0, 0, -4), cloth); t.userData.heat = this.HOT.tent; o.add(t); this.camoNet(g, x, z, 5.2, 7, 4.1); size = 10; }
+      else { const v = k === 'tank' ? 'tank' : 'suv'; FPV.veh(o, v, ''); o.userData.heat = this.HOT[v]; k === 'tank' ? this.camoNet(g, x, z, 4.4, 7.4, 4.4) : this.camoNet(g, x, z, 3, 4.4, 3); size = k === 'tank' ? 8 : 5; }
+      g.position.set(x, y0, z); this.grp.add(g); this.targets.push({ i, x, z, y: y0 + y, size, r, kind: k, g, camo: true, hide: k === 'man', found: false });
+    });
+    // 자연 수풀 더미: 위장막과 똑같이 생겼지만 열이 없음
+    for (let i = 0; i < { beg: 14, mid: 30, adv: 45 }[this.lvKey]; i++) { const [x, z] = spot(false), g = new THREE.Group(), s = this.rnd(.7, 1.1); this.camoNet(g, x, z, 4 * s, 6 * s, 3.6 * s, true); g.position.set(x, this.h(x, z), z); g.traverse(o => { o.castShadow = false; }); this.grp.add(g); }
+    // 야생동물: 열은 보이지만 표적이 아님 — 확대해서 모양을 확인해야 함
+    const fur = new THREE.MeshStandardMaterial({ color: 0x7a6040, roughness: 1 }); for (let i = 0; i < { beg: 0, mid: 3, adv: 6 }[this.lvKey]; i++) { const [x, z] = spot(false), g = new THREE.Group(), y = this.h(x, z), B = (w, h, d, X, Y, Z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fur); b.position.set(X, Y, Z); g.add(b); }; B(.35, .45, 1.1, 0, .85, 0); B(.18, .5, .2, 0, 1.2, -.6); B(.2, .2, .4, 0, 1.45, -.75); for (const a of [-.12, .12]) for (const b of [-.42, .42]) B(.08, .65, .08, a, .32, b); g.userData.heat = [.85]; g.position.set(x, y, z); g.rotation.y = Math.random() * 6; this.grp.add(g); }
   },
 });
 { let p0 = 0; const E = renderer.domElement, ds = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);   // 손가락 두 개로 확대
