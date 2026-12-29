@@ -6,7 +6,7 @@ await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(
 if (shots) await p.screenshot({ path: 'a0.png' });
 await p.evaluate(() => { SKY.cfg.cat = 'sar'; SKY.SAR.start(); const R = SKY.renderer, f = R.render.bind(R); window._n = 2; R.render = (a, c) => { if (window._n > 0) { window._n--; f(a, c); } }; }); await p.waitForTimeout(300); const shot = async f => { await p.evaluate(() => { window._n = 2; }); await p.waitForFunction(() => window._n === 0, null, { timeout: 20000 }); await p.screenshot({ path: f }); };
 if (shots) await shot('a1.png');
-for (let i = 0; i < 6; i++) await p.click(`.spPre input[data-i="${i}"]`); await p.click('#spN');
+await p.click('#spSkip'); await p.click('#spAu');
 const box = await p.locator('#spMap').boundingBox(); const at = async (x, z) => { const q = await p.evaluate(([x, z]) => SKY.SAR.pm2c(x, z), [x, z]); await p.mouse.click(box.x + q[0], box.y + q[1]); };
 await at(-300, -700); await at(-400, -1700); console.log(tag, '점', await p.evaluate(() => SKY.SAR.plan.length));
 if (tag !== 'b') await p.click('#spEx'); else { await at(400, -2500); }

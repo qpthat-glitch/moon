@@ -1,0 +1,6 @@
+// 자동 화질: 느린 컴퓨터에서 정해진 단계를 기억해 다음 비행은 처음부터 적용하는지
+import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
+const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 200, height: 120 } }), E = []; p.on('pageerror', e => E.push(e.message));
+await p.addInitScript(() => localStorage.setItem('skydrill.cfg', JSON.stringify({ rules: false, gfx: 'low', cat: 'fpv', fpvCourse: 'e1', name: 'T', fpvRun: 'free' }))); await p.goto('http://localhost:8765/skydrill/sim.html'); await p.waitForTimeout(400);
+console.log(JSON.stringify(await p.evaluate(() => { const F = SKY.FPV, R = SKY.REAL, real = performance.now.bind(performance); let T = real(); SKY.G.paused = true; SKY.renderer.render = () => {}; performance.now = () => T; const fly = (ms, n) => { SKY.cfg.cat = 'fpv'; F.start(); let first = null; for (let i = 0; i < n; i++) { T += ms; R.pace(); if (i === 5) first = R.lv; } const r = [first, R.lv, +SKY.renderer.getPixelRatio().toFixed(2)]; F.cleanup(); return r; };
+  const o = { '빠른 컴퓨터': fly(10, 400), '느린 첫 비행(처음→끝)': fly(45, 900), '느린 두번째': fly(45, 60), '원래 해상도 복귀': SKY.renderer.getPixelRatio() }; for (let i = 0; i < 5; i++) o['그 뒤 ' + i] = fly(45, 30)[0]; performance.now = real; return o; })), 'ERR', E.join('|') || '없음'); await b.close();
