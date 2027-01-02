@@ -806,7 +806,7 @@ function updateEnv() {
   const gnd = new THREE.Mesh(new THREE.CircleGeometry(49, 32), new THREE.MeshBasicMaterial({ color: cfg.bg === 'desert' ? 0xc8a070 : cfg.bg === 'military' ? 0x4c5a30 : cfg.bg === 'snow' ? 0xe6ebf0 : 0x5a8a2a }));
   gnd.rotation.x = -Math.PI / 2; gnd.position.y = -2; es.add(gnd);
   const sunD = new THREE.Mesh(new THREE.SphereGeometry(3, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); sunD.material.color.multiplyScalar(18); sunD.position.set(-24, 40, 15); es.add(sunD);
-  const old = envRT; envRT = pmrem.fromScene(es, .02); old?.dispose();
+  const old = envRT; envRT = pmrem.fromScene(es, .02); old?.dispose(); es.children.forEach(m => { m.geometry.dispose(); if (m.material !== skyMat) m.material.dispose(); });
   for (const k in MAT) if (MAT[k].envMap !== undefined) { MAT[k].envMap = envRT.texture; MAT[k].needsUpdate = true; }
 }
 
@@ -865,18 +865,18 @@ function groundMaterial(tex, tileM, stripes) {
   return m;
 }
 const GRASS = { mesh: null, mat: null, uni: { uTime: { value: 0 }, uDrone: { value: new V3(0, 99, 0) }, uThrust: { value: 0 }, uWind: { value: new THREE.Vector2() } } };
-function bladeGeometry() {
+function bladeGeometry(seg = 3) {
   // 한 포기 = 잎 3장, 잎마다 3구간(아래 넓고 끝이 뾰족). uv.y = 높이 비율
   const pos = [], uv = [], nor = [], idx = [];
   for (let b = 0; b < 3; b++) {
     const a = b / 3 * Math.PI * 2 + Math.random() * .8, ox = Math.cos(a + 1.3) * .025, oz = Math.sin(a + 1.3) * .025, lean = .12 + Math.random() * .25;
     const dx = Math.cos(a), dz = Math.sin(a), wx = -dz, wz = dx, base = pos.length / 3, hgt = .75 + Math.random() * .35;
-    for (let k = 0; k <= 3; k++) {
-      const t = k / 3, wdt = .0065 * (1 - t * .9), y = t * hgt, off = lean * t * t * hgt;
+    for (let k = 0; k <= seg; k++) {
+      const t = k / seg, wdt = .0065 * (1 - t * .9), y = t * hgt, off = lean * t * t * hgt;
       pos.push(ox + dx * off - wx * wdt, y, oz + dz * off - wz * wdt, ox + dx * off + wx * wdt, y, oz + dz * off + wz * wdt);
       uv.push(0, t, 1, t); nor.push(0, 1, 0, 0, 1, 0);
     }
-    for (let k = 0; k < 3; k++) { const i = base + k * 2; idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); }
+    for (let k = 0; k < seg; k++) { const i = base + k * 2; idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
@@ -915,8 +915,8 @@ function buildGrass(kind, parent) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;')
       .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= mix(.62, 1.05, vH);');
   };
-  const geo = bladeGeometry();
-  const mesh = new THREE.InstancedMesh(geo, mat, N);
+  // 11m 구역으로 나눠 화면에 보이는 구역만 그리고, 10m보다 먼 구역은 간단한 포기(삼각형 1/3)로 그림
+  const near = bladeGeometry(), far = bladeGeometry(1), CX = 6, CZ = 10, cell = Array.from({ length: CX * CZ }, () => ({ m: [], c: [] }));
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new V3(), p = new V3(), col = new THREE.Color(), up = new V3(0, 1, 0);
   const pads = [[PTS.H, 1.3], [PTS.FR, 1.4], [PTS.FL, 1.4], [PTS.P, .7]];
   let n = 0, guard = 0;
@@ -928,14 +928,20 @@ function buildGrass(kind, parent) {
     if (pads.some(([q2, r]) => Math.abs(x - q2[0]) < r && Math.abs(z - q2[1]) < r)) continue;
     const hgt = .16 + Math.random() * .12 + Math.max(0, fbm(x / 6, z / 6)) * .1;   // 약 16~38cm 다소 긴 잔디
     p.set(x, 0, z); q.setFromAxisAngle(up, Math.random() * Math.PI * 2); sc.set(1 + Math.random() * .6, hgt, 1 + Math.random() * .6);
-    m4.compose(p, q, sc); mesh.setMatrixAt(n, m4);
+    m4.compose(p, q, sc); const ce = cell[Math.min(CX - 1, (x + 33) / 66 * CX | 0) + CX * Math.min(CZ - 1, (z + 66) / 103 * CZ | 0)]; ce.m.push(...m4.elements);
     const c = pal[Math.floor(Math.random() * pal.length)], v = .85 + Math.random() * .3 + fbm(x / 12, z / 12) * .25;
-    col.setRGB(c[0] * v, c[1] * v, c[2] * v, THREE.SRGBColorSpace); mesh.setColorAt(n, col); n++;
+    col.setRGB(c[0] * v, c[1] * v, c[2] * v, THREE.SRGBColorSpace); ce.c.push(col.r, col.g, col.b); n++;
   }
-  mesh.count = n; mesh.frustumCulled = false; mesh.receiveShadow = false;
-  parent.add(mesh); GRASS.mesh = mesh; GRASS.mat = mat;
+  const grp = new THREE.Group(), at = new V3();
+  for (const ce of cell) { const k = ce.m.length / 16; if (!k) continue;
+    const mesh = new THREE.InstancedMesh(near, mat, k); mesh.instanceMatrix.array.set(ce.m); mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(ce.c), 3);
+    mesh.computeBoundingSphere(); mesh.boundingSphere.radius += .6; mesh.receiveShadow = false;
+    grp.add(mesh); }
+  grp.userData.lod = cam => { at.setFromMatrixPosition(cam.matrixWorld); const z = cam.isPerspectiveCamera ? Math.tan(cam.fov * Math.PI / 360) / .52 : 1; for (const m of grp.children) { const g = (at.distanceTo(m.boundingSphere.center) - m.boundingSphere.radius) * z > 10 ? far : near; if (m.geometry !== g) m.geometry = g; } };
+  parent.add(grp); GRASS.mesh = grp; GRASS.mat = mat;
 }
-function updateGrass(dt) {
+function updateGrass(dt, cam) {
+  GRASS.mesh?.userData.lod(cam || camera);
   const u = GRASS.uni; u.uTime.value += dt;
   u.uWind.value.set(wind.cur.x, wind.cur.z).multiplyScalar(.045);
   if (drone && F) { u.uDrone.value.set(F.pos.x, F.pos.y, F.pos.z); const target = F.armed && !F.crashed ? (F.landed ? .35 : 1) * (drone.ac.mass / 27 * .6 + .4) : 0; u.uThrust.value = lerp(u.uThrust.value, target, 1 - Math.exp(-dt * 2.5)); }
@@ -1075,6 +1081,13 @@ function treeLine(g, kind) {
     else { p.set(x, hgt * .22, z); sc.set(w * 1.5, hgt * .85, w * 1.5); m4.compose(p, q, sc); crowns.setMatrixAt(nc, m4); if (kind === 'snow') col.setRGB(.5 * v, .48 * v, .46 * v, THREE.SRGBColorSpace); else col.setRGB(.2 * v, .34 * v, .14 * v, THREE.SRGBColorSpace); crowns.setColorAt(nc++, col); }
   }
   crowns.count = nc; cones.count = nk; trunks.count = nt;
+  for (const src of [crowns, cones, trunks]) {   // 둘레를 12칸으로 나눠 안 보이는 쪽은 그리지 않음
+    const A = Array.from({ length: 12 }, () => []); for (let i = 0; i < src.count; i++) { const e = i * 16, M = src.instanceMatrix.array; A[Math.min(11, (Math.atan2(M[e + 14] + 12, M[e + 12]) / Math.PI + 1) * 6 | 0)].push(i); }
+    for (const L of A) { if (!L.length) continue; const o = new THREE.InstancedMesh(src.geometry, src.material, L.length); o.castShadow = false; o.receiveShadow = true;
+      if (src.instanceColor) o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(L.length * 3), 3);
+      L.forEach((i, k) => { o.instanceMatrix.array.set(src.instanceMatrix.array.subarray(i * 16, i * 16 + 16), k * 16); if (src.instanceColor) o.instanceColor.array.set(src.instanceColor.array.subarray(i * 3, i * 3 + 3), k * 3); });
+      o.computeBoundingSphere(); g.add(o); }
+    g.remove(src); src.dispose(); }
 }
 function chainFence(g) {
   const tex = canvasTex(64, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(205,210,212,1)'; c.lineWidth = 3.2; c.beginPath(); c.moveTo(0, 0); c.lineTo(w, h); c.moveTo(w, 0); c.lineTo(0, h); c.stroke(); });
@@ -1332,7 +1345,7 @@ function updateMelt(dt) {
 }
 function buildBackground(kind) {
   PAD_MATS.forEach(m => { m.visible = kind === 'snow'; });
-  if (bgGroup) { scene.remove(bgGroup); bgGroup.traverse(o => { o.geometry?.dispose(); }); }
+  if (bgGroup) { scene.remove(bgGroup); bgGroup.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) m[k]?.dispose(); }); }   // 그림까지 정리(다시 쓰면 자동으로 다시 올라감)
   bgGroup = new THREE.Group(); scene.add(bgGroup);
   const g = bgGroup;
   let groundTex, skyCols, fog, hemiI = 1.6, sunI = 2.6;
@@ -10828,7 +10841,7 @@ function frame() {
   if (G.phase !== 'flight' && G.phase !== 'fpv' && G.phase !== 'demo' && drone) { placeDrone(); spinProps(0, dt); motorSound(0); }
   updateTx(dt); updateStatusLed();
   if (windsock) updateWindsock(G.t);
-  updateGrass(G.paused ? 0 : dt); updateRain(G.paused ? 0 : dt); updateSpray(G.paused ? 0 : dt); updateMelt(G.paused ? 0 : dt);
+  updateGrass(G.paused ? 0 : dt, cam); updateRain(G.paused ? 0 : dt); updateSpray(G.paused ? 0 : dt); updateMelt(G.paused ? 0 : dt);
   if (G.phase !== 'flight') { wind.t += dt; wind.cur.copy(wind.base); }
   sky.position.copy(camera.position);
   renderer.render(scene, cam); if (SAR.on && SAR._pon) SAR.preFeed();

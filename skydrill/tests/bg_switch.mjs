@@ -1,0 +1,5 @@
+import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs';
+const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 320, height: 180 } }), E = []; p.on('pageerror', e => E.push(e.message)); p.on('console', m => { if (m.type() === 'error') E.push(m.text().slice(0, 200)); });
+await p.addInitScript(() => localStorage.setItem('skydrill.cfg', JSON.stringify({ rules: false, gfx: 'high', cat: 'edu', name: 'T' }))); await p.goto(`http://localhost:${process.argv[2] || 8765}/skydrill/sim.html`); await p.waitForTimeout(500);
+console.log(await p.evaluate(async () => { const o = [], w = n => new Promise(r => setTimeout(r, n)), L = [...document.querySelectorAll('[data-v]')], M = SKY.renderer.info.memory; for (let r = 0; r < 2; r++) for (const g of ['high', 'mid', 'low']) for (const k of ['grass', 'military', 'snow', 'desert']) { SKY.cfg.bg = k; document.querySelector(`#segGfx [data-v=${g}]`).click(); await w(700); o.push(`${g}/${k} ${M.geometries}/${M.textures} ${Math.round(SKY.renderer.info.render.triangles / 1000)}k`); } return o.join('\n'); }));
+console.log('ERR', [...new Set(E)].join('|') || '없음'); await b.close();
